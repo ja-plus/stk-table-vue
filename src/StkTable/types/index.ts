@@ -454,14 +454,23 @@ export type ViewTransitionConfig = {
      */
     theme?: boolean;
     /**
-     * 过渡动画时长，单位 ms
+     * 过渡动画时长，单位 ms。0 表示禁用动画
      * @default 250
      */
     duration?: number;
+    /**
+     * 动画缓动曲线（CSS timing function）。作用于 FLIP 位移与主题交叉淡化
+     * @default 'cubic-bezier(0.2, 0, 0.2, 1)'
+     * @version 1.3.0
+     */
+    easing?: string;
 };
 
 /** View Transition 可开关的动画类型 */
 export type ViewTransitionKey = 'colOrderChange' | 'rowOrderChange' | 'rowExpand' | 'theme';
+
+/** FLIP 位移动画可开关的动画类型（交换/展开类，不依赖 View Transitions） */
+export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand';
 
 /**
  * 以 View Transition 执行一次状态变更的内部函数类型。
@@ -469,6 +478,13 @@ export type ViewTransitionKey = 'colOrderChange' | 'rowOrderChange' | 'rowExpand
  * @private
  */
 export type ViewTransitionRunner = (key: ViewTransitionKey, updateFn: () => void | Promise<void>) => void | Promise<void>;
+
+/**
+ * 以 FLIP 位移执行一次状态变更的内部函数类型。mutate 需为同步函数（变更前测量、变更后动画）。
+ * 关闭/不支持环境时退化为直接调用 mutate。
+ * @private
+ */
+export type FlipRunner = (kind: FlipKind, mutate: () => void) => void | Promise<void>;
 
 /** header drag config */
 export type HeaderDragConfig<DT extends Record<string, any> = any> = {

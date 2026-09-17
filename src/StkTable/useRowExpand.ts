@@ -1,6 +1,6 @@
 import { ShallowRef } from 'vue';
 import { EXPANDED_ROW_KEY_PREFIX } from './const';
-import { PrivateRowDT, RowKeyGen, StkTableColumn, UniqKey, ViewTransitionRunner } from './types';
+import { FlipRunner, PrivateRowDT, RowKeyGen, StkTableColumn, UniqKey } from './types';
 type DT = PrivateRowDT;
 
 export function useRowExpand(
@@ -8,7 +8,7 @@ export function useRowExpand(
     dataSourceCopy: ShallowRef<DT[]>,
     rowKeyGen: RowKeyGen,
     onDataSourceChange: () => void,
-    runVT: ViewTransitionRunner = (_, fn) => fn(),
+    runFlip: FlipRunner = (_, fn) => fn(),
 ) {
     const expandedKey = '__EXP__';
 
@@ -29,8 +29,8 @@ export function useRowExpand(
      * @param data.silent if set true, not emit `toggle-row-expand`, default:false
      */
     function setRowExpand(rowKeyOrRow: string | undefined | DT, expand?: boolean | null, data?: { col?: StkTableColumn<DT>; silent?: boolean }) {
-        // 展开/收起整体包进 View Transition（开关关闭时退化为直接执行）
-        runVT('rowExpand', () => {
+        // 展开/收起走 FLIP 位移动画（下方行推移 + 新行淡入；开关关闭/不支持环境时直接执行）
+        runFlip('rowExpand', () => {
             let rowKey: UniqKey;
             if (typeof rowKeyOrRow === 'string' || typeof rowKeyOrRow === 'number') {
                 rowKey = rowKeyOrRow;

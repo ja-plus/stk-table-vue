@@ -258,6 +258,6 @@ export const ko = {
     'viewTransition.theme': '테마 전환 애니메이션',
     'viewTransition.duration': '애니메이션 시간',
     'viewTransition.toggleTheme': '테마 전환',
-    'viewTransition.tip': '팁: 헤더를 드래그해 열을 교체하고, 첫 열의 핸들로 행을 교체하고, 펼침 아이콘을 눌러 전환 애니메이션을 확인하세요. View Transitions API가 필요합니다(Chrome 111+ / Safari 18.2+ / Firefox 142+).',
+    'viewTransition.tip': '팁: 헤더를 드래그해 열을, 첫 열의 핸들로 행을 교체하면 영향받는 행·열이 새 위치로 슬라이드합니다. 테마 전환에서는 크로스페이드를 확인할 수 있습니다. FLIP 슬라이드는 Web Animations API 기반이며 테마 전환에는 View Transitions API가 필요합니다(Chrome 111+ / Safari 18.2+ / Firefox 142+).',
     'viewTransition.expandContent': '이것은 펼친 행의 내용입니다',
 };

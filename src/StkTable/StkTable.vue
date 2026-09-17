@@ -405,6 +405,7 @@ import {
     ViewTransitionConfig,
 } from './types/index';
 import { useViewTransition } from './useViewTransition';
+import { useFlip } from './useFlip';
 import { useAutoResize } from './useAutoResize';
 import { useColResize } from './useColResize';
 import { useFixedCol } from './useFixedCol';
@@ -832,6 +833,8 @@ const trRef = ref<HTMLTableRowElement[]>();
 
 /** View Transition 过渡动画：runVT 封装 + 受控主题 appliedTheme */
 const [, runVT, appliedTheme] = useViewTransition(props, tableContainerRef, stkTableId);
+/** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
+const [runFlip] = useFlip(props, tableContainerRef);
 provide('stkTheme', appliedTheme);
 
 /** 是否使用 relative 固定头和列 */
@@ -961,9 +964,9 @@ const [sortStates, sortCol, onColumnSort, setSorter, resetSorter, getSortColumns
 
 const [isSRBRActive] = useScrollRowByRow(props, tableContainerRef);
 
-const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runVT);
+const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runFlip);
 
-const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy, runVT);
+const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy, runFlip);
 
 const [maxRowSpan, updateMaxRowSpan, getMaxRowSpanValue] = useMaxRowSpan(props, tableHeaderLast, rowKeyGen, dataSourceCopy);
 
@@ -1171,7 +1174,7 @@ const [colResizeOn, isColResizing, onThResizeMouseDown] = useColResize(
     clearColWidthCache,
 );
 
-const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange, runVT);
+const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange, runFlip);
 
 const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTreeNode] = useTree(
     props,
@@ -1179,7 +1182,7 @@ const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTree
     rowKeyGen,
     emits,
     onDataSourceChange,
-    runVT,
+    runFlip,
 );
 
 /** style cache */

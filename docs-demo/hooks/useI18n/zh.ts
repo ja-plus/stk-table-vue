@@ -258,6 +258,6 @@ export const zh = {
     'viewTransition.theme': '主题切换动画',
     'viewTransition.duration': '动画时长',
     'viewTransition.toggleTheme': '切换主题',
-    'viewTransition.tip': '提示：拖动表头交换列、拖动第一列手柄交换行、点击展开图标，观察过渡动画。需要浏览器支持 View Transitions API（Chrome 111+ / Safari 18.2+ / Firefox 142+）。',
+    'viewTransition.tip': '提示：拖动表头交换列、拖动第一列手柄交换行、点击展开图标，受影响的行列会滑动到新位置；切换主题观察交叉淡化。FLIP 位移基于 Web Animations API；主题动画需要 View Transitions API（Chrome 111+ / Safari 18.2+ / Firefox 142+）。',
     'viewTransition.expandContent': '这是展开行的内容区域',
 };

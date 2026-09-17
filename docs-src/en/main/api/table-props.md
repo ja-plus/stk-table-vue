@@ -544,7 +544,7 @@ See [Tree - Indent Guide Lines](/en/main/table/basic/tree.html#indent-guide-line
 
 ### viewTransition
 
-View Transition animations (native View Transitions API, opt-in, disabled by default). When enabled, column drag reorder, row drag reorder, expand/collapse and theme switch cross-fade instead of hard-jumping. Falls back to instant updates on unsupported browsers or `prefers-reduced-motion`. `true` enables all switches.
+Table interaction transition animations (opt-in, disabled by default). When enabled, column/row drag reorder and expand/collapse slide into place with FLIP position animations, and theme switching cross-fades via the native View Transitions API. Falls back to instant updates on unsupported browsers or `prefers-reduced-motion`. `true` enables all switches.
 
 ```ts
 viewTransition?: boolean | {
@@ -556,8 +556,10 @@ viewTransition?: boolean | {
   rowExpand?: boolean;
   /** Transition when props.theme changes. default: false */
   theme?: boolean;
-  /** Transition duration in ms. default: 250 */
+  /** Transition duration in ms. 0 disables. default: 250 */
   duration?: number;
+  /** Easing curve (CSS timing function). default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
+  easing?: string;
 };
 ```
 

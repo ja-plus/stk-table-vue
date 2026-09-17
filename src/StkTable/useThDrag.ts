@@ -1,12 +1,12 @@
 import { computed } from 'vue';
-import { ColKeyGen, StkTableColumn, ViewTransitionRunner } from './types';
+import { ColKeyGen, FlipRunner, StkTableColumn } from './types';
 import { getClosestTh, isEmptyValue } from './utils';
 
 /**
  * 列顺序拖动
  * @returns
  */
-export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runVT: ViewTransitionRunner = (_, fn) => fn()) {
+export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runFlip: FlipRunner = (_, fn) => fn()) {
     const dragConfig = computed(() => {
         const headerDrag = props.headerDrag;
         const draggable = headerDrag !== false; // true or object
@@ -62,8 +62,8 @@ export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runVT: V
         if (isEmptyValue(dragStartKey) || isEmptyValue(dragEndKey)) return;
 
         if (dragConfig.value.mode !== 'none') {
-            // 列顺序变更整体包进 View Transition（开关关闭时退化为直接执行）
-            runVT('colOrderChange', () => {
+            // 列顺序变更走 FLIP 位移动画（开关关闭/不支持环境时直接执行）
+            runFlip('colOrderChange', () => {
                 const columns: StkTableColumn<any>[] = props.columns.slice();
 
                 const dragStartIndex = columns.findIndex(col => colKeyGen.value(col) === dragStartKey);

@@ -30,3 +30,10 @@
 - [x] 5.1 运行 `pnpm test` 与 `pnpm docs:build` 全部通过
 - [x] 5.2 集成回归：4 个场景 × {开启/关闭/不支持环境} 手工过一遍 docs demo；确认关闭路径 DOM 无任何 `view-transition-name` 残留（devtools 检查）
 - [x] 5.3 快速连拖压力测试：确认所有权清理正确（后触发过渡正常播放、无 html 激活类残留）、无重名报错泄漏到控制台
+
+## 6. v2 修订：FLIP 真实位移（验收反馈"交叉淡化体现不出位移"）
+
+- [x] 6.1 新增 `src/StkTable/useFlip.ts`：测位/守卫/WAAPI transform 反转动画/连发 cancel；单测重写为 FLIP + VT 双轨（182 通过）
+- [x] 6.2 四个交互 hook 从 `runVT` 切到 `runFlip`；主题保留 VT；`ViewTransitionConfig` 增 `easing`（两路径统一消费，VT 经 `--stk-vt-easing`）
+- [x] 6.3 浏览器回归：行交换 48+ 元素 translate3d 滑移、列交换 204 单元格横向位移（中间列 100px、被拖列 -340px 与几何精确一致）、展开 49 行推移 + 新行淡入、动画后零 transform 残留、开关关闭零动画调用
+- [x] 6.4 design/spec/proposal 与四语言文档同步 FLIP 形态与 easing/兼容性表格

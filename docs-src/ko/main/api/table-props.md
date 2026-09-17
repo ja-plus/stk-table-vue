@@ -544,7 +544,7 @@ treeConfig?: {
 
 ### viewTransition
 
-View Transition 전환 애니메이션(네이티브 View Transitions API, 옵트인, 기본 비활성화). 활성화하면 열 교체 / 행 교체 / 펼침·접기 / 테마 전환이 크로스페이드로 표시됩니다. 미지원 브라우저나 `prefers-reduced-motion`에서는 애니메이션 없이 즉시 전환됩니다. `true`는 모두 활성화합니다.
+표 상호작용 전환 애니메이션(옵트인, 기본 비활성화). 활성화하면 열/행 드래그 교체와 펼침·접기는 FLIP 변위 애니메이션으로 새 위치로 슬라이드하고, 테마 전환은 네이티브 View Transitions API의 크로스페이드로 표시됩니다. 미지원 환경이나 `prefers-reduced-motion`에서는 애니메이션 없이 즉시 전환됩니다. `true`는 모두 활성화합니다.
 
 ```ts
 viewTransition?: boolean | {
@@ -556,8 +556,10 @@ viewTransition?: boolean | {
   rowExpand?: boolean;
   /** props.theme 전환 시 애니메이션 default: false */
   theme?: boolean;
-  /** 전환 시간(ms) default: 250 */
+  /** 전환 시간(ms). 0이면 비활성화 default: 250 */
   duration?: number;
+  /** 이징 곡선(CSS timing function) default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
+  easing?: string;
 };
 ```
 

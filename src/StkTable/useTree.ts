@@ -1,5 +1,5 @@
 import { ShallowRef } from 'vue';
-import { PrivateRowDT, RowKeyGen, TreeConfig, UniqKey, ViewTransitionRunner } from './types';
+import { FlipRunner, PrivateRowDT, RowKeyGen, TreeConfig, UniqKey } from './types';
 
 type DT = PrivateRowDT & { children?: DT[] };
 
@@ -40,7 +40,7 @@ export function useTree(
     rowKeyGen: RowKeyGen,
     emits: any,
     onDataSourceChange: () => void,
-    runVT: ViewTransitionRunner = (_, fn) => fn(),
+    runFlip: FlipRunner = (_, fn) => fn(),
 ) {
     const { defaultExpandAll, defaultExpandKeys, defaultExpandLevel }: TreeConfig = props.treeConfig;
     /** It used to check if it is first load. To execute defaultExpandXXX */
@@ -156,8 +156,8 @@ export function useTree(
      * @param option.silent if set true, not emit `toggle-tree-expand`, default:false
      */
     function privateSetTreeExpand(row: (UniqKey | DT) | (UniqKey | DT)[], option: SetTreeExpandOption & { col?: any; isClick: boolean }) {
-        // 树形开合整体包进 View Transition（开关关闭时退化为直接执行；批量多行共用一次过渡）
-        runVT('rowExpand', () => {
+        // 树形开合走 FLIP 位移动画（开关关闭/不支持环境时直接执行；批量多行共用一次过渡）
+        runFlip('rowExpand', () => {
             const rowKeyOrRowArr: (UniqKey | DT)[] = Array.isArray(row) ? row : [row];
 
             const tempData = dataSourceCopy.value.slice();

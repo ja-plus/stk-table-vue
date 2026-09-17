@@ -10,13 +10,19 @@ export const VT_TYPE = 'stk-vt';
  * 多过渡并行时按引用计数设置与移除，避免互相误清。
  */
 const durationVarState = { count: 0 };
-function retainDurationVar(ms: number) {
+function retainDurationVar(ms: number, easing: string) {
     durationVarState.count++;
-    document.documentElement.style.setProperty('--stk-vt-duration', ms + 'ms');
+    const html = document.documentElement.style;
+    html.setProperty('--stk-vt-duration', ms + 'ms');
+    html.setProperty('--stk-vt-easing', easing);
 }
 function releaseDurationVar() {
     durationVarState.count = Math.max(0, durationVarState.count - 1);
-    if (durationVarState.count === 0) document.documentElement.style.removeProperty('--stk-vt-duration');
+    if (durationVarState.count === 0) {
+        const html = document.documentElement.style;
+        html.removeProperty('--stk-vt-duration');
+        html.removeProperty('--stk-vt-easing');
+    }
 }
 
 /**
@@ -87,7 +93,8 @@ export function useViewTransition(props: any, rootRef: Ref<HTMLElement | undefin
     }
 
     const runVT: ViewTransitionRunner = (key, updateFn) => {
-        if (!enabledMap[key]() || !isVTSupported() || prefersReducedMotion()) {
+        // duration=0 视为禁用动画（与 FLIP 路径语义一致）
+        if (!enabledMap[key]() || vtConfig.value.duration === 0 || !isVTSupported() || prefersReducedMotion()) {
             return updateFn();
         }
         const el = rootRef.value;
@@ -105,7 +112,7 @@ export function useViewTransition(props: any, rootRef: Ref<HTMLElement | undefin
             await nextTick();
         };
         try {
-            retainDurationVar(vtConfig.value.duration || 250);
+            retainDurationVar(vtConfig.value.duration ?? 250, vtConfig.value.easing || 'ease');
             try {
                 transition = doc.startViewTransition({ update: updateCallback, types: [VT_TYPE] });
             } catch {

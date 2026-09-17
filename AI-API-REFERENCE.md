@@ -94,7 +94,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 | `seqConfig` | `{startIndex}` | 序号列（分页适配） |
 | `expandConfig` | `{height}` | 展开行配置 |
 | `treeConfig` | `TreeConfig` | 树形配置 |
-| `viewTransition` | `boolean\|{colOrderChange,rowOrderChange,rowExpand,theme,duration}` | 原生 View Transitions 过渡动画（opt-in 默认关，不支持/减动效自动降级） |
+| `viewTransition` | `boolean\|{colOrderChange,rowOrderChange,rowExpand,theme,duration,easing}` | 交互动画（opt-in 默认关）：交换/展开 FLIP 位移，主题 VT 淡化；不支持/减动效自动降级 |
 | `experimental` | `{scrollY}` | 实验性功能（transform 模拟滚动） |
 | `rowClassName` | `fn(row,i)` | 行附加 class |
 

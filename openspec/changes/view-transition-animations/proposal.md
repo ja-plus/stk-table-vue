@@ -6,16 +6,16 @@
 
 ## What Changes
 
-- 新增公共 prop `viewTransition`（默认关闭，opt-in），类型为 `boolean | ViewTransitionConfig`，`ViewTransitionConfig` 细粒度开关：
+- 新增公共 prop `viewTransition`（默认关闭，opt-in），类型为 `boolean | ViewTransitionConfig`，`ViewTransitionConfig` 细粒度开关（并含 `duration` / `easing`）：
   - `colOrderChange`：表头拖拽交换列顺序动画
   - `rowOrderChange`：拖拽交换行动画
   - `rowExpand`：行展开 / 收起、树形节点开合动画
   - `theme`：主题（light/dark）切换动画
 - 新增组合式逻辑 `src/StkTable/useViewTransition.ts`：特性检测与降级（不支持 `startViewTransition` 时直接同步执行更新）、prefers-reduced-motion 检测、`withVT(configKey, updateFn)` 封装、drop 前给受影响 `th`/`tr` 临时打 `view-transition-name` 的 morph 辅助、主题 watcher。
 - 接入点：`useThDrag.ts`（列顺序变更）、`useTrDrag.ts`（行顺序变更）、`useRowExpand.ts` + `useTree.ts`（展开/收起）、`StkTable.vue`（theme 受控应用）。
-- 四类交互统一采用容器级 View Transition（根容器临时命名 + 交叉淡化 morph）；`tr`/`td` 等 table-internal box 的逐元素 morph 因浏览器限制本期不做，路线记录于 design.md D3。
-- 主题切换改为受控应用（`appliedTheme`）以捕获切换前旧画面；`prefers-reduced-motion` 与不支持环境静默降级。
-- 样式：`style.less` 增加 `::view-transition-*` 伪元素规则（时长、缓动、reduced-motion 双保险）。
+- 动画形态：列/行交换与展开收起采用 **FLIP 真实位移**（新 hook `useFlip.ts`，变更前测位、变更后 WAAPI transform 反转补间，零依赖）；主题切换采用 View Transition 容器交叉淡化。table-internal box 无法用 `view-transition-name` 逐元素 morph 的限制记录于 design.md D3。
+- 主题切换改为受控应用（`appliedTheme`）以捕获切换前旧画面；`prefers-reduced-motion` 与不支持环境静默降级；FLIP 带虚拟窗口/滚动变化守卫。
+- 样式：`style.less` 增加 `::view-transition-*` 伪元素规则（时长、reduced-motion 双保险）。
 
 文档同步范围（公共 API 变更）：
 - `docs-src/main/api/table-props.md`（新增 `viewTransition` prop）

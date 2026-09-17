@@ -249,6 +249,6 @@ export const ja = {
     'viewTransition.theme': 'テーマ切替アニメーション',
     'viewTransition.duration': 'アニメーション時間',
     'viewTransition.toggleTheme': 'テーマ切替',
-    'viewTransition.tip': 'ヒント：ヘッダーをドラッグして列を入れ替え、先頭列のハンドルで行を入れ替え、展開アイコンをクリックして遷移アニメーションを確認できます。View Transitions API が必要です（Chrome 111+ / Safari 18.2+ / Firefox 142+）。',
+    'viewTransition.tip': 'ヒント：ヘッダーをドラッグして列を入れ替え、1 列目のハンドルで行を入れ替えると、影響を受ける行・列が新しい位置へスライドします。テーマ切替ではクロスフェードを確認できます。FLIP スライドは Web Animations API ベース、テーマ遷移は View Transitions API が必要です（Chrome 111+ / Safari 18.2+ / Firefox 142+）。',
     'viewTransition.expandContent': 'これは展開行の内容です',
 };

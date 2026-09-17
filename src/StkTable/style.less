@@ -893,16 +893,17 @@
 /* ===================== View Transition 过渡动画（opt-in，见 useViewTransition.ts） =====================
  * - 仅在组件调用 startViewTransition 时生效：过渡期间根容器被临时命名为 stk-vt-*，
  *   并通过 types: ['stk-vt'] 标记，:active-view-transition-type 门控保证规则不污染页面的其他 View Transition。
- * - --stk-vt-duration 由 JS 写在 <html> 上（伪元素树继承根元素自定义属性）。
+ * - --stk-vt-duration / --stk-vt-easing 由 JS 写在 <html> 上（伪元素树继承根元素自定义属性）。
  */
 :root {
     --stk-vt-duration: 250ms;
+    --stk-vt-easing: ease;
 }
 
 :root:active-view-transition-type(stk-vt) {
     &::view-transition-group(*) {
         animation-duration: var(--stk-vt-duration);
-        animation-timing-function: ease;
+        animation-timing-function: var(--stk-vt-easing);
     }
 
     &::view-transition-old(*),

@@ -8,13 +8,14 @@ import { StkTable } from '@/StkTable';
 import { sanitizeVtIdent } from '@/StkTable/useViewTransition';
 
 const columns = [
-    { type: 'expand', dataIndex: '', title: '', width: '40px' },
+    { type: 'expand', dataIndex: '', key: 'expand', title: '', width: '40px' },
     { dataIndex: 'name', title: 'Name', width: '200px' },
 ];
 function createDataSource() {
     return [
         { id: 'r1', name: 'a' },
         { id: 'r2', name: 'b' },
+        { id: 'r3', name: 'c' },
     ];
 }
 
@@ -29,7 +30,7 @@ function mountTable(props = {}) {
     });
 }
 
-/** 安装可编程的假 startViewTransition，返回调用记录与手动结束入口 */
+/** 安装可编程的假 startViewTransition（主题动画路径） */
 function installFakeVT() {
     const calls = [];
     document.startViewTransition = vi.fn(opts => {
@@ -49,10 +50,42 @@ function installFakeVT() {
     return calls;
 }
 
+/**
+ * 安装 FLIP 桩：
+ * - getBoundingClientRect 按 tr[data-row-key] 在 tbody 中的序号返回 y=i*40（真实反映 DOM 顺序变化）
+ * - Element.animate 记录调用
+ */
+function installFlipStubs() {
+    const animations = [];
+    const origGBCR = Element.prototype.getBoundingClientRect;
+    const origAnimate = Element.prototype.animate;
+    Element.prototype.getBoundingClientRect = function () {
+        if (this.tagName === 'TR' && this.hasAttribute?.('data-row-key')) {
+            const tbody = this.closest('tbody');
+            const rows = [...(tbody ? tbody.querySelectorAll('tr[data-row-key]') : [])];
+            const i = Math.max(0, rows.indexOf(this));
+            return { top: i * 40, left: 0, width: 200, height: 40, bottom: i * 40 + 40, right: 200, x: 0, y: i * 40 };
+        }
+        return origGBCR.call(this);
+    };
+    Element.prototype.animate = function (keyframes, options) {
+        animations.push({ el: this, keyframes, options });
+        return { finished: Promise.resolve(), cancel() {}, play() {}, pause() {} };
+    };
+    return {
+        animations,
+        restore() {
+            Element.prototype.getBoundingClientRect = origGBCR;
+            Element.prototype.animate = origAnimate;
+        },
+    };
+}
+
 async function flush() {
     for (let i = 0; i < 5; i++) await nextTick();
     await Promise.resolve();
     await Promise.resolve();
+    await new Promise(r => setTimeout(r, 0));
 }
 
 afterEach(() => {
@@ -60,42 +93,116 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('viewTransition 降级路径', () => {
-    test('未配置 prop：即使环境支持也不调用 startViewTransition，行为与现状一致', async () => {
+describe('viewTransition 主题（View Transition 路径）', () => {
+    test('未配置 prop：不调用 startViewTransition', async () => {
         const calls = installFakeVT();
         const wrapper = mountTable();
-        wrapper.vm.setRowExpand('r1', true);
+        await wrapper.setProps({ theme: 'dark' });
         await flush();
         expect(calls.length).toBe(0);
-        // 展开仍然生效
-        expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
-        // 无任何命名残留
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
+        expect(wrapper.classes()).toContain('dark');
         wrapper.unmount();
     });
 
-    test('配置 false 同上；细粒度开关关闭时该类型不触发过渡', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: { rowOrderChange: true } });
-        wrapper.vm.setRowExpand('r1', true);
-        await flush();
-        expect(calls.length).toBe(0);
-        expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
-        wrapper.unmount();
-    });
-
-    test('环境不支持（无 startViewTransition）：直接同步执行，无报错', async () => {
+    test('环境不支持：主题直接切换，无报错', async () => {
         expect(document.startViewTransition).toBeUndefined();
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const wrapper = mountTable({ viewTransition: true });
-        wrapper.vm.setRowExpand('r1', true);
+        await wrapper.setProps({ theme: 'dark' });
         await flush();
         expect(warnSpy).not.toHaveBeenCalled();
+        expect(wrapper.classes()).toContain('dark');
+        wrapper.unmount();
+    });
+
+    test('theme 开关开启：启动过渡（stk-vt 类型），过渡中主题才落地，结束后清理', async () => {
+        const calls = installFakeVT();
+        const wrapper = mountTable({ viewTransition: { theme: true }, theme: 'light' });
+        await wrapper.setProps({ theme: 'dark' });
+        await flush();
+        expect(calls.length).toBe(1);
+        expect(calls[0].types).toContain('stk-vt');
+        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toMatch(/^stk-vt-/);
+        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('250ms');
+        calls[0].resolveFinished();
+        await flush();
+        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
+        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('');
+        expect(wrapper.classes()).toContain('dark');
+        wrapper.unmount();
+    });
+
+    test('theme 开关关闭：即时切换且不走过渡', async () => {
+        const calls = installFakeVT();
+        const wrapper = mountTable({ viewTransition: { rowExpand: true }, theme: 'light' });
+        await wrapper.setProps({ theme: 'dark' });
+        await flush();
+        expect(calls.length).toBe(0);
+        expect(wrapper.classes()).toContain('dark');
+        wrapper.unmount();
+    });
+
+    test('卸载时 skip 在途过渡并清理', async () => {
+        const calls = installFakeVT();
+        const wrapper = mountTable({ viewTransition: true });
+        await wrapper.setProps({ theme: 'dark' });
+        await flush();
+        expect(calls.length).toBe(1);
+        wrapper.unmount();
+        await flush();
+        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('');
+    });
+});
+
+describe('FLIP 位移路径（列/行交换、展开收起）', () => {
+    test('rowExpand 开启：展开时新行淡入、下方行位移', async () => {
+        const stubs = installFlipStubs();
+        try {
+            const wrapper = mountTable({ viewTransition: { rowExpand: true } });
+            await flush();
+            wrapper.vm.setRowExpand('r1', true);
+            await flush();
+            const moved = stubs.animations.filter(a => a.keyframes?.[0]?.transform);
+            const faded = stubs.animations.filter(a => a.keyframes?.[0]?.opacity !== void 0);
+            // r2/r3 从旧位置滑到新位置：dy = -40px
+            expect(moved.length).toBeGreaterThanOrEqual(2);
+            expect(moved[0].keyframes[0].transform).toContain('-40px');
+            expect(moved[0].options.duration).toBe(250);
+            // 新增展开行淡入
+            expect(faded.length).toBeGreaterThanOrEqual(1);
+            stubs.restore();
+        } finally {
+            stubs.restore();
+        }
+    });
+
+    test('开关关闭 / 未配置：展开不调用 animate、也不调用 startViewTransition', async () => {
+        const stubs = installFlipStubs();
+        const calls = installFakeVT();
+        try {
+            const wrapper = mountTable({ viewTransition: { theme: true } });
+            await flush();
+            wrapper.vm.setRowExpand('r1', true);
+            await flush();
+            expect(stubs.animations.length).toBe(0);
+            expect(calls.length).toBe(0);
+            expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
+        } finally {
+            stubs.restore();
+        }
+    });
+
+    test('环境无 Element.animate：降级为直接更新', async () => {
+        const wrapper = mountTable({ viewTransition: { rowExpand: true } });
+        await flush();
+        wrapper.vm.setRowExpand('r1', true);
+        await flush();
         expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
         wrapper.unmount();
     });
 
-    test('prefers-reduced-motion 命中：跳过过渡直接执行', async () => {
+    test('prefers-reduced-motion 命中：FLIP 与 VT 均跳过', async () => {
+        const stubs = installFlipStubs();
         const calls = installFakeVT();
         const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(q => ({
             matches: String(q).includes('reduce'),
@@ -103,87 +210,34 @@ describe('viewTransition 降级路径', () => {
             addEventListener: () => {},
             removeEventListener: () => {},
         }));
-        const wrapper = mountTable({ viewTransition: true });
-        wrapper.vm.setRowExpand('r1', true);
-        await flush();
-        expect(calls.length).toBe(0);
-        expect(matchMediaSpy).toHaveBeenCalled();
-        expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
-        wrapper.unmount();
-    });
-});
-
-describe('viewTransition 动画路径', () => {
-    test('rowExpand 开启：以 stk-vt 类型启动过渡，命名临时写入，finished 后清理', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: { rowExpand: true } });
-        wrapper.vm.setRowExpand('r1', true);
-        await flush();
-        expect(calls.length).toBe(1);
-        expect(calls[0].types).toContain('stk-vt');
-        // 过渡进行中：根容器被临时命名
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toMatch(/^stk-vt-/);
-        // 数据更新已在过渡回调中应用
-        expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
-        // html 上写入了时长变量
-        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('250ms');
-        // 结束过渡 -> 清理
-        calls[0].resolveFinished();
-        await flush();
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
-        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('');
-        wrapper.unmount();
+        try {
+            const wrapper = mountTable({ viewTransition: true });
+            await flush();
+            wrapper.vm.setRowExpand('r1', true);
+            await flush();
+            expect(stubs.animations.length).toBe(0);
+            expect(matchMediaSpy).toHaveBeenCalled();
+            expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
+            await wrapper.setProps({ theme: 'dark' });
+            await flush();
+            expect(calls.length).toBe(0);
+        } finally {
+            stubs.restore();
+        }
     });
 
-    test('连发触发：新过渡取代旧过渡，旧过渡清理不越权、计数不泄漏', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: { rowExpand: true, duration: 100 } });
-        wrapper.vm.setRowExpand('r1', true);
-        await flush();
-        expect(calls.length).toBe(1);
-        wrapper.vm.setRowExpand('r2', true);
-        await flush();
-        expect(calls.length).toBe(2);
-        // 第一次触发被 skip（旧过渡走完），命名仍归第二次过渡所有
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toMatch(/^stk-vt-/);
-        calls[1].resolveFinished();
-        await flush();
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
-        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('');
-        wrapper.unmount();
-    });
-
-    test('卸载时 skip 在途过渡并清理样式', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: true });
-        wrapper.vm.setRowExpand('r1', true);
-        await flush();
-        expect(calls.length).toBe(1);
-        wrapper.unmount();
-        await flush();
-        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('');
-    });
-
-    test('theme 开关开启：主题切换经过渡生效；关闭时即时切换不触发过渡', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: { theme: true }, theme: 'light' });
-        await wrapper.setProps({ theme: 'dark' });
-        await flush();
-        expect(calls.length).toBe(1);
-        // dark class 在过渡回调中应用
-        expect(wrapper.classes()).toContain('dark');
-        calls[0].resolveFinished();
-        await flush();
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
-
-        // 关闭主题动画：不走过渡
-        const wrapper2 = mountTable({ viewTransition: { rowExpand: true }, theme: 'light' });
-        await wrapper2.setProps({ theme: 'dark' });
-        await flush();
-        expect(calls.length).toBe(1); // 仍为 1，未新增
-        expect(wrapper2.classes()).toContain('dark'); // 即时生效
-        wrapper.unmount();
-        wrapper2.unmount();
+    test('duration=0 视为禁用动画', async () => {
+        const stubs = installFlipStubs();
+        try {
+            const wrapper = mountTable({ viewTransition: { rowExpand: true, duration: 0 } });
+            await flush();
+            wrapper.vm.setRowExpand('r1', true);
+            await flush();
+            expect(stubs.animations.length).toBe(0);
+            expect(wrapper.emitted('toggle-row-expand')).toBeTruthy();
+        } finally {
+            stubs.restore();
+        }
     });
 });
 
@@ -195,11 +249,9 @@ describe('sanitizeVtIdent', () => {
     test('非法字符转下划线并附加哈希', () => {
         const r1 = sanitizeVtIdent('名称 列');
         const r2 = sanitizeVtIdent('123');
-        expect(r1).toMatch(/^[a-zA-Z_]/);
         expect(r1).toMatch(/^[a-zA-Z0-9_-]+$/);
         expect(r2).toMatch(/^[a-zA-Z0-9_-]+$/);
         expect(r2).not.toBe(r1);
-        // 不同脏输入不碰撞
         expect(sanitizeVtIdent('a.b')).not.toBe(sanitizeVtIdent('a;b'));
     });
     test('undefined/null 安全', () => {

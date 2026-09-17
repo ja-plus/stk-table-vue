@@ -1,17 +1,20 @@
 # View Transition 전환 애니메이션
 
-브라우저 네이티브 [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API)를 사용하여 표의 이산적 상태 전환(헤더 드래그 열 교체, 행 드래그 교체, 펼침/접기, 테마 전환)에 크로스페이드 전환을 제공합니다.
+표의 이산적 상태 전환에 전환 애니메이션을 추가하여 하드 점프를 해소합니다:
 
-- **옵트인**: 기본 비활성화. 꺼진 상태에서는 `startViewTransition`을 호출하지 않으며 DOM/스타일 오버헤드도 없습니다.
-- **자동 폴백**: 지원되지 않는 브라우저 또는 시스템의 `prefers-reduced-motion` 설정에서는 애니메이션 없이 즉시 전환됩니다. 기능에는 영향이 없습니다.
+- **열 드래그 교체 / 행 드래그 교체 / 펼침·접기**: FLIP 변위 애니메이션 — 영향받는 행과 열(중간에 밀려나는 열, 펼침으로 밀려나는 아래 행 포함)이 이전 위치에서 새 위치로 실제로 **슬라이드**하며, 새로 나타나는 펼침 행은 페이드인이 추가됩니다. Web Animations API 기반이라 View Transitions 호환성의 제약을 받지 않습니다.
+- **테마 전환**: 네이티브 [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API) 기반 표 전체 크로스페이드.
+
+- **옵트인**: 기본 비활성화. 꺼진 상태에서는 `startViewTransition`을 호출하지 않고 애니메이션도 생성하지 않습니다.
+- **자동 폴백**: 시스템의 `prefers-reduced-motion` 설정이나 API 미지원 환경에서는 애니메이션 없이 즉시 전환됩니다. 기능에는 영향이 없습니다.
 
 ## 호환성
 
-| 브라우저 | 최소 버전 |
-| --- | --- |
-| Chrome / Edge | 111 |
-| Safari | 18.2 |
-| Firefox | 142 |
+| 브라우저 | Element.animate(FLIP) | View Transitions(테마) |
+| --- | --- | --- |
+| Chrome / Edge | 60 | 111 |
+| Safari | 13.1 | 18.2 |
+| Firefox | 63 | 142 |
 
 ## 예시
 
@@ -42,17 +45,24 @@ type ViewTransitionConfig = {
     rowExpand?: boolean;
     /** props.theme 전환 시 애니메이션 default: false */
     theme?: boolean;
-    /** 전환 시간(ms) default: 250 */
+    /** 전환 시간(ms). 0이면 비활성화 default: 250 */
     duration?: number;
+    /** 이징 곡선(CSS timing function) default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
+    easing?: string;
 };
 
 viewTransition?: boolean | ViewTransitionConfig;
 ```
 
 - `true`는 네 스위치를 모두 활성화합니다.
-- 애니메이션은 **컨테이너 단위 크로스페이드**입니다. 표 전체가 이전 화면에서 새 화면으로 부드럽게 페이드되며, 개별 행/열이 이동하는 효과가 아닙니다.
+
+## 구현 노트
+
+- **FLIP(교체/펼침)**: 데이터 변경 전 `tr[data-row-key]`, `th/td[data-col-key]` 위치를 측정하고 재렌더 후 재측정하여 `Element.animate`로 `translate3d` 역 보간을 재생합니다. 애니메이션 종료 후 요소는 새 레이아웃 위치에 고정되며 잔여 스타일이 없습니다. 재렌더 중 가상 창이나 스크롤 위치가 변하면(위치 매핑이 신뢰 불가) 해당 전환의 애니메이션을 포기하고 잘못된 방향의 슬라이드를 방지합니다.
+- **View Transition(테마)**: 전환 중 루트 컨테이너에 고유한 임시 `view-transition-name`을 설정하고 `<html>`에 `--stk-vt-duration`을 기록하며 종료 후 정리합니다. `types: ['stk-vt']`로 게이팅되어 페이지의 다른 View Transition과 간섭하지 않습니다.
+- 애니메이션 중 재트리거: FLIP은 현재 화면 위치에서 이어지며, 테마 전환은 네이티브 의미대로 새로운 것이 기존 것을 대체합니다.
 
 ## 제한 사항
 
-- `tr` / `td` 등 table-internal box는 일부 브라우저에서 `view-transition-name` morph 대상으로 안정적으로 동작하지 않아, 행/열 단위 이동 애니메이션은 제공하지 않고 컨테이너 전체 크로스페이드를 사용합니다.
+- FLIP은 영향받는 셀마다 트윈을 생성합니다(열 교체 시 가시 행 수 × 밀려나는 열 수). 4000 요소를 넘으면 자동으로 애니메이션을 건너뜁니다.
 - 테마 전환은 컴포넌트의 `props.theme` 변경 시 적용됩니다. 사이트 단위 테마 연동 시 `theme` prop을 업데이트하세요.
