@@ -7,8 +7,8 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
-            light: theme === 'light',
-            dark: theme === 'dark',
+            light: appliedTheme === 'light',
+            dark: appliedTheme === 'dark',
             headless,
             'is-col-resizing': isColResizing,
             'col-resizable': props.colResizable,
@@ -360,7 +360,7 @@ export default {
  *
  * @author japlus
  */
-import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, toRef, watch } from 'vue';
+import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import SortIcon from './components/SortIcon.vue';
 import TreeNodeCell from './components/TreeNodeCell.vue';
@@ -402,7 +402,9 @@ import {
     TreeConfig,
     UniqKey,
     UniqKeyProp,
+    ViewTransitionConfig,
 } from './types/index';
+import { useViewTransition } from './useViewTransition';
 import { useAutoResize } from './useAutoResize';
 import { useColResize } from './useColResize';
 import { useFixedCol } from './useFixedCol';
@@ -566,6 +568,12 @@ const props = withDefaults(
         /** 树形配置 */
         treeConfig?: TreeConfig;
         /**
+         * View Transition 过渡动画（原生 View Transitions API，opt-in）。
+         * - `true` 开启全部；或传入 `ViewTransitionConfig` 按类型细粒度开关。
+         * - 浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+         */
+        viewTransition?: boolean | ViewTransitionConfig;
+        /**
          * 固定头，固定列实现方式。(非响应式)
          *
          * relative：固定列只会放在props.columns的两侧。
@@ -658,8 +666,6 @@ const props = withDefaults(
         footerConfig: () => ({ position: 'bottom' }),
     },
 );
-
-provide('stkTheme', toRef(props, 'theme'));
 
 const emits = defineEmits<{
     /**
@@ -824,6 +830,10 @@ const tableContainerRef = ref<HTMLDivElement>();
 const colResizeIndicatorRef = ref<HTMLDivElement>();
 const trRef = ref<HTMLTableRowElement[]>();
 
+/** View Transition 过渡动画：runVT 封装 + 受控主题 appliedTheme */
+const [, runVT, appliedTheme] = useViewTransition(props, tableContainerRef, stkTableId);
+provide('stkTheme', appliedTheme);
+
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
 
@@ -951,9 +961,9 @@ const [sortStates, sortCol, onColumnSort, setSorter, resetSorter, getSortColumns
 
 const [isSRBRActive] = useScrollRowByRow(props, tableContainerRef);
 
-const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen);
+const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runVT);
 
-const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy);
+const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy, runVT);
 
 const [maxRowSpan, updateMaxRowSpan, getMaxRowSpanValue] = useMaxRowSpan(props, tableHeaderLast, rowKeyGen, dataSourceCopy);
 
@@ -1161,7 +1171,7 @@ const [colResizeOn, isColResizing, onThResizeMouseDown] = useColResize(
     clearColWidthCache,
 );
 
-const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange);
+const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange, runVT);
 
 const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTreeNode] = useTree(
     props,
@@ -1169,6 +1179,7 @@ const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTree
     rowKeyGen,
     emits,
     onDataSourceChange,
+    runVT,
 );
 
 /** style cache */

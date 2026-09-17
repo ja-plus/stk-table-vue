@@ -427,6 +427,49 @@ export type TreeConfig<T extends Record<string, any> = any> = {
     showGuide?: boolean;
 };
 
+/**
+ * View Transition 动画配置（依赖浏览器原生 View Transitions API）
+ * - 所有开关默认关闭；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+ * @version 1.3.0
+ */
+export type ViewTransitionConfig = {
+    /**
+     * 表头拖动交换列时的过渡动画
+     * @default false
+     */
+    colOrderChange?: boolean;
+    /**
+     * 拖动交换行时的过渡动画
+     * @default false
+     */
+    rowOrderChange?: boolean;
+    /**
+     * 行展开/收起、树形节点开合时的过渡动画
+     * @default false
+     */
+    rowExpand?: boolean;
+    /**
+     * props.theme 切换时的过渡动画
+     * @default false
+     */
+    theme?: boolean;
+    /**
+     * 过渡动画时长，单位 ms
+     * @default 250
+     */
+    duration?: number;
+};
+
+/** View Transition 可开关的动画类型 */
+export type ViewTransitionKey = 'colOrderChange' | 'rowOrderChange' | 'rowExpand' | 'theme';
+
+/**
+ * 以 View Transition 执行一次状态变更的内部函数类型。
+ * 关闭/不支持环境时退化为直接调用 updateFn。
+ * @private
+ */
+export type ViewTransitionRunner = (key: ViewTransitionKey, updateFn: () => void | Promise<void>) => void | Promise<void>;
+
 /** header drag config */
 export type HeaderDragConfig<DT extends Record<string, any> = any> = {
     /**

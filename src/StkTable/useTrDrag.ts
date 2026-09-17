@@ -1,5 +1,5 @@
 import { computed, ShallowRef } from 'vue';
-import { DragRowConfig } from './types';
+import { DragRowConfig, ViewTransitionRunner } from './types';
 import { getClosestTr } from './utils';
 
 const TR_DRAGGING_CLASS = 'tr-dragging';
@@ -10,7 +10,7 @@ const DATA_TRANSFER_FORMAT = 'text/plain';
  * 拖拽行
  * TODO: 不在虚拟滚动的情况下，从上面拖拽到下面，跨页的时候，滚动条会自适应位置。没有顶上去
  */
-export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>) {
+export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>, runVT: ViewTransitionRunner = (_, fn) => fn()) {
     let trDragFlag = false;
 
     const dragRowConfig = computed<DragRowConfig>(() => {
@@ -82,16 +82,19 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         if (sourceIndex === endIndex) return;
 
         if (mode !== 'none') {
-            const dataSourceTemp = dataSourceCopy.value.slice();
-            const sourceRow = dataSourceTemp[sourceIndex];
-            if (mode === 'swap') {
-                dataSourceTemp[sourceIndex] = dataSourceTemp[endIndex];
-                dataSourceTemp[endIndex] = sourceRow;
-            } else {
-                dataSourceTemp.splice(sourceIndex, 1);
-                dataSourceTemp.splice(endIndex, 0, sourceRow);
-            }
-            dataSourceCopy.value = dataSourceTemp;
+            // 行顺序变更整体包进 View Transition（开关关闭时退化为直接执行）
+            runVT('rowOrderChange', () => {
+                const dataSourceTemp = dataSourceCopy.value.slice();
+                const sourceRow = dataSourceTemp[sourceIndex];
+                if (mode === 'swap') {
+                    dataSourceTemp[sourceIndex] = dataSourceTemp[endIndex];
+                    dataSourceTemp[endIndex] = sourceRow;
+                } else {
+                    dataSourceTemp.splice(sourceIndex, 1);
+                    dataSourceTemp.splice(endIndex, 0, sourceRow);
+                }
+                dataSourceCopy.value = dataSourceTemp;
+            });
         }
         emits('row-order-change', sourceIndex, endIndex);
     }

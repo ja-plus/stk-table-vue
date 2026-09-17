@@ -243,4 +243,12 @@ export const ja = {
     fileMenuDelete: '削除',
     fileNewFileDefault: '新しいファイル',
     fileNewFolderDefault: '新しいフォルダ',
+    'viewTransition.colOrderChange': '列入れ替えアニメーション',
+    'viewTransition.rowOrderChange': '行入れ替えアニメーション',
+    'viewTransition.rowExpand': '展開/折りたたみアニメーション',
+    'viewTransition.theme': 'テーマ切替アニメーション',
+    'viewTransition.duration': 'アニメーション時間',
+    'viewTransition.toggleTheme': 'テーマ切替',
+    'viewTransition.tip': 'ヒント：ヘッダーをドラッグして列を入れ替え、先頭列のハンドルで行を入れ替え、展開アイコンをクリックして遷移アニメーションを確認できます。View Transitions API が必要です（Chrome 111+ / Safari 18.2+ / Firefox 142+）。',
+    'viewTransition.expandContent': 'これは展開行の内容です',
 };

@@ -85,6 +85,7 @@ export const enConfig = defineConfig({
                                     { text: 'Column Resize', link: '/table/advanced/column-resize' },
                                     { text: 'Column Drag Reorder', link: '/table/advanced/header-drag' },
                                     { text: 'Row Drag Reorder', link: '/table/advanced/row-drag' },
+                                    { text: 'View Transition Animations', link: '/table/advanced/view-transition' },
                                     { text: 'Custom Cell', link: '/table/advanced/custom-cell' },
                                     { text: 'Custom Sorting', link: '/table/advanced/custom-sort' },
                                     { text: 'Vue 2 Scroll Optimization', link: '/table/advanced/vue2-scroll-optimize' },

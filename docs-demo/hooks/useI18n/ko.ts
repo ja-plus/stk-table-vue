@@ -252,4 +252,12 @@ export const ko = {
     fileMenuDelete: '삭제',
     fileNewFileDefault: '새 파일',
     fileNewFolderDefault: '새 폴더',
+    'viewTransition.colOrderChange': '열 교체 애니메이션',
+    'viewTransition.rowOrderChange': '행 교체 애니메이션',
+    'viewTransition.rowExpand': '펼침/접음 애니메이션',
+    'viewTransition.theme': '테마 전환 애니메이션',
+    'viewTransition.duration': '애니메이션 시간',
+    'viewTransition.toggleTheme': '테마 전환',
+    'viewTransition.tip': '팁: 헤더를 드래그해 열을 교체하고, 첫 열의 핸들로 행을 교체하고, 펼침 아이콘을 눌러 전환 애니메이션을 확인하세요. View Transitions API가 필요합니다(Chrome 111+ / Safari 18.2+ / Firefox 142+).',
+    'viewTransition.expandContent': '이것은 펼친 행의 내용입니다',
 };

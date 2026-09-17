@@ -537,6 +537,29 @@ treeConfig?: {
 详见[树形 - 层级引导线](/main/table/basic/tree.html#层级引导线)。
 :::
 
+### viewTransition
+
+View Transition 过渡动画（原生 View Transitions API，opt-in 默认关闭）。开启后，拖动换列 / 拖动换行 / 展开收起 / 主题切换将以交叉淡化过渡呈现；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。`true` 表示全部开启。
+
+```ts
+viewTransition?: boolean | {
+  /** 表头拖动交换列时的过渡动画 default: false */
+  colOrderChange?: boolean;
+  /** 拖动交换行时的过渡动画 default: false */
+  rowOrderChange?: boolean;
+  /** 行展开/收起、树形节点开合时的过渡动画 default: false */
+  rowExpand?: boolean;
+  /** props.theme 切换时的过渡动画 default: false */
+  theme?: boolean;
+  /** 过渡动画时长（ms） default: 250 */
+  duration?: number;
+};
+```
+
+::: tip
+详见 [View Transition 过渡动画](/main/table/advanced/view-transition)
+:::
+
 ### experimental
 
 实验性功能配置

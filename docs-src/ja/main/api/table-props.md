@@ -542,6 +542,29 @@ treeConfig?: {
 詳しくは [ツリー - インデントガイドライン](/ja/main/table/basic/tree.html#インデントガイドライン) を参照してください。
 :::
 
+### viewTransition
+
+View Transition 遷移動画（ネイティブ View Transitions API、オプトイン・デフォルト無効）。有効にすると、列入れ替え / 行入れ替え / 展開折りたたみ / テーマ切替がクロスフェードで表示されます。非対応ブラウザや「視差効果を減らす」設定ではアニメーションなしで即時切り替わります。`true` ですべて有効になります。
+
+```ts
+viewTransition?: boolean | {
+  /** ヘッダードラッグでの列入れ替え時の遷移 default: false */
+  colOrderChange?: boolean;
+  /** 行ドラッグでの入れ替え時の遷移 default: false */
+  rowOrderChange?: boolean;
+  /** 行展開/折りたたみ・ツリー開閉の遷移 default: false */
+  rowExpand?: boolean;
+  /** props.theme 切替時の遷移 default: false */
+  theme?: boolean;
+  /** 遷移時間（ms） default: 250 */
+  duration?: number;
+};
+```
+
+::: tip
+詳しくは [View Transition 遷移動画](/ja/main/table/advanced/view-transition)
+:::
+
 ### experimental
 
 実験的機能設定

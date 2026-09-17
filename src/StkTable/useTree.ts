@@ -1,5 +1,5 @@
 import { ShallowRef } from 'vue';
-import { PrivateRowDT, RowKeyGen, TreeConfig, UniqKey } from './types';
+import { PrivateRowDT, RowKeyGen, TreeConfig, UniqKey, ViewTransitionRunner } from './types';
 
 type DT = PrivateRowDT & { children?: DT[] };
 
@@ -34,7 +34,14 @@ type SetTreeExpandOption = {
     parents?: boolean;
 };
 
-export function useTree(props: any, dataSourceCopy: ShallowRef<DT[]>, rowKeyGen: RowKeyGen, emits: any, onDataSourceChange: () => void) {
+export function useTree(
+    props: any,
+    dataSourceCopy: ShallowRef<DT[]>,
+    rowKeyGen: RowKeyGen,
+    emits: any,
+    onDataSourceChange: () => void,
+    runVT: ViewTransitionRunner = (_, fn) => fn(),
+) {
     const { defaultExpandAll, defaultExpandKeys, defaultExpandLevel }: TreeConfig = props.treeConfig;
     /** It used to check if it is first load. To execute defaultExpandXXX */
     let isFirstLoad = true;
@@ -149,60 +156,63 @@ export function useTree(props: any, dataSourceCopy: ShallowRef<DT[]>, rowKeyGen:
      * @param option.silent if set true, not emit `toggle-tree-expand`, default:false
      */
     function privateSetTreeExpand(row: (UniqKey | DT) | (UniqKey | DT)[], option: SetTreeExpandOption & { col?: any; isClick: boolean }) {
-        const rowKeyOrRowArr: (UniqKey | DT)[] = Array.isArray(row) ? row : [row];
+        // 树形开合整体包进 View Transition（开关关闭时退化为直接执行；批量多行共用一次过渡）
+        runVT('rowExpand', () => {
+            const rowKeyOrRowArr: (UniqKey | DT)[] = Array.isArray(row) ? row : [row];
 
-        const tempData = dataSourceCopy.value.slice();
-        for (let i = 0; i < rowKeyOrRowArr.length; i++) {
-            const rowKeyOrRow = rowKeyOrRowArr[i];
-            let rowKey: UniqKey;
-            if (typeof rowKeyOrRow === 'string' || typeof rowKeyOrRow === 'number') {
-                rowKey = rowKeyOrRow;
-            } else {
-                rowKey = rowKeyGen(rowKeyOrRow);
-            }
-            const index = tempData.findIndex(it => rowKeyGen(it) === rowKey);
-            if (index === -1) {
-                console.warn('treeExpandRow failed.rowKey:', rowKey);
-                return;
-            }
-
-            const row = tempData[index];
-            const level = row.__T_LV__ || 0;
-            const wasExpanded = Boolean(row.__T_EXP__);
-            let expanded = option?.expand;
-            if (expanded === void 0) {
-                expanded = !row.__T_EXP__;
-            }
-            if (option.all || option.level !== void 0) {
-                const targetLevel = option.all ? Infinity : option.level || 0;
-                setDescendantsToLevel(row, level + 1, targetLevel, expanded);
-            }
-            if (expanded) {
-                if (wasExpanded) {
-                    // already expanded, rebuild the flattened subtree so newly expanded
-                    // descendants are inserted into the visible data source
-                    const deleteCount = foldNode(index, tempData, level);
-                    const children = expandNode(row, level);
-                    tempData.splice(index + 1, deleteCount, ...children);
+            const tempData = dataSourceCopy.value.slice();
+            for (let i = 0; i < rowKeyOrRowArr.length; i++) {
+                const rowKeyOrRow = rowKeyOrRowArr[i];
+                let rowKey: UniqKey;
+                if (typeof rowKeyOrRow === 'string' || typeof rowKeyOrRow === 'number') {
+                    rowKey = rowKeyOrRow;
                 } else {
-                    const children = expandNode(row, level);
-                    tempData.splice(index + 1, 0, ...children);
+                    rowKey = rowKeyGen(rowKeyOrRow);
                 }
-            } else {
-                // delete all child nodes from i
-                const deleteCount = foldNode(index, tempData, level);
-                tempData.splice(index + 1, deleteCount);
+                const index = tempData.findIndex(it => rowKeyGen(it) === rowKey);
+                if (index === -1) {
+                    console.warn('treeExpandRow failed.rowKey:', rowKey);
+                    return;
+                }
+
+                const row = tempData[index];
+                const level = row.__T_LV__ || 0;
+                const wasExpanded = Boolean(row.__T_EXP__);
+                let expanded = option?.expand;
+                if (expanded === void 0) {
+                    expanded = !row.__T_EXP__;
+                }
+                if (option.all || option.level !== void 0) {
+                    const targetLevel = option.all ? Infinity : option.level || 0;
+                    setDescendantsToLevel(row, level + 1, targetLevel, expanded);
+                }
+                if (expanded) {
+                    if (wasExpanded) {
+                        // already expanded, rebuild the flattened subtree so newly expanded
+                        // descendants are inserted into the visible data source
+                        const deleteCount = foldNode(index, tempData, level);
+                        const children = expandNode(row, level);
+                        tempData.splice(index + 1, deleteCount, ...children);
+                    } else {
+                        const children = expandNode(row, level);
+                        tempData.splice(index + 1, 0, ...children);
+                    }
+                } else {
+                    // delete all child nodes from i
+                    const deleteCount = foldNode(index, tempData, level);
+                    tempData.splice(index + 1, deleteCount);
+                }
+
+                setNodeExpanded(row, expanded, level);
+
+                if (option.isClick) {
+                    emits('toggle-tree-expand', { expanded: Boolean(expanded), row, col: option.col });
+                }
             }
 
-            setNodeExpanded(row, expanded, level);
-
-            if (option.isClick) {
-                emits('toggle-tree-expand', { expanded: Boolean(expanded), row, col: option.col });
-            }
-        }
-
-        dataSourceCopy.value = tempData;
-        onDataSourceChange();
+            dataSourceCopy.value = tempData;
+            onDataSourceChange();
+        });
     }
 
     function setTreeExpand(row: (UniqKey | DT) | (UniqKey | DT)[], option?: SetTreeExpandOption): void | Promise<void> {

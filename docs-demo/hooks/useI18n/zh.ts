@@ -252,4 +252,12 @@ export const zh = {
     fileMenuDelete: '删除',
     fileNewFileDefault: '新建文件',
     fileNewFolderDefault: '新建文件夹',
+    'viewTransition.colOrderChange': '列交换动画',
+    'viewTransition.rowOrderChange': '行交换动画',
+    'viewTransition.rowExpand': '展开收起动画',
+    'viewTransition.theme': '主题切换动画',
+    'viewTransition.duration': '动画时长',
+    'viewTransition.toggleTheme': '切换主题',
+    'viewTransition.tip': '提示：拖动表头交换列、拖动第一列手柄交换行、点击展开图标，观察过渡动画。需要浏览器支持 View Transitions API（Chrome 111+ / Safari 18.2+ / Firefox 142+）。',
+    'viewTransition.expandContent': '这是展开行的内容区域',
 };

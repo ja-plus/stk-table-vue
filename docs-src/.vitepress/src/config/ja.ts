@@ -85,6 +85,7 @@ export const jaConfig = defineConfig({
                                     { text: '列幅変更', link: '/table/advanced/column-resize' },
                                     { text: '列ドラッグ並べ替え', link: '/table/advanced/header-drag' },
                                     { text: '行ドラッグ並べ替え', link: '/table/advanced/row-drag' },
+                                    { text: 'View Transition 遷移動画', link: '/table/advanced/view-transition' },
                                     { text: 'カスタムセル', link: '/table/advanced/custom-cell' },
                                     { text: 'カスタムソート', link: '/table/advanced/custom-sort' },
                                     { text: 'Vue 2スクロール最適化', link: '/table/advanced/vue2-scroll-optimize' },

@@ -244,4 +244,12 @@ fileTreeTip:
     fileMenuDelete: 'Delete',
     fileNewFileDefault: 'New File',
     fileNewFolderDefault: 'New Folder',
+    'viewTransition.colOrderChange': 'Col swap animation',
+    'viewTransition.rowOrderChange': 'Row swap animation',
+    'viewTransition.rowExpand': 'Expand animation',
+    'viewTransition.theme': 'Theme animation',
+    'viewTransition.duration': 'Duration',
+    'viewTransition.toggleTheme': 'Toggle theme',
+    'viewTransition.tip': 'Tip: drag a header to swap columns, drag the handle in the first column to swap rows, click the expand icon. Requires the View Transitions API (Chrome 111+ / Safari 18.2+ / Firefox 142+).',
+    'viewTransition.expandContent': 'This is the expanded row content',
 };
