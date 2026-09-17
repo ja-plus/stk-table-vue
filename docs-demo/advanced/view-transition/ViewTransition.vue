@@ -19,8 +19,8 @@ const theme = ref<'light' | 'dark'>('light');
 const viewTransition = computed<ViewTransitionConfig>(() => ({ ...switches.value, duration: duration.value }));
 
 const columns = ref<StkTableColumn<any>[]>([
-    { dataIndex: '', type: 'dragRow', title: '', width: 40 },
-    { dataIndex: '', type: 'expand', title: '', width: 40 },
+    { dataIndex: '', key: 'dragRow', type: 'dragRow', title: '', width: 40 },
+    { dataIndex: '', key: 'expand', type: 'expand', title: '', width: 40 },
     { title: t('name'), dataIndex: 'name', width: 100 },
     { title: t('age'), dataIndex: 'age', width: 60 },
     { title: t('gender'), dataIndex: 'gender', width: 80 },
