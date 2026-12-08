@@ -20,8 +20,6 @@
 
 ## 示例
 
-拖动表头交换列、拖动第一列手柄交换行、点击展开图标观察位移动画；取消勾选可对比关闭后的硬切换。主题过渡可用文档站右上角的主题开关观察：
-
 <demo vue="advanced/view-transition/ViewTransition.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/view-transition/ViewTransition.vue"></demo>
 
 ```js

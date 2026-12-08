@@ -20,8 +20,6 @@
 
 ## 例
 
-ヘッダーをドラッグして列を入れ替え、1 列目のハンドルで行を入れ替え、展開アイコンをクリックして変位アニメーションを確認してください。チェックを外すと即時切替との比較ができます。テーマ遷移はドキュメント右上のテーマスイッチで確認できます：
-
 <demo vue="advanced/view-transition/ViewTransition.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/view-transition/ViewTransition.vue"></demo>
 
 ```js

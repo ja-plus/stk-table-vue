@@ -20,8 +20,6 @@
 
 ## 예시
 
-헤더를 드래그해 열을 교체하고, 첫 열의 핸들로 행을 교체하고, 펼침 아이콘을 클릭해 변위 애니메이션을 확인하세요. 체크를 해제하면 즉시 전환과 비교할 수 있습니다. 테마 전환은 문서 사이트 오른쪽 위 테마 스위치로 확인하세요:
-
 <demo vue="advanced/view-transition/ViewTransition.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/view-transition/ViewTransition.vue"></demo>
 
 ```js

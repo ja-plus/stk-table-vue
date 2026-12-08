@@ -20,8 +20,6 @@ In browsers without `@property`, `transition` on an unregistered custom property
 
 ## Example
 
-Drag a header to reorder columns, drag the handle in the first column to reorder rows, or click the expand icon to see the position animations; uncheck a switch to compare with the instant switch. Use the theme toggle in the top-right corner of the docs site to see the theme transition:
-
 <demo vue="advanced/view-transition/ViewTransition.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/view-transition/ViewTransition.vue"></demo>
 
 ```js
