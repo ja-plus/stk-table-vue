@@ -542,6 +542,31 @@ See [Tree - Lazy Load Children](/en/main/table/basic/tree.html#lazy-load-childre
 See [Tree - Indent Guide Lines](/en/main/table/basic/tree.html#indent-guide-lines).
 :::
 
+### viewTransition
+
+Table interaction transition animations (opt-in, disabled by default). When enabled, column/row drag reorder and expand/collapse slide into place with FLIP position animations, and theme switching cross-fades via the native View Transitions API. Falls back to instant updates on unsupported browsers or `prefers-reduced-motion`. `true` enables all switches.
+
+```ts
+viewTransition?: boolean | {
+  /** Transition when columns are reordered by header drag. default: false */
+  colOrderChange?: boolean;
+  /** Transition when rows are reordered by drag. default: false */
+  rowOrderChange?: boolean;
+  /** Transition on expand row / tree node toggle. default: false */
+  rowExpand?: boolean;
+  /** Transition when props.theme changes. default: false */
+  theme?: boolean;
+  /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
+  duration?: number;
+  /** Easing curve (CSS timing function). default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
+  easing?: string;
+};
+```
+
+::: tip
+See [View Transition Animations](/en/main/table/advanced/view-transition)
+:::
+
 ### experimental
 
 Experimental configuration

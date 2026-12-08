@@ -1,12 +1,13 @@
 import { computed } from 'vue';
-import { ColKeyGen, StkTableColumn } from './types';
-import { getClosestTh, isEmptyValue } from './utils';
+import { ColKeyGen, FlipRunner, StkTableColumn } from './types';
+import { getClosestTh } from './utils';
+import { runFlipDirect } from './utils/transition';
 
 /**
  * 列顺序拖动
  * @returns
  */
-export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen) {
+export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runFlip: FlipRunner = runFlipDirect) {
     const dragConfig = computed(() => {
         const headerDrag = props.headerDrag;
         const draggable = headerDrag !== false; // true or object
@@ -59,27 +60,26 @@ export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen) {
 
     /** 列拖动交换顺序 */
     function handleColOrderChange(dragStartKey: string | undefined, dragEndKey: string | undefined) {
-        if (isEmptyValue(dragStartKey) || isEmptyValue(dragEndKey)) return;
+        if (dragStartKey === undefined || dragEndKey === undefined) return;
 
         if (dragConfig.value.mode !== 'none') {
             const columns: StkTableColumn<any>[] = props.columns.slice();
-
             const dragStartIndex = columns.findIndex(col => colKeyGen.value(col) === dragStartKey);
             const dragEndIndex = columns.findIndex(col => colKeyGen.value(col) === dragEndKey);
-
-            if (dragStartIndex === -1 || dragEndIndex === -1) return;
-
-            const dragStartCol = columns[dragStartIndex];
-            // if mode is none, do nothing
-            if (dragConfig.value.mode === 'swap') {
-                columns[dragStartIndex] = columns[dragEndIndex];
-                columns[dragEndIndex] = dragStartCol;
-            } else {
-                // default is insert
-                columns.splice(dragStartIndex, 1);
-                columns.splice(dragEndIndex, 0, dragStartCol);
+            if (dragStartIndex !== -1 && dragEndIndex !== -1) {
+                const draggedColumn = columns[dragStartIndex];
+                if (dragConfig.value.mode === 'swap') {
+                    columns[dragStartIndex] = columns[dragEndIndex];
+                    columns[dragEndIndex] = draggedColumn;
+                } else {
+                    columns.splice(dragStartIndex, 1);
+                    columns.splice(dragEndIndex, 0, draggedColumn);
+                }
+                runFlip('colOrderChange', () => emits('update:columns', columns), {
+                    key: dragStartKey,
+                    direction: dragStartIndex < dragEndIndex ? 1 : -1,
+                });
             }
-            emits('update:columns', columns);
         }
 
         emits('col-order-change', dragStartKey, dragEndKey);

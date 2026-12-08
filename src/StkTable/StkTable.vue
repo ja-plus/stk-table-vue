@@ -7,8 +7,8 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
-            light: theme === 'light',
-            dark: theme === 'dark',
+            light: appliedTheme === 'light',
+            dark: appliedTheme === 'dark',
             headless,
             'is-col-resizing': isColResizing,
             'col-resizable': props.colResizable,
@@ -360,7 +360,7 @@ export default {
  *
  * @author japlus
  */
-import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, toRef, watch } from 'vue';
+import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import SortIcon from './components/SortIcon.vue';
 import TreeNodeCell from './components/TreeNodeCell.vue';
@@ -402,7 +402,10 @@ import {
     TreeConfig,
     UniqKey,
     UniqKeyProp,
+    ViewTransitionConfig,
 } from './types/index';
+import { useViewTransition } from './useViewTransition';
+import { useFlip } from './useFlip';
 import { useAutoResize } from './useAutoResize';
 import { useColResize } from './useColResize';
 import { useFixedCol } from './useFixedCol';
@@ -566,6 +569,11 @@ const props = withDefaults(
         /** 树形配置 */
         treeConfig?: TreeConfig;
         /**
+         * 表格过渡动画。Vue 2.7 需要在此声明布尔类型以支持无值属性。
+         * @see ViewTransitionConfig
+         */
+        viewTransition?: boolean | ViewTransitionConfig;
+        /**
          * 固定头，固定列实现方式。(非响应式)
          *
          * relative：固定列只会放在props.columns的两侧。
@@ -658,8 +666,6 @@ const props = withDefaults(
         footerConfig: () => ({ position: 'bottom' }),
     },
 );
-
-provide('stkTheme', toRef(props, 'theme'));
 
 const emits = defineEmits<{
     /**
@@ -824,6 +830,11 @@ const tableContainerRef = ref<HTMLDivElement>();
 const colResizeIndicatorRef = ref<HTMLDivElement>();
 const trRef = ref<HTMLTableRowElement[]>();
 
+const appliedTheme = useViewTransition(props, tableContainerRef, stkTableId);
+/** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
+const runFlip = useFlip(props, tableContainerRef);
+provide('stkTheme', appliedTheme);
+
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
 
@@ -951,9 +962,9 @@ const [sortStates, sortCol, onColumnSort, setSorter, resetSorter, getSortColumns
 
 const [isSRBRActive] = useScrollRowByRow(props, tableContainerRef);
 
-const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen);
+const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runFlip);
 
-const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy);
+const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy, runFlip);
 
 const [maxRowSpan, updateMaxRowSpan, getMaxRowSpanValue] = useMaxRowSpan(props, tableHeaderLast, rowKeyGen, dataSourceCopy);
 
@@ -1161,7 +1172,7 @@ const [colResizeOn, isColResizing, onThResizeMouseDown] = useColResize(
     clearColWidthCache,
 );
 
-const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange);
+const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange, runFlip);
 
 const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTreeNode] = useTree(
     props,
@@ -1169,6 +1180,7 @@ const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTree
     rowKeyGen,
     emits,
     onDataSourceChange,
+    runFlip,
 );
 
 /** style cache */
@@ -1842,11 +1854,10 @@ function onTbodyMouseOut(e: MouseEvent) {
     }
 }
 
-/** Delegated drop on tbody: extracts rowIndex from the closest tr and calls onTrDrop. */
+/** data-row-i 已经是绝对索引，放手时直接使用。 */
 function onBodyDrop(e: DragEvent) {
     const trIndex = getClosestTrIndex(e.target as HTMLElement);
-    if (trIndex < 0) return;
-    onTrDrop(e, getAbsoluteRowIndex(trIndex));
+    onTrDrop(e, trIndex);
 }
 
 function onCellMouseDown(e: MouseEvent) {

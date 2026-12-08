@@ -1,9 +1,16 @@
 import { ShallowRef } from 'vue';
 import { EXPANDED_ROW_KEY_PREFIX } from './const';
-import { PrivateRowDT, RowKeyGen, StkTableColumn, UniqKey } from './types';
+import { FlipRunner, PrivateRowDT, RowKeyGen, StkTableColumn, UniqKey } from './types';
+import { runFlipDirect } from './utils/transition';
 type DT = PrivateRowDT;
 
-export function useRowExpand(emits: any, dataSourceCopy: ShallowRef<DT[]>, rowKeyGen: RowKeyGen, onDataSourceChange: () => void) {
+export function useRowExpand(
+    emits: any,
+    dataSourceCopy: ShallowRef<DT[]>,
+    rowKeyGen: RowKeyGen,
+    onDataSourceChange: () => void,
+    runFlip: FlipRunner = runFlipDirect,
+) {
     const expandedKey = '__EXP__';
 
     function isExpanded(row: DT, col?: StkTableColumn<DT>) {
@@ -56,25 +63,28 @@ export function useRowExpand(emits: any, dataSourceCopy: ShallowRef<DT[]>, rowKe
             expand = isExpanded(row, col);
         }
 
-        if (expand) {
-            // insert new expanded row
-            const newExpandRow: PrivateRowDT = {
-                __R_K__: EXPANDED_ROW_KEY_PREFIX + rowKey,
-                __EXP_R__: row,
-                __EXP_C__: col,
-            };
-            tempData.splice(index + 1, 0, newExpandRow);
-        }
+        // 展开/收起走 FLIP 位移动画（下方行推移 + 新行淡入；开关关闭/不支持环境时直接执行）
+        runFlip('rowExpand', () => {
+            if (expand) {
+                // insert new expanded row
+                const newExpandRow: PrivateRowDT = {
+                    __R_K__: EXPANDED_ROW_KEY_PREFIX + rowKey,
+                    __EXP_R__: row,
+                    __EXP_C__: col,
+                };
+                tempData.splice(index + 1, 0, newExpandRow);
+            }
 
-        if (row) {
-            row[expandedKey] = expand ? col : void 0;
-        }
+            if (row) {
+                row[expandedKey] = expand ? col : void 0;
+            }
 
-        dataSourceCopy.value = tempData;
-        onDataSourceChange();
-        if (!data?.silent) {
-            emits('toggle-row-expand', { expanded: Boolean(expand), row, col });
-        }
+            dataSourceCopy.value = tempData;
+            onDataSourceChange();
+            if (!data?.silent) {
+                emits('toggle-row-expand', { expanded: Boolean(expand), row, col });
+            }
+        });
     }
 
     return [toggleExpandRow, setRowExpand] as const;

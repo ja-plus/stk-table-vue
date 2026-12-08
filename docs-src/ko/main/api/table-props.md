@@ -542,6 +542,31 @@ treeConfig?: {
 자세한 내용은 [트리형 - 들여쓰기 가이드 라인](/ko/main/table/basic/tree.html#들여쓰기-가이드-라인)을 참고하세요.
 :::
 
+### viewTransition
+
+표 상호작용 전환 애니메이션(옵트인, 기본 비활성화). 활성화하면 열/행 드래그 교체와 펼침·접기는 FLIP 변위 애니메이션으로 새 위치로 슬라이드하고, 테마 전환은 네이티브 View Transitions API의 크로스페이드로 표시됩니다. 미지원 환경이나 `prefers-reduced-motion`에서는 애니메이션 없이 즉시 전환됩니다. `true`는 모두 활성화합니다.
+
+```ts
+viewTransition?: boolean | {
+  /** 헤더 드래그 열 교체 시 전환 default: false */
+  colOrderChange?: boolean;
+  /** 행 드래그 교체 시 전환 default: false */
+  rowOrderChange?: boolean;
+  /** 행 펼침/접기, 트리 노드 토글 전환 default: false */
+  rowExpand?: boolean;
+  /** props.theme 전환 시 애니메이션 default: false */
+  theme?: boolean;
+  /** 전환 시간(ms). 양의 유한수가 아니면 비활성화 default: 250 */
+  duration?: number;
+  /** 이징 곡선(CSS timing function) default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
+  easing?: string;
+};
+```
+
+::: tip
+자세한 내용은 [View Transition 전환 애니메이션](/ko/main/table/advanced/view-transition)
+:::
+
 ### experimental
 
 실험적 기능 설정
