@@ -1,0 +1,80 @@
+name: Web Component build & smoke
+
+# 只为 WC 产物存在性/可用性兜底：defineCustomElement 的行为在不同 Vue 版本间有差异（design.md 风险 R8），
+# 且样式内联、exports 子路径都是构建期才成立的东西，单测跑不到。
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wc-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # --frozen-lockfile 是关键：WC 产物的行为绑定在具体 Vue 版本上，不能被浮动解析悄悄升级
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # R8 防线：实测通过的版本下限，升级 Vue 必须显式改动这里并复跑冒烟
+      - name: Assert pinned Vue version
+        run: node -e "const v=require('vue/package.json').version;const [maj,min]=[...v.matchAll(/\d+/g)].slice(0,2).map(Number);if(maj<3||(maj===3&&min<5))throw new Error('Vue '+v+' 低于已验证的 3.5，defineCustomElement 行为未验证');console.log('vue',v)"
+
+      - name: Build Vue library
+        run: pnpm build
+
+      - name: Build Web Component bundle
+        run: pnpm build:wc
+
+      # 自包含性守卫：产物不得残留外部 vue 引用或未替换的 process.env
+      - name: Verify bundle is self-contained
+        run: |
+          node -e "
+          const fs=require('fs');
+          const code=fs.readFileSync('lib-wc/stk-table-wc.js','utf8');
+          const bad=[];
+          if (/(^|\n)\s*import[^;]*from\s*[\"']vue[\"']/.test(code)) bad.push('产物仍外部引用 vue');
+          if (code.includes('process.env')) bad.push('产物残留 process.env');
+          if (!code.includes('stk-table')) bad.push('产物缺少组件样式（未内联）');
+          if (!fs.existsSync('lib-wc/stk-table-wc.d.ts')) bad.push('缺少手写类型声明');
+          if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
+          console.log('self-contained OK,', (code.length/1024).toFixed(1)+' kB');
+          "
+
+      - name: Unit tests
+        run: pnpm vitest run
+
+      - name: Type tests
+        run: pnpm test:types
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      # 真实浏览器冒烟：注册/attribute/事件/方法代理 + ::part/插槽/CSS 变量/虚拟滚动
+      - name: Web Component browser smoke
+        run: node test/wc/wc-browser.mjs
+
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wc-smoke-screenshot
+          path: test/wc/*-screenshot.png
+          if-no-files-found: ignore
