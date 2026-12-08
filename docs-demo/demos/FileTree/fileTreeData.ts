@@ -392,6 +392,14 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'types.ts' },
                         ],
                     },
+                    {
+                        name: 'WebComponentDemo',
+                        children: [
+                            { name: 'index.vue' },
+                            { name: 'locale.ts' },
+                            { name: 'useWcTable.ts' },
+                        ],
+                    },
                 ],
             },
             {
@@ -467,6 +475,7 @@ export const fileTreeData: FileTreeNode[] = [
                     { name: 'panel-tree.md' },
                     { name: 'realtime-merge-cells.md' },
                     { name: 'virtual-list.md' },
+                    { name: 'web-component.md' },
                 ],
             },
             {
@@ -484,6 +493,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'panel-tree.md' },
                             { name: 'realtime-merge-cells.md' },
                             { name: 'virtual-list.md' },
+                            { name: 'web-component.md' },
                         ],
                     },
                     {
@@ -510,6 +520,7 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'sponsor.md' },
                                     { name: 'tips.md' },
                                     { name: 'vue-table-benchmark.md' },
+                                    { name: 'web-component.md' },
                                 ],
                             },
                             {
@@ -601,6 +612,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'panel-tree.md' },
                             { name: 'realtime-merge-cells.md' },
                             { name: 'virtual-list.md' },
+                            { name: 'web-component.md' },
                         ],
                     },
                     {
@@ -627,6 +639,7 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'sponsor.md' },
                                     { name: 'tips.md' },
                                     { name: 'vue-table-benchmark.md' },
+                                    { name: 'web-component.md' },
                                 ],
                             },
                             {
@@ -718,6 +731,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'panel-tree.md' },
                             { name: 'realtime-merge-cells.md' },
                             { name: 'virtual-list.md' },
+                            { name: 'web-component.md' },
                         ],
                     },
                     {
@@ -744,6 +758,7 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'sponsor.md' },
                                     { name: 'tips.md' },
                                     { name: 'vue-table-benchmark.md' },
+                                    { name: 'web-component.md' },
                                 ],
                             },
                             {
@@ -844,6 +859,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'sponsor.md' },
                             { name: 'tips.md' },
                             { name: 'vue-table-benchmark.md' },
+                            { name: 'web-component.md' },
                         ],
                     },
                     {
@@ -1083,6 +1099,10 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'StkTable.js' },
             { name: 'style.css' },
         ],
+    },
+    {
+        name: 'lib-wc',
+        children: [{ name: 'stk-table-wc.d.ts' }],
     },
     {
         name: 'openspec',
@@ -1376,24 +1396,24 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'tasks.md' },
                                 ],
                             },
-                        ],
-                    },
-                    {
-                        name: 'web-component-migration',
-                        children: [
                             {
-                                name: 'specs',
+                                name: '2026-12-08-web-component-migration',
                                 children: [
                                     {
-                                        name: 'web-component',
-                                        children: [{ name: 'spec.md' }],
+                                        name: 'specs',
+                                        children: [
+                                            {
+                                                name: 'web-component',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                        ],
                                     },
+                                    { name: '.openspec.yaml' },
+                                    { name: 'design.md' },
+                                    { name: 'proposal.md' },
+                                    { name: 'tasks.md' },
                                 ],
                             },
-                            { name: '.openspec.yaml' },
-                            { name: 'design.md' },
-                            { name: 'proposal.md' },
-                            { name: 'tasks.md' },
                         ],
                     },
                 ],
@@ -1463,6 +1483,10 @@ export const fileTreeData: FileTreeNode[] = [
                     },
                     {
                         name: 'virtual-scroll',
+                        children: [{ name: 'spec.md' }],
+                    },
+                    {
+                        name: 'web-component',
                         children: [{ name: 'spec.md' }],
                     },
                 ],
@@ -1591,6 +1615,10 @@ export const fileTreeData: FileTreeNode[] = [
                     { name: 'useWheeling.ts' },
                 ],
             },
+            {
+                name: 'wc',
+                children: [{ name: 'host.css' }, { name: 'index.ts' }],
+            },
             { name: 'VirtualTree.vue' },
             { name: 'VirtualTreeSelect.vue' },
             { name: 'vite-env.d.ts' },
@@ -1625,6 +1653,26 @@ export const fileTreeData: FileTreeNode[] = [
             {
                 name: 'utils',
                 children: [{ name: 'DragResize.js' }, { name: 'h.js' }],
+            },
+            {
+                name: 'wc',
+                children: [
+                    { name: 'browser.html' },
+                    { name: 'perf-compare.mjs' },
+                    { name: 'poc.html' },
+                    { name: 'poc.mjs' },
+                    { name: 'probe-event-target.mjs' },
+                    { name: 'probe-host-height.mjs' },
+                    { name: 'react-harness.html' },
+                    { name: 'react-harness.tsx' },
+                    { name: 'react-smoke.mjs' },
+                    { name: 'README.md' },
+                    { name: 'vue-harness.html' },
+                    { name: 'vue-prod-entry.ts' },
+                    { name: 'wc-browser.mjs' },
+                    { name: 'wc-harness.html' },
+                    { name: 'webComponent.test.ts' },
+                ],
             },
             { name: 'autoHeightStripe.repro.test.js' },
             { name: 'AutoRowHeight.vue' },
@@ -1679,6 +1727,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'scrollTo.type-test.ts' },
             { name: 'treeComponents.type-test.ts' },
             { name: 'tsconfig.json' },
+            { name: 'webComponent.type-test.ts' },
         ],
     },
     { name: '虚拟滚动表格开发.md' },
@@ -1699,6 +1748,7 @@ export const fileTreeData: FileTreeNode[] = [
     { name: 'README.zh.md' },
     { name: 'tsconfig.json' },
     { name: 'vite.config.ts' },
+    { name: 'vite.config.wc.ts' },
     { name: 'vitest.workspace.ts' },
     { name: 'watchPropsColumns.drawio' },
     { name: 'zIndex.drawio' },
