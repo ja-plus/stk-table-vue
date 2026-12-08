@@ -41,12 +41,17 @@ WC 产物 SHALL 支持两种属性传递方式：白名单内的标量 props 可
 
 ### Requirement: Vue emit 映射为 CustomEvent
 
-组件内部的所有 Vue emit SHALL 以 CustomEvent 形式从元素上派发，事件载荷放置于 `event.detail`，detail 字段与 Vue 版 emit 参数一一对应（如 `sort-change` 的 `{ col, order, data, sortConfig }`）；事件名 SHALL 保留 kebab-case（与 Vue 版事件名一致），`scroll` / `scroll-x` 等与原生事件重名的 SHALL 以 `stk-` 前缀命名（`stk-scroll` / `stk-scroll-x`）避免与原生事件混淆。
+组件内部的所有 Vue emit SHALL 以 CustomEvent 形式从元素上派发，`event.detail` 为 **Vue emit 的参数数组**，顺序与 Vue 版一致（如 `sort-change` 的 `detail` 为 `[col, order, data, sortConfig]`，实测长度 4）；事件名 SHALL 保留 kebab-case（与 Vue 版事件名一致），`scroll` / `scroll-x` 等与原生事件重名的 SHALL 以 `stk-` 前缀命名（`stk-scroll` / `stk-scroll-x`）避免与原生事件混淆。该 CustomEvent 为 `bubbles: false` / `composed: false`（Vue CE 运行时行为），宿主监听 MUST 绑定在元素自身，文档 SHALL 明示。
 
 #### Scenario: 排序事件可取 detail 载荷
 
 - **WHEN** 宿主监听 `el.addEventListener('sort-change', handler)` 且用户触发列排序
-- **THEN** handler 收到 CustomEvent，`event.detail` 包含 `col`、`order`、`data`、`sortConfig` 字段且值与 Vue 版一致
+- **THEN** handler 收到 CustomEvent，`event.detail` 是长度为 4 的数组，`detail[0..3]` 依次为 `col`、`order`、`data`、`sortConfig`，与 Vue 版 emit 实参一致
+
+#### Scenario: 宿主必须监听元素自身
+
+- **WHEN** 宿主在元素的祖先节点上监听 `sort-change`
+- **THEN** 收不到该事件（`bubbles: false`），需改绑到 `<stk-table>` 本身
 
 #### Scenario: 滚动事件不与原生 scroll 混淆
 
@@ -83,12 +88,12 @@ WC 产物 SHALL 以 Shadow DOM 承载表格，组件样式（由 `style.less` �
 
 ### Requirement: 主题定制与开放定制点
 
-宿主 SHALL 通过 CSS 变量（`--stk-*`）穿透 Shadow 边界定制主题，与现有 CSS 变量体系一致；高频定制目标（滚动条、边框等）SHALL 通过 `::part()` 导出命名 part，宿主可用 `::part()` 选择器定制其外观。
+宿主 SHALL 能通过 CSS 变量定制主题。组件把变量默认值声明在 `.stk-table` **自身**上，宿主设在 `<stk-table>` 上的同名变量会被元素自身声明覆盖，因此样式层 SHALL 为主题令牌提供 `--stk-*` 别名间接层（`--x: var(--stk-x, 原默认值)`），使宿主在元素或其祖先上设置 `--stk-*` 即可穿透 Shadow 边界生效，且 MUST NOT 改变 Vue 形态既有覆盖行为；派生变量与内部机制开关（选区边框、阴影方向等）**不**纳入别名层。已知限制 SHALL 写明：同一别名值同时作用于亮/暗两套默认值。高频定制目标（容器、表格、滚动条、空态）SHALL 通过 `::part()` 导出命名 part。
 
 #### Scenario: CSS 变量定制主题
 
-- **WHEN** 宿主在 `stk-table` 元素或其祖先上设置 `--stk-primary-color` 等变量（或设置 `theme="dark"`）
-- **THEN** 表格内部对应颜色随之变化
+- **WHEN** 宿主在 `stk-table` 元素或其祖先上设置 `--stk-th-bgc`、`--stk-td-bgc`、`--stk-border-color` 等变量（或设置 `theme="dark"`）
+- **THEN** 表格内部对应颜色随之变化（shadow 内元素读到的即宿主设定的值）
 
 #### Scenario: ::part 定制滚动条
 
@@ -97,12 +102,17 @@ WC 产物 SHALL 以 Shadow DOM 承载表格，组件样式（由 `style.less` �
 
 ### Requirement: 插槽能力边界
 
-WC 产物 SHALL 保留 `empty`、`footer` 等静态插槽为原生 `<slot>`，静态内容可正常渲染；表头等作用域插槽若在 CE 模式下不可用，SHALL 在 WC 版中不暴露该能力，且文档能力差异表 SHALL 说明其不可用原因与替代方式。
+WC 产物 SHALL 保留静态插槽 `empty` 与 `customBottom`（组件**不存在** `footer` 插槽，表尾由 `footerData` prop 承担），其 light DOM 内容可正常渲染；作用域插槽 `tableHeader` 与 `expand` 在 CE 模式下无法传递 slot props，SHALL NOT 可用。宿主若写出 `slot="tableHeader"` 仍会被分配进对应 `<slot>` 并**静默替换内置渲染**（实测表头标题消失），故 WC 入口 SHALL 在 CE 采纳插槽前摘除这些节点的 `slot` 属性以保持内置渲染可用，并给出一次性开发告警；文档能力差异表 SHALL 说明原因与替代方式。
 
 #### Scenario: 静态插槽内容渲染
 
-- **WHEN** 宿主在 `<stk-table>` 中放置 `empty` / `footer` 插槽内容（数据为空 / 表尾区域）
-- **THEN** 对应区域渲染插槽内静态内容
+- **WHEN** 宿主在 `<stk-table>` 中放置 `slot="empty"` / `slot="customBottom"` 的内容
+- **THEN** 对应区域渲染该节点（判据为其参与渲染并生成非零几何盒）
+
+#### Scenario: 作用域插槽名不破坏内置渲染
+
+- **WHEN** 宿主误写 `<template slot="tableHeader">` 作为子节点
+- **THEN** 入口摘除其 `slot` 属性，表头仍渲染内置标题，该节点内容不出现，控制台输出一条一次性提示
 
 ### Requirement: 类型声明
 
@@ -140,3 +150,26 @@ WC 产物 SHALL NOT 导出或提供以下能力：`VirtualTree` / `VirtualTreeSe
 
 - **WHEN** 用户查阅「非 Vue 集成」章节的能力差异表
 - **THEN** 表中列出 Tree / TreeSelect / 自定义单元格工厂 / Vue 2.7 的不支持状态、原因与替代建议
+
+### Requirement: 宿主尺寸契约
+
+WC 形态下能自然拿到宿主盒子的是 `<stk-table>` 元素本身，而滚动容器位于 shadow root 内部、不继承宿主尺寸。WC 产物 SHALL 注入宿主样式（`:host{display:block}`，并令内部滚动容器填满宿主），使「用 CSS 给 `<stk-table>` 设置宽高」成为可用且被文档明示的尺寸契约。宿主未给定高度时可视区按内容全高计算，虚拟滚动 SHALL 退化为渲染全部行——文档 MUST 说明该后果。
+
+#### Scenario: 宿主设置高度后虚拟滚动生效
+
+- **WHEN** 宿主用 CSS 设 `stk-table { display:block; width:900px; height:460px }` 并赋 1 万行数据且开启 `virtual`
+- **THEN** shadow 内滚动容器高度为 460px，DOM 中只渲染可视窗口行数（远小于总行数），滚动可驱动窗口重算
+
+### Requirement: 属性赋值顺序约束
+
+Vue 自定义元素的 property setter 在每次赋值时同步触发一次组件更新。文档 SHALL 明确要求：标量与开关类 props（尤其 `rowKey`）先于大数组（`dataSource`）赋值。否则会在虚拟窗口生效前渲染全量 DOM 阻塞主线程；且 `rowKey` 晚于 `dataSource` 时行键按当时的空值生成为随机串，使 `setCurrentRow` / `setHighlightDimRow` 等按业务键的调用静默失效。
+
+#### Scenario: 先赋 rowKey 后赋数据
+
+- **WHEN** 宿主依次执行 `el.rowKey = 'id'` 与 `el.dataSource = rows`
+- **THEN** 行键取 `id` 字段值，`el.setHighlightDimRow([3])` 命中该行并播放动画
+
+#### Scenario: 顺序颠倒的后果可复现
+
+- **WHEN** 宿主先赋 `dataSource` 再赋 `rowKey`
+- **THEN** 行键为随机串，按业务键调用实例方法不产生效果
