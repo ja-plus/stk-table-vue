@@ -13,6 +13,8 @@
 
 尝试拖动表头
 
+拖动时，被拖动的表头半透明；悬停到其他表头上时，落点表头高亮。
+
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 
 ## 通过事件更改顺序

@@ -87,6 +87,7 @@
                             @dragstart="onThDragStart"
                             @drop="onThDrop"
                             @dragover="onThDragOver"
+                            @dragend="onThDragEnd"
                         >
                             <div
                                 v-if="colResizeOn(col) && colIndex > 0"
@@ -962,7 +963,7 @@ const [sortStates, sortCol, onColumnSort, setSorter, resetSorter, getSortColumns
 
 const [isSRBRActive] = useScrollRowByRow(props, tableContainerRef);
 
-const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runFlip);
+const [onThDragStart, onThDragOver, onThDrop, onThDragEnd, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runFlip);
 
 const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy, runFlip);
 

@@ -13,6 +13,8 @@
 
 테이블 헤더를 드래그해 보세요
 
+드래그 중에는 드래그한 헤더가 반투명해지고, 다른 헤더 위에 마우스를 올리면 드롭 대상이 하이라이트됩니다.
+
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 
 ## 이벤트를 통해 순서 변경

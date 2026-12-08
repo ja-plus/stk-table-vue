@@ -391,3 +391,79 @@ describe('FLIP 边界', () => {
         wrapper.unmount();
     });
 });
+
+describe('表头列拖动视觉反馈', () => {
+    const dragColumns = [
+        { dataIndex: 'a', title: 'A', width: '100px' },
+        { dataIndex: 'b', title: 'B', width: '100px' },
+        { dataIndex: 'c', title: 'C', width: '100px' },
+    ];
+    const dragData = [{ id: 'r1', a: 'a1', b: 'b1', c: 'c1' }];
+
+    function mountDragTable() {
+        return mount(StkTable, {
+            props: { rowKey: 'id', columns: dragColumns, dataSource: dragData, headerDrag: true },
+        });
+    }
+
+    const thOf = (wrapper, key) => wrapper.get(`thead th[data-col-key="${key}"]`).element;
+    const dragEvent = (type, th, dt, clientX = 0) =>
+        th.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: dt, clientX }));
+
+    test('拖动中：自身半透明、落点表头高亮', async () => {
+        const wrapper = mountDragTable();
+        await flush();
+        const src = thOf(wrapper, 'a');
+        const dst = thOf(wrapper, 'c');
+        const dt = new DataTransfer();
+        dragEvent('dragstart', src, dt);
+        expect(src.classList.contains('th-dragging')).toBe(true);
+
+        dragEvent('dragover', dst, dt);
+        expect(dst.classList.contains('th-dragging-over')).toBe(true);
+
+        // 落点切换到另一个表头时，旧表头的 class 被清除
+        const other = thOf(wrapper, 'b');
+        dragEvent('dragover', other, dt);
+        expect(dst.classList.contains('th-dragging-over')).toBe(false);
+        expect(other.classList.contains('th-dragging-over')).toBe(true);
+        wrapper.unmount();
+    });
+
+    test('拖回自身：不显示落点高亮', async () => {
+        const wrapper = mountDragTable();
+        await flush();
+        const src = thOf(wrapper, 'a');
+        const dt = new DataTransfer();
+        dragEvent('dragstart', src, dt);
+        dragEvent('dragover', src, dt);
+        expect(src.classList.contains('th-dragging-over')).toBe(false);
+        wrapper.unmount();
+    });
+
+    test.each([
+        ['dragend', false],
+        ['drop', true],
+    ])('%s 后清除所有拖动 class', async (endEvent, isDrop) => {
+        const wrapper = mountDragTable();
+        await flush();
+        const src = thOf(wrapper, 'a');
+        const dst = thOf(wrapper, 'c');
+        const dt = new DataTransfer();
+        dragEvent('dragstart', src, dt);
+        dragEvent('dragover', dst, dt);
+        expect(dst.classList.contains('th-dragging-over')).toBe(true);
+
+        if (isDrop) {
+            dt.setData('text/plain', 'a');
+            dragEvent('drop', dst, dt);
+        } else {
+            dragEvent('dragend', src, dt);
+        }
+        for (const th of [src, dst]) {
+            expect(th.classList.contains('th-dragging')).toBe(false);
+            expect(th.classList.contains('th-dragging-over')).toBe(false);
+        }
+        wrapper.unmount();
+    });
+});

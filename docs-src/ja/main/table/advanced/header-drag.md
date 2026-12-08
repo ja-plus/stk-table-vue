@@ -13,6 +13,8 @@
 
 ヘッダーをドラッグしてみてください
 
+ドラッグ中、ドラッグ元のヘッダーは半透明になります。別のヘッダーにホバーするとドロップ先がハイライトされます。
+
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 
 ## イベントで順序を変更

@@ -13,6 +13,8 @@
 
 Try dragging the headers
 
+While dragging, the dragged header becomes semi-transparent; hovering over another header highlights the drop target.
+
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 
 ## Change Order via Event
