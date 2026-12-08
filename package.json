@@ -60,6 +60,7 @@
   "devDependencies": {
     "@arco-design/web-vue": "^2.58.0",
     "@chenglou/pretext": "^0.0.8",
+    "@playwright/test": "^1.65.2",
     "@types/mockjs": "^1.0.10",
     "@types/node": "^22.18.10",
     "@typescript-eslint/eslint-plugin": "^7.7.0",
