@@ -1346,36 +1346,36 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'tasks.md' },
                                 ],
                             },
-                        ],
-                    },
-                    {
-                        name: 'view-transition-animations',
-                        children: [
                             {
-                                name: 'specs',
+                                name: '2026-12-08-view-transition-animations',
                                 children: [
                                     {
-                                        name: 'column-management',
-                                        children: [{ name: 'spec.md' }],
+                                        name: 'specs',
+                                        children: [
+                                            {
+                                                name: 'column-management',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                            {
+                                                name: 'row-drag',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                            {
+                                                name: 'tree-table',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                            {
+                                                name: 'view-transition',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                        ],
                                     },
-                                    {
-                                        name: 'row-drag',
-                                        children: [{ name: 'spec.md' }],
-                                    },
-                                    {
-                                        name: 'tree-table',
-                                        children: [{ name: 'spec.md' }],
-                                    },
-                                    {
-                                        name: 'view-transition',
-                                        children: [{ name: 'spec.md' }],
-                                    },
+                                    { name: '.openspec.yaml' },
+                                    { name: 'design.md' },
+                                    { name: 'proposal.md' },
+                                    { name: 'tasks.md' },
                                 ],
                             },
-                            { name: '.openspec.yaml' },
-                            { name: 'design.md' },
-                            { name: 'proposal.md' },
-                            { name: 'tasks.md' },
                         ],
                     },
                     {
@@ -1458,11 +1458,11 @@ export const fileTreeData: FileTreeNode[] = [
                         children: [{ name: 'spec.md' }],
                     },
                     {
-                        name: 'virtual-scroll',
+                        name: 'view-transition',
                         children: [{ name: 'spec.md' }],
                     },
                     {
-                        name: 'web-component',
+                        name: 'virtual-scroll',
                         children: [{ name: 'spec.md' }],
                     },
                 ],
@@ -1606,6 +1606,13 @@ export const fileTreeData: FileTreeNode[] = [
             {
                 name: 'perf',
                 children: [
+                    {
+                        name: 'browser-app',
+                        children: [{ name: 'index.html' }, { name: 'main.ts' }],
+                    },
+                    { name: 'browserPerf.mjs' },
+                    { name: 'measure_fixedcol.mjs' },
+                    { name: 'measure_render.mjs' },
                     { name: 'README.md' },
                     { name: 'run-perf-benchmark.mjs' },
                     { name: 'scrollPerf.test.js' },
@@ -1633,6 +1640,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'fileTreeStore.test.ts' },
             { name: 'filterSortVirtualScroll.repro.test.js' },
             { name: 'fixedColClass.test.js' },
+            { name: 'fixedColClassMapRender.test.js' },
             { name: 'fixedColConstantSticky.repro.test.js' },
             { name: 'FixedMode.vue' },
             { name: 'FlyInAnimation.vue' },
