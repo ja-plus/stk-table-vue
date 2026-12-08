@@ -9,6 +9,8 @@
 
 引入 Web Component 产物后，SHALL 在全局注册名为 `stk-table` 的自定义元素，且无需宿主框架配合即可直接使用 `<stk-table>` 标签；注册过程 SHALL 具备幂等守卫，重复注册不抛错、不影响已挂载元素。
 
+若目标标签名已被**其它实现**占用（典型场景是同页加载了两个不同版本的产物），本次注册 SHALL NOT 覆盖既有注册、SHALL NOT 抛错，但 MUST 输出一条告警点明占用者，使"赋了 `columns` 却毫无渲染"这种静默失效可被发现。宿主 SHALL 能以 `defineStkTable(tag)` 为某个版本另起标签名，从而与已存在的版本并行；因自定义元素规范限制一个构造器只能 `define` 一次，每个新标签名 SHALL 使用新建的元素类。
+
 #### Scenario: 原生 HTML 页面直接使用
 
 - **WHEN** 原生 HTML 页面通过 `<script type="module">` 引入 WC 产物后，在 DOM 中放置 `<stk-table></stk-table>` 标签并为其赋值 `columns` / `dataSource` property
@@ -18,6 +20,16 @@
 
 - **WHEN** 同一页面中 WC 产物被多次加载并重复触发 `customElements.define('stk-table', ...)`
 - **THEN** 后续重复注册被忽略且不抛异常，已存在的元素实例继续正常工作
+
+#### Scenario: 名字被其它版本占用时给出告警
+
+- **WHEN** 页面先以其它实现注册了 `stk-table`，随后再加载本产物
+- **THEN** 本产物不覆盖该注册、不抛异常，但输出一条点名占用者的告警
+
+#### Scenario: 另起标签名实现多版本并行
+
+- **WHEN** 默认名已被本产物占用后调用 `defineStkTable('stk-table-v2')`
+- **THEN** `<stk-table-v2>` 注册成功并使用一个新的元素类，两个标签各自渲染出可独立滚动的表格，互不影响
 
 ### Requirement: attribute 与 property 属性映射
 
