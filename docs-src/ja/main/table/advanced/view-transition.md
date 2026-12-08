@@ -1,4 +1,4 @@
-# View Transition 遷移動画
+# View Transition 遷移動画 <Badge type="tip" text="^1.3.0" />
 
 テーブルの離散的な状態切替に遷移アニメーションを追加し、ハードジャンプを解消します：
 

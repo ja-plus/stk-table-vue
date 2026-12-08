@@ -15,15 +15,6 @@ import { FlipKind, ViewTransitionConfig } from './types';
  * @param rootRef 根容器 .stk-table 元素引用
  */
 export function useFlip(props: any, rootRef: Ref<HTMLElement | undefined>) {
-    const cfg = (): ViewTransitionConfig => {
-        const vt = props.viewTransition;
-        return vt === true ? {} : vt && typeof vt === 'object' ? vt : {};
-    };
-    const enabledMap: Record<FlipKind, () => boolean | undefined> = {
-        colOrderChange: () => cfg().colOrderChange,
-        rowOrderChange: () => cfg().rowOrderChange,
-        rowExpand: () => cfg().rowExpand,
-    };
     /** 参与位移的元素数量上限：超大 DOM（非虚拟 + 海量行）下跳过动画，防止性能塌方 */
     const FLIP_MAX_ELEMENTS = 4000;
 
@@ -71,7 +62,9 @@ export function useFlip(props: any, rootRef: Ref<HTMLElement | undefined>) {
      * mutate 为同步函数（与既有 runVT 用法一致：内部一次性完成数据替换）。
      */
     function runFlip(kind: FlipKind, mutate: () => void): void | Promise<void> {
-        if (!enabledMap[kind]() || cfg().duration === 0 || !supported() || !rootRef.value) {
+        const viewTransition = props.viewTransition;
+        const config: ViewTransitionConfig = typeof viewTransition === 'object' ? viewTransition ?? {} : {};
+        if ((viewTransition !== true && !config[kind]) || config.duration === 0 || !supported() || !rootRef.value) {
             mutate();
             return;
         }
@@ -89,7 +82,7 @@ export function useFlip(props: any, rootRef: Ref<HTMLElement | undefined>) {
         const promise = nextTick().then(() => {
             // 组件可能已卸载
             if (unmounted || !rootRef.value) return;
-            playFlip(rootRef.value, kind, from, anchorFrom, xAnchorFrom, cfg());
+            playFlip(rootRef.value, kind, from, anchorFrom, xAnchorFrom, config);
         });
         return promise;
     }

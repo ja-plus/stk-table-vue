@@ -1,4 +1,4 @@
-# View Transition Animations
+# View Transition Animations <Badge type="tip" text="^1.3.0" />
 
 Transition animations for discrete table state changes, replacing hard jumps:
 

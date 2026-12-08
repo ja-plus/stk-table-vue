@@ -1,4 +1,4 @@
-# View Transition 过渡动画
+# 过渡动画 <Badge type="tip" text="^1.3.0" />
 
 为表格的离散状态切换提供过渡动画，消除硬跳变：
 

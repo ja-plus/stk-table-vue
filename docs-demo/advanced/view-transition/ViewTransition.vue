@@ -14,7 +14,6 @@ const switches = ref({
     theme: true,
 });
 const duration = ref(250);
-const theme = ref<'light' | 'dark'>('light');
 
 const viewTransition = computed<ViewTransitionConfig>(() => ({ ...switches.value, duration: duration.value }));
 
@@ -46,18 +45,15 @@ const dataSource = ref(
             <CheckItem v-model="switches.theme" :text="t('viewTransition.theme')"></CheckItem>
             <label class="vt-duration">
                 {{ t('viewTransition.duration') }}
-                <input v-model.number="duration" type="number" min="0" step="50" style="width: 64px" />
+                <input class="input" v-model.number="duration" type="number" min="0" step="50" style="width: 64px" />
                 ms
             </label>
-            <button class="vt-theme-btn" @click="theme = theme === 'light' ? 'dark' : 'light'">
-                {{ t('viewTransition.toggleTheme') }}
-            </button>
         </div>
         <p class="vt-tip">{{ t('viewTransition.tip') }}</p>
         <StkTable
             v-model:columns="columns"
             row-key="name"
-            :theme="theme"
+            style="height: 400px"
             :view-transition="viewTransition"
             header-drag
             :data-source="dataSource"
@@ -81,9 +77,6 @@ const dataSource = ref(
     display: inline-flex;
     align-items: center;
     gap: 4px;
-}
-.vt-theme-btn {
-    cursor: pointer;
 }
 .vt-tip {
     margin: 4px 0 8px;

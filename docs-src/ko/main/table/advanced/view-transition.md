@@ -1,4 +1,4 @@
-# View Transition 전환 애니메이션
+# View Transition 전환 애니메이션 <Badge type="tip" text="^1.3.0" />
 
 표의 이산적 상태 전환에 전환 애니메이션을 추가하여 하드 점프를 해소합니다:
 

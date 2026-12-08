@@ -249,7 +249,6 @@ fileTreeTip:
     'viewTransition.rowExpand': 'Expand animation',
     'viewTransition.theme': 'Theme animation',
     'viewTransition.duration': 'Duration',
-    'viewTransition.toggleTheme': 'Toggle theme',
-    'viewTransition.tip': 'Tip: drag a header to reorder columns, drag the handle in the first column to reorder rows — affected rows/columns slide into place; switch the theme to see the cross-fade. FLIP slides use the Web Animations API; the theme transition needs the View Transitions API (Chrome 111+ / Safari 18.2+ / Firefox 142+).',
+    'viewTransition.tip': 'Drag a header to reorder columns, drag a handle in the first column to reorder rows, or click an expand icon. Use the site’s appearance toggle to see the theme cross-fade.',
     'viewTransition.expandContent': 'This is the expanded row content',
 };

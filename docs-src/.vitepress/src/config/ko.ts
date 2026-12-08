@@ -85,7 +85,7 @@ export const koConfig = defineConfig({
                                     { text: '열 너비 변경', link: '/table/advanced/column-resize' },
                                     { text: '열 드래그 정렬', link: '/table/advanced/header-drag' },
                                     { text: '행 드래그 정렬', link: '/table/advanced/row-drag' },
-                                    { text: 'View Transition 전환 애니메이션', link: '/table/advanced/view-transition' },
+                                    { text: 'View Transition 전환 애니메이션 <span class="VPBadge tip">NEW</span>', link: '/table/advanced/view-transition' },
                                     { text: '커스텀 셀', link: '/table/advanced/custom-cell' },
                                     { text: '커스텀 정렬', link: '/table/advanced/custom-sort' },
                                     { text: 'Vue 2 스크롤 최적화', link: '/table/advanced/vue2-scroll-optimize' },

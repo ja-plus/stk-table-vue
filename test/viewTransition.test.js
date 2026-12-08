@@ -155,10 +155,10 @@ describe('viewTransition 主题（View Transition 路径）', () => {
 });
 
 describe('FLIP 位移路径（列/行交换、展开收起）', () => {
-    test('rowExpand 开启：展开时新行淡入、下方行位移', async () => {
+    test.each([true, { rowExpand: true }])('viewTransition=%j：展开时新行淡入、下方行位移', async viewTransition => {
         const stubs = installFlipStubs();
         try {
-            const wrapper = mountTable({ viewTransition: { rowExpand: true } });
+            const wrapper = mountTable({ viewTransition });
             await flush();
             wrapper.vm.setRowExpand('r1', true);
             await flush();
@@ -170,7 +170,7 @@ describe('FLIP 位移路径（列/行交换、展开收起）', () => {
             expect(moved[0].options.duration).toBe(250);
             // 新增展开行淡入
             expect(faded.length).toBeGreaterThanOrEqual(1);
-            stubs.restore();
+            wrapper.unmount();
         } finally {
             stubs.restore();
         }

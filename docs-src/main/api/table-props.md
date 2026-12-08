@@ -559,7 +559,7 @@ viewTransition?: boolean | {
 ```
 
 ::: tip
-详见 [View Transition 过渡动画](/main/table/advanced/view-transition)
+详见 [过渡动画](/main/table/advanced/view-transition)
 :::
 
 ### experimental
