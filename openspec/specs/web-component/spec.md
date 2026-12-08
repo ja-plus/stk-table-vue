@@ -111,6 +111,22 @@ WC 产物 SHALL 以 Shadow DOM 承载表格，组件样式（由 `style.less` �
 - **WHEN** 宿主使用 `stk-table::part(scrollbar) { ... }` 编写样式
 - **THEN** 表格滚动条按宿主样式渲染
 
+### Requirement: 主题切换过渡在 WC 下默认不生效并可显式开启
+
+主题切换过渡由 CSS 实现：`@property` 将颜色变量注册为 `<color>`，再由 `transition-property` 插值。由于 `@property` 的注册作用域是其所在样式表的 tree scope，而 WC 产物把样式注入 shadow root——Chrome 下该处注册不生效，未注册的自定义属性不可插值——因此主题切换在 WC 形态 SHALL 默认退化为即时切换，且 MUST NOT 报错。
+
+产物 SHALL 提供 `enableThemeTransition()`，把组件样式中的 `@property` 注册补注入文档级，使主题过渡在 shadow 内的元素上生效；该函数 SHALL 幂等。文档 MUST 说明其代价：注册作用于整个文档，本库变量名不带前缀，宿主若将同名变量用于非颜色值会静默失效。基于 WAAPI 的 FLIP 路径（`colOrderChange` / `rowOrderChange` / `rowExpand`）SHALL 无需该开关即可工作。
+
+#### Scenario: 未开启时主题切换为硬切
+
+- **WHEN** 未调用 `enableThemeTransition()`，宿主把 `theme` 由 `light` 改为 `dark`
+- **THEN** 颜色直接跳到目标主题值，密集采样观察不到中间色，且控制台无报错
+
+#### Scenario: 开启后出现过渡插值
+
+- **WHEN** 调用 `enableThemeTransition()` 后切换 `theme`
+- **THEN** 采样可观察到介于起止主题之间的多帧中间色；重复调用不重复注入样式标签
+
 ### Requirement: 插槽能力边界
 
 WC 产物 SHALL 保留静态插槽 `empty` 与 `customBottom`（组件**不存在** `footer` 插槽，表尾由 `footerData` prop 承担），其 light DOM 内容可正常渲染；作用域插槽 `tableHeader` 与 `expand` 在 CE 模式下无法传递 slot props，SHALL NOT 可用。宿主若写出 `slot="tableHeader"` 仍会被分配进对应 `<slot>` 并**静默替换内置渲染**（实测表头标题消失），故 WC 入口 SHALL 在 CE 采纳插槽前摘除这些节点的 `slot` 属性以保持内置渲染可用，并给出一次性开发告警；文档能力差异表 SHALL 说明原因与替代方式。
