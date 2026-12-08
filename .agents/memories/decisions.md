@@ -107,3 +107,28 @@ scriptMs 偏差从 +37.6% 降到 +29.9%。
 
 实测 `firstRowsMs` 显示 WC 首屏快约 70%，那纯属两侧引导路径不同（`createApp().mount()` 一次性渲染 vs
 自定义元素升级 + 逐属性赋值），不构成性能优势，已从判据剔除。
+
+## 2026-12-08 Web Component 分支不自行切 release，留给集成后统一发版
+
+**决定**：`feat/web-component-migration` 只做功能与文档，**不在本分支重建并提交 `lib/`、不打版本号、不发版**。
+
+### 依据（实测，非推测）
+
+- `master` 已比本分支基点超前 2 个提交；本分支 `master..HEAD` 领先 11。
+- 存在**另一个 worktree 正在写**的分支 `feat/theme-css-transition`（主题过渡改 `@property`+transition、`viewTransition` 默认开启）。
+- 该分支与本分支**重叠 6 个文件**：`src/StkTable/style.less`、`src/StkTable/StkTable.vue`、`CHANGELOG.md`、`llms.txt`、`docs-demo/demos/FileTree/fileTreeData.ts` 等。
+- 其中 `style.less` 是**同一批变量声明块**：本分支在其中加了 `--stk-*` 别名间接层（39 个令牌的 `var(--stk-x, 默认值)`），对方在同一处改主题过渡机制。在此切 release 会把注定要冲突的状态固化进被跟踪的 `lib/` 产物里。
+
+### 发布就绪性已单独验证（不依赖发版动作）
+
+把 lib 重建到临时目录、按 `npm pack` 后的安装路径布局搭一个干净消费工程，结果：
+
+- 重建后的 `lib/src/StkTable/types/index.d.ts` 含 `ViewTransitionConfig`（**本分支上那条"d.ts 内联 `StkViewTransitionConfig`"的规避，在 release 重建后仍然保留**——它对两侧都安全，去掉反而会依赖 lib 的新旧）。
+- 消费工程以 `skipLibCheck: false` 类型检查通过，覆盖 `viewTransition`、`scrollTo({ top: { index } })`、`setHighlightDimRow`、`stk-scroll` 元组载荷。
+- 从安装路径加载 `lib-wc/stk-table-wc.js`：元素注册、1 万行仅渲染 15 行、容器可滚动、控制台零报错。
+
+### 集成时的注意项
+
+1. 合并 `style.less` 时以本分支的别名层为基底，把对方的 `@property`/transition 改动叠加进去，**不要反向**——否则 `--stk-*` 覆盖能力会被静默丢掉（症状是宿主设变量不生效，且没有报错）。
+2. `lib-wc/stk-table-wc.js` 是产物，随 `chore(release)` 入库（与 `lib/` 同例），不进功能提交。
+3. 版本号：`src` 里已有 `@version 1.3.0` 标记（viewTransition 相关），WC 产物与其同属新增能力，`1.3.0` 是既定目标；发版时记得同步 `llms.txt` 的 `Version:` 行（AGENTS.md 明示该行为手工维护）。
