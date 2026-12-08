@@ -81,6 +81,7 @@ llms.txt                     ★面向 AI 的速查手册（手写维护，已�
 
 ## AI 协作建议
 
+- 涉及已有方案取舍时，先查阅 `.agents/memories/`。确认重要的项目决策后，将结论、理由和相关依据同步到该目录，决策变更时更新对应记录。
 - 提问时优先指向具体符号（如"给 `StkTableColumn` 增加 `xxx` 字段"），而非"改一下表格"。
 - 需要理解某一能力时，先在 `src/StkTable/use*.ts` 中找对应 hook，再回看 `StkTable.vue` 的接入点。
 - 查阅公开 API 优先看 `src/StkTable/types/index.ts` 与浓缩手册 `AI-API-REFERENCE.md`，比读渲染逻辑更快。
