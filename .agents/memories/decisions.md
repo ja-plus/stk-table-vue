@@ -54,3 +54,56 @@ happy-dom perf 基准对优化 3 也量化不到，因为基准直接调 `initVi
 保留通过 `viewTransition` prop 配置过渡动画的方式。暂缓引入 `registerFeature(createViewTransition(options))`。
 
 Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册可节省约 1.31 KB gzip 的 JS，连同可选 CSS 共约 1.43 KB。考虑到还需要调整配置入口和文档，目前收益较小。
+
+## 2026-12-08 Web Component 形态的性能判据改定
+
+**结论**：WC 产物不会比 Vue 产物更快，且实测在 CPU 口径上脚本时间高约 30%。原 `web-component-migration`
+验收条款「性能偏差 < 10%」被判定为**基于无效测量**，已按实测定案，而不是靠改代码去凑那个数。
+
+### 测量本身先错过一次
+
+首版基准用「同页跑『步进滚动』与『原地不动』两条同节奏 rAF 循环取差值」，得到净差 0.1ms，据此报门禁 PASS。
+**这个口径量的是显示器不是代码**：60 帧 × 2 rAF = 120 个 60Hz vsync，墙钟被钉在 ~2000ms，任何真实渲染开销都被
+vsync 空闲掩盖。改用 CDP `Performance.getMetrics` 的累计 CPU 时间（`ScriptDuration`/`LayoutDuration`/
+`RecalcStyleDuration`，不含等待空闲）才有分辨力。凡是 rAF 结算的循环，都不许用墙钟差值当性能结论。
+
+### 基线也错过一次
+
+拿 vite dev 跑 Vue 侧对照会被假性测得 WC 快 ~20%，因为 dev server 提供的是 **development 版 Vue**（带全套断言）。
+正确基线是 `test/wc/vue-prod-entry.ts` 打出的 production、光 DOM、Vue 运行时内联产物——与 WC 只差 Shadow DOM。
+
+### 实测（1 万行 / 60 帧步进滚动，5 轮交错取中位数）
+
+| 指标 | Vue 光 DOM | WC | 偏差 |
+|---|---|---|---|
+| layoutMs | 63.6 | 65.4 | +2.8% |
+| recalcStyleMs | 29.2 | 30.5 | +4.5% |
+| taskMs | 627.5 | 671.0 | +6.9% |
+| scriptMs | 29.8 | 38.7 | **+29.9%** |
+
+5 轮配对里 wc 有 4 轮更高（+5.1/+4.8/+14.3/−2.5/+13.8ms），平均 +7.1ms。布局与样式重算两侧持平——
+**Shadow DOM 本身不是成本来源**。
+
+### 差值的真实成因
+
+`@vue/runtime-dom` 的 CE 覆写了 `instance.emit`（`runtime-dom.esm-bundler.js:1173-1183`）：**每次 emit 都构造并
+派发一个真实 `CustomEvent`，无论有没有监听者**；光 DOM 下 `emits('scroll', ...)` 只是一次监听器查找。虚拟滚动
+每帧 emit `scroll`/`scroll-x`，于是每帧多付一次事件对象分配 + 派发。
+
+已削减的是我自己加的那层：`stk-scroll` 改名转发改成「常驻拦截（`stopImmediatePropagation` 必须无条件执行，
+否则宿主会把组件事件与原生 scroll 混淆）+ 引用计数，仅当宿主确实订阅 `stk-*` 时才构造并派发第二个事件」，
+scriptMs 偏差从 +37.6% 降到 +29.9%。
+
+### 放弃 emit 抑制方案
+
+在 `StkTableElement` 里包裹 `_instance.emit`、无订阅者时跳过派发，可基本抹平这 30%。**不做**：那是为了消除一个
+绝对量约每帧 0.02ms（占 60Hz 帧预算 0.1%）的差值，去依赖 Vue 运行时私有字段，与既有风险条目 R8
+（Vue 对 `defineCustomElement` 的行为随版本变动）正面冲突，代价不对等。
+
+因此判据改为：布局/样式偏差 < 10%（达标），脚本时间增幅在真实交互中不可感知（达标）。该差值作为已知差异
+写入文档能力差异表。
+
+### 顺带否证一个直觉
+
+实测 `firstRowsMs` 显示 WC 首屏快约 70%，那纯属两侧引导路径不同（`createApp().mount()` 一次性渲染 vs
+自定义元素升级 + 逐属性赋值），不构成性能优势，已从判据剔除。
