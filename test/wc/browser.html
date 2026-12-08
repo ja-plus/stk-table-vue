@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<title>WC browser suite</title>
+<style>
+  /* 样式隔离取证 */
+  div { border: 3px solid rgb(255, 0, 0); background: rgb(255, 255, 0); }
+  td { border: 4px dashed rgb(0, 255, 0) !important; }
+  table { border: 5px solid rgb(0, 0, 255); }
+
+  /* ::part 定制点取证 */
+  #t2::part(scrollbar) { background: rgb(255, 0, 0); opacity: 1; }
+  #t3::part(container) { outline: 4px solid rgb(0, 128, 0); }
+
+  /*
+   * CSS 变量穿透 Shadow 边界取证。
+   * 必须用 --stk-* 前缀名：组件在 .stk-table 上声明了同名变量，宿主直接写 --border-color
+   * 会被元素自身的声明覆盖（实测 varRead 仍为默认 #e8e8f4）。host.css 提供 --stk-* 别名层。
+   */
+  #t4 {
+    --stk-border-color: rgb(255, 0, 255);
+    --stk-td-bgc: rgb(250, 240, 250);
+    --stk-th-bgc: rgb(240, 250, 240);
+  }
+  stk-table { display: block; width: 760px; height: 360px; }
+  #wrap { display: block; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <!-- 1) 静态插槽 + 无数据兜底 -->
+  <stk-table id="t1">
+    <div slot="empty">宿主提供的空态内容</div>
+    <div slot="customBottom">宿主提供的底部内容</div>
+  </stk-table>
+
+  <!-- 2) 滚动条 ::part -->
+  <stk-table id="t2" virtual scrollbar row-height="28"></stk-table>
+
+  <!-- 3) 容器 ::part + 暗色主题 attribute -->
+  <stk-table id="t3" theme="dark"></stk-table>
+
+  <!-- 4) CSS 变量主题 -->
+  <stk-table id="t4"></stk-table>
+
+  <!-- 5) 作用域插槽：验证 WC 形态下会被 light DOM 接管 -->
+  <stk-table id="t5">
+    <template slot="tableHeader">不该被渲染的表头模板</template>
+  </stk-table>
+
+  <!-- 6) 状态断言专用：暗色 + 20 行非虚拟，避免受前面用例的主题/排序副作用污染 -->
+  <stk-table id="t6" theme="dark"></stk-table>
+</div>
+
+<script type="module">
+import '/lib-wc/stk-table-wc.js';
+
+// t2 用宽列，制造横向溢出以驱动 scroll-x
+const WIDE_COLS = Array.from({ length: 10 }, (_, i) => ({ title: 'C' + i, dataIndex: 'c' + i, width: 180, sorter: i === 0 }));
+const COLS = [
+  { title: 'Name', dataIndex: 'name', width: 200, sorter: true },
+  { title: 'Age', dataIndex: 'age', width: 120, sorter: true },
+  { title: 'Addr', dataIndex: 'addr', width: 260 },
+];
+const mk = n => Array.from({ length: n }, (_, i) => {
+  const row = { id: i, name: 'name-' + i, age: i % 99, addr: 'addr-' + i };
+  for (let c = 0; c < 10; c++) row['c' + c] = 'v' + c + '-' + i;
+  return row;
+});
+
+// 赋值顺序契约（openspec design.md M0 结论）：Vue CE 的 property setter 每次赋值都会同步触发一次更新，
+// 因此必须「先标量/开关、后大数组」，且 rowKey 必须早于 dataSource——
+// 否则行键会按当时的 rowKey（默认 ''）生成为随机串，setHighlightDimRow / setCurrentRow 按真实键取不到行。
+const boot = (id, { rows = 20, cols = COLS, attrs = {} } = {}) => {
+  const el = document.getElementById(id);
+  Object.entries(attrs).forEach(([k, v]) => (el[k] = v));
+  el.rowKey = 'id';
+  el.columns = cols;
+  el.dataSource = mk(rows);
+};
+
+boot('t1', { rows: 0 });
+boot('t2', { rows: 10000, cols: WIDE_COLS, attrs: { virtual: true, virtualX: true, scrollbar: true, rowHeight: 28 } });
+boot('t3', { rows: 20, attrs: { theme: 'dark' } });
+boot('t4', { rows: 20 });
+boot('t5', { rows: 5 });
+boot('t6', { rows: 20, attrs: { theme: 'dark' } });
+
+window.__ready = true;
+</script>
+</body>
+</html>

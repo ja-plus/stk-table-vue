@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8" /><title>Perf harness — Web Component build</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  stk-table { display: block; width: 900px; height: 460px; }
+</style>
+</head>
+<body>
+<stk-table id="tbl"></stk-table>
+<script type="module">
+import '/lib-wc/stk-table-wc.js';
+
+const ROWS = 10000;
+const COLS = [
+  { title: 'Name', dataIndex: 'name', width: 200 },
+  { title: 'Age', dataIndex: 'age', width: 120 },
+  { title: 'Addr', dataIndex: 'addr', width: 260 },
+];
+const DATA = Array.from({ length: ROWS }, (_, i) => ({ id: i, name: 'name-' + i, age: i % 99, addr: 'addr-' + i }));
+
+const el = document.getElementById('tbl');
+// 与 Vue 侧同一组 props；顺序遵循 rowKey/columns 先于 dataSource
+window.__t0 = performance.now();
+el.rowKey = 'id';
+el.virtual = true;
+el.rowHeight = 28;
+el.bordered = true;
+el.columns = COLS;
+el.dataSource = DATA;
+
+const getContainer = () => el.shadowRoot.querySelector('.stk-table');
+window.__harness = {
+  mode: 'wc',
+  getContainer,
+  scrollToEnd: () => { const c = getContainer(); c.scrollTop = c.scrollHeight; },
+};
+// 首屏渲染耗时探针：从赋数据到 tbody 出现第一批行
+(function poll() {
+  const c = window.__harness.getContainer();
+  if (c && c.querySelectorAll('tbody tr').length > 0) { window.__firstRowsAt = performance.now() - window.__t0; return; }
+  requestAnimationFrame(poll);
+})();
+window.__ready = true;
+</script>
+</body>
+</html>

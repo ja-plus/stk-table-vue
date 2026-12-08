@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<title>Perf harness — production Vue, light DOM</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  .tbl { display: block; width: 900px; height: 460px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<!-- 由 test/wc/vue-prod-entry.ts 经 vite build 生成：production Vue 运行时内联、无 Shadow DOM -->
+<script type="module" src="/test/wc/.vue-prod/vue-prod.js"></script>
+</body>
+</html>

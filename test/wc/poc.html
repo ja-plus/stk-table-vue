@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<title>WC POC</title>
+<style>
+  /* 样式隔离取证：宿主全局样式不得侵入表格内部 */
+  div { border: 3px solid rgb(255, 0, 0); background: rgb(255, 255, 0); }
+  td { border: 4px dashed rgb(0, 255, 0) !important; }
+  table { border: 5px solid rgb(0, 0, 255); }
+  .leak-probe { color: rgb(255, 0, 255); }
+  #host-wrap { display: block; width: 900px; height: 420px; }
+  stk-table { display: block; width: 900px; height: 420px; }
+</style>
+</head>
+<body>
+<div id="host-wrap"><stk-table id="tbl"></stk-table></div>
+<script type="module">
+import '/lib-wc/stk-table-wc.js';
+// 事件取证表：事件名 -> 收到的 detail 形状
+const seen = {};
+const NAMES = [
+  'sort-change','row-click','row-dblclick','row-menu','current-change',
+  'cell-click','cell-selected','cell-mousedown','cell-mouseenter','cell-mouseleave','cell-mouseover',
+  'col-order-change','col-resize','th-drag-start','th-drop',
+  'row-order-change','toggle-row-expand','toggle-tree-expand',
+  'area-selection-change','filter-change','header-cell-click','header-row-menu','change',
+  'scroll','scroll-x','stk-scroll','stk-scroll-x','update:columns','update:modelValue',
+];
+const el = document.getElementById('tbl');
+for (const n of NAMES) {
+  el.addEventListener(n, e => {
+    seen[n] = {
+      ctor: e.constructor.name,
+      bubbles: e.bubbles,
+      composed: e.composed,
+      detailType: Array.isArray(e.detail) ? 'array' : typeof e.detail,
+      detailKeys: e.detail && !Array.isArray(e.detail) && typeof e.detail === 'object' ? Object.keys(e.detail) : null,
+      detailLen: Array.isArray(e.detail) ? e.detail.length : null,
+      firstItemKeys: Array.isArray(e.detail) && e.detail[0] && typeof e.detail[0] === 'object' ? Object.keys(e.detail[0]) : null,
+    };
+  });
+}
+
+window.__poc = { seen, el };
+
+const COLS = [
+  { title: 'Name', dataIndex: 'name', width: 200, sorter: true },
+  { title: 'Age', dataIndex: 'age', width: 120, sorter: true },
+  { title: 'Addr', dataIndex: 'addr', width: 260 },
+  { title: 'Extra', dataIndex: 'extra', width: 200 },
+];
+const DATA = Array.from({ length: 10000 }, (_, i) => ({
+  id: i, name: 'name-' + i, age: i % 99, addr: 'addr-' + i, extra: 'x-' + i,
+}));
+
+window.__setup = () => {
+  // 赋值顺序有意义：Vue CE 的 property setter 每次赋值都会同步触发一次 _update()。
+  // 若先赋 dataSource 再赋 virtual，会在虚拟窗口生效前渲染全部 1 万行真实 DOM 并阻塞主线程。
+  el.virtual = true;
+  el.rowKey = 'id';
+  el.rowHeight = 28;
+  el.cellActive = true;
+  el.cellHover = true;
+  el.areaSelection = true;
+  el.rowActive = true;
+  el.columns = COLS;
+  el.dataSource = DATA;
+  return { assigned: true, propReadback: { columns: Array.isArray(el.columns), dataSource: Array.isArray(el.dataSource), virtual: el.virtual, rowHeight: el.rowHeight } };
+};
+window.__setup();
+window.__ready = true;
+</script>
+</body>
+</html>
