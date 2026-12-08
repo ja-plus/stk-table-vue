@@ -630,13 +630,18 @@
         background-color: var(--tr-hover-bgc);
     }
 
-    /* 表头列拖动：被拖动的表头半透明，落点表头高亮 */
-    .th-dragging {
+    /* 表头列拖动：被拖动的整列半透明，落点整列高亮 */
+    .col-dragging {
         opacity: 0.5;
     }
 
-    .th-dragging-over {
+    .col-dragging-over {
         background-color: var(--tr-hover-bgc);
+    }
+
+    /* 整行/整列拖拽影像：仅作为 setDragImage 的源，位于视口外 */
+    .stk-drag-ghost {
+        opacity: 0.85;
     }
 
     /*固定列阴影-左*/

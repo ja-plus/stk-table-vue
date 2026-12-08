@@ -13,7 +13,9 @@
 
 테이블 헤더를 드래그해 보세요
 
-드래그 중에는 드래그한 헤더가 반투명해지고, 다른 헤더 위에 마우스를 올리면 드롭 대상이 하이라이트됩니다.
+드래그 중에는 드래그한 열 전체(헤더와 셀)가 반투명해지고, 다른 헤더 위에 마우스를 올리면 드롭 대상 열 전체가 하이라이트되며, 포인터가 헤더를 벗어나면(본문으로 들어가거나 표 밖으로 나가면) 하이라이트가 사라집니다.
+
+드래그 이미지는 열 전체(헤더 + 표시 영역 안의 셀)이므로 열을 통째로 들어 올리는 것처럼 보입니다.
 
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 

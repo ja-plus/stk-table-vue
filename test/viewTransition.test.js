@@ -407,26 +407,30 @@ describe('表头列拖动视觉反馈', () => {
     }
 
     const thOf = (wrapper, key) => wrapper.get(`thead th[data-col-key="${key}"]`).element;
+    const tdsOf = (wrapper, key) => [...wrapper.element.querySelectorAll(`tbody td[data-col-key="${key}"]`)];
+    const colCells = (wrapper, key) => [thOf(wrapper, key), ...tdsOf(wrapper, key)];
     const dragEvent = (type, th, dt, clientX = 0) =>
         th.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: dt, clientX }));
 
-    test('拖动中：自身半透明、落点表头高亮', async () => {
+    test('拖动中：被拖整列半透明、落点整列高亮', async () => {
         const wrapper = mountDragTable();
         await flush();
         const src = thOf(wrapper, 'a');
         const dst = thOf(wrapper, 'c');
         const dt = new DataTransfer();
         dragEvent('dragstart', src, dt);
-        expect(src.classList.contains('th-dragging')).toBe(true);
+        // 表头与该列单元格都带上拖动 class
+        expect(colCells(wrapper, 'a').every(el => el.classList.contains('col-dragging'))).toBe(true);
+        expect(tdsOf(wrapper, 'a').length).toBeGreaterThan(0);
 
         dragEvent('dragover', dst, dt);
-        expect(dst.classList.contains('th-dragging-over')).toBe(true);
+        expect(colCells(wrapper, 'c').every(el => el.classList.contains('col-dragging-over'))).toBe(true);
 
-        // 落点切换到另一个表头时，旧表头的 class 被清除
+        // 落点切换到另一个表头时，旧列的 class 被清除
         const other = thOf(wrapper, 'b');
         dragEvent('dragover', other, dt);
-        expect(dst.classList.contains('th-dragging-over')).toBe(false);
-        expect(other.classList.contains('th-dragging-over')).toBe(true);
+        expect(colCells(wrapper, 'c').some(el => el.classList.contains('col-dragging-over'))).toBe(false);
+        expect(colCells(wrapper, 'b').every(el => el.classList.contains('col-dragging-over'))).toBe(true);
         wrapper.unmount();
     });
 
@@ -437,7 +441,83 @@ describe('表头列拖动视觉反馈', () => {
         const dt = new DataTransfer();
         dragEvent('dragstart', src, dt);
         dragEvent('dragover', src, dt);
-        expect(src.classList.contains('th-dragging-over')).toBe(false);
+        expect(colCells(wrapper, 'a').some(el => el.classList.contains('col-dragging-over'))).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('指针离开表头区域：落点高亮清除', async () => {
+        const wrapper = mountDragTable();
+        await flush();
+        const src = thOf(wrapper, 'a');
+        const dst = thOf(wrapper, 'c');
+        const thead = wrapper.get('thead').element;
+        const dt = new DataTransfer();
+        dragEvent('dragstart', src, dt);
+        dragEvent('dragover', dst, dt);
+        expect(colCells(wrapper, 'c').every(el => el.classList.contains('col-dragging-over'))).toBe(true);
+
+        // 移到表体单元格：relatedTarget 在 thead 之外 → 清除
+        const td = wrapper.get('tbody td[data-col-key="b"]').element;
+        thead.dispatchEvent(Object.assign(new Event('dragleave', { bubbles: true }), { relatedTarget: td }));
+        expect(colCells(wrapper, 'c').some(el => el.classList.contains('col-dragging-over'))).toBe(false);
+
+        // 仍在表头内部移动：不清除
+        dragEvent('dragover', dst, dt);
+        thead.dispatchEvent(Object.assign(new Event('dragleave', { bubbles: true }), { relatedTarget: thOf(wrapper, 'b') }));
+        expect(colCells(wrapper, 'c').every(el => el.classList.contains('col-dragging-over'))).toBe(true);
+
+        // 移出表格：relatedTarget 为 null → 清除
+        thead.dispatchEvent(Object.assign(new Event('dragleave', { bubbles: true }), { relatedTarget: null }));
+        expect(colCells(wrapper, 'c').some(el => el.classList.contains('col-dragging-over'))).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('悬停到不可拖拽的表头：落点高亮清除', async () => {
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', columns: dragColumns, dataSource: dragData, headerDrag: { disabled: col => col.dataIndex === 'b' } },
+        });
+        await flush();
+        const src = thOf(wrapper, 'a');
+        const dst = thOf(wrapper, 'c');
+        const dt = new DataTransfer();
+        dragEvent('dragstart', src, dt);
+        dragEvent('dragover', dst, dt);
+        expect(colCells(wrapper, 'c').every(el => el.classList.contains('col-dragging-over'))).toBe(true);
+
+        const locked = thOf(wrapper, 'b');
+        expect(locked.getAttribute('draggable')).not.toBe('true');
+        dragEvent('dragover', locked, dt);
+        expect(colCells(wrapper, 'c').some(el => el.classList.contains('col-dragging-over'))).toBe(false);
+        expect(colCells(wrapper, 'b').some(el => el.classList.contains('col-dragging-over'))).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('拖动影像为整列（表头 + 可视单元格），结束后移除', async () => {
+        const wrapper = mountDragTable();
+        await flush();
+        const src = thOf(wrapper, 'a');
+        const tds = tdsOf(wrapper, 'a');
+        expect(tds.length).toBeGreaterThan(0);
+        const rect = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height, width, height });
+        const root = wrapper.element;
+        root.getBoundingClientRect = () => rect(0, 0, 400, 200);
+        src.getBoundingClientRect = () => rect(0, 0, 100, 30);
+        tds.forEach((td, i) => {
+            td.getBoundingClientRect = () => rect(0, 30 + i * 30, 100, 30);
+        });
+
+        const dt = new DataTransfer();
+        dt.setDragImage = vi.fn();
+        dragEvent('dragstart', src, dt);
+
+        const ghost = root.querySelector('.stk-drag-ghost');
+        expect(ghost).toBeTruthy();
+        expect(ghost.children.length).toBe(1 + tds.length);
+        expect(dt.setDragImage).toHaveBeenCalledOnce();
+        expect(dt.setDragImage.mock.calls[0][0]).toBe(ghost);
+
+        dragEvent('dragend', src, dt);
+        expect(root.querySelector('.stk-drag-ghost')).toBeNull();
         wrapper.unmount();
     });
 
@@ -452,7 +532,7 @@ describe('表头列拖动视觉反馈', () => {
         const dt = new DataTransfer();
         dragEvent('dragstart', src, dt);
         dragEvent('dragover', dst, dt);
-        expect(dst.classList.contains('th-dragging-over')).toBe(true);
+        expect(colCells(wrapper, 'c').every(el => el.classList.contains('col-dragging-over'))).toBe(true);
 
         if (isDrop) {
             dt.setData('text/plain', 'a');
