@@ -1,0 +1,15 @@
+/**
+ * WC 专属宿主样式（仅注入 shadow root，不进 Vue 产物）。
+ *
+ * WHY: Vue 形态下使用方把宽高写在组件根元素（即 `.stk-table`）上；WC 形态下能拿到宿主尺寸的是
+ * `<stk-table>` 本身，shadow 内的滚动容器不会自动继承，未处理时容器高度等于内容高度，
+ * 虚拟滚动退化为全量渲染（POC 实测：1 万行渲染 1 万个 tr）。
+ */
+:host {
+    display: block;
+}
+
+:host > .stk-table {
+    width: 100%;
+    height: 100%;
+}

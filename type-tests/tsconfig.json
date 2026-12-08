@@ -3,5 +3,5 @@
     "compilerOptions": {
         "noEmit": true
     },
-    "include": ["./**/*.ts", "../src/**/*.ts", "../src/**/*.d.ts", "../src/**/*.vue"]
+    "include": ["./**/*.ts", "../src/**/*.ts", "../src/**/*.d.ts", "../src/**/*.vue", "../lib-wc/**/*.d.ts"]
 }
