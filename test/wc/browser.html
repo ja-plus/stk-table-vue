@@ -54,7 +54,8 @@
 </div>
 
 <script type="module">
-import '/lib-wc/stk-table-wc.js';
+import * as stkWC from '/lib-wc/stk-table-wc.js';
+window.__wc = stkWC;
 
 // t2 用宽列，制造横向溢出以驱动 scroll-x
 const WIDE_COLS = Array.from({ length: 10 }, (_, i) => ({ title: 'C' + i, dataIndex: 'c' + i, width: 180, sorter: i === 0 }));

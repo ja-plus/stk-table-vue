@@ -2,7 +2,7 @@
  * Web Component 真实浏览器回归（openspec task 5.1 / 5.2 / 5.3 / 8.2）
  *
  * 覆盖 happy-dom 无法验证的行为：::part 导出、静态/作用域插槽、CSS 变量穿透 Shadow 边界、
- * 主题 attribute、scroll→stk-scroll 改名，以及原生 HTML 场景下的 1 万行虚拟滚动 + 排序 + 行选中 + 高亮。
+ * 主题 attribute、主题过渡的 shadow 限制与文档级修复、scroll→stk-scroll 改名，以及原生 HTML 场景下的 1 万行虚拟滚动 + 排序 + 行选中 + 高亮。
  *
  * 取证口径（本轮踩过的坑，写在这里防止再次自欺）：
  * - 插槽是否"真的渲染出来了"，必须看布局后的文本（Playwright locator 会自动穿透 open shadow root）。
@@ -136,6 +136,59 @@ const cssVars = await page.evaluate(() => {
 });
 check('5.1b', '宿主 --stk-* CSS 变量穿透 Shadow 边界定制主题',
     cssVars.thBg === 'rgb(240, 250, 240)' && cssVars.trBg === 'rgb(250, 240, 250)', cssVars);
+
+// ---------- 5.5 主题切换过渡：默认硬切，注入文档级 @property 后可插值 ----------
+// 根因：`@property` 的注册作用域是样式表所在 tree scope，写在 shadow 样式表里的注册在 Chrome 下不生效，
+// 而主题过渡依赖已注册的自定义属性才可插值 → WC 默认硬切。enableThemeTransition() 把注册补到文档级。
+const themeTransition = await page.evaluate(async () => {
+    const el = document.getElementById('t5');
+    const c = el.shadowRoot.querySelector('.stk-table');
+    const th = () => getComputedStyle(c.querySelector('thead th')).backgroundColor;
+    const before = th();
+    void el.offsetWidth;
+    el.setAttribute('theme', 'dark');
+    const seen = new Set([before]);
+    const t0 = performance.now();
+    while (performance.now() - t0 < 700) {
+        await new Promise(r => requestAnimationFrame(r));
+        seen.add(th());
+    }
+    const after = th();
+    return { distinct: seen.size, intermediates: [...seen].filter(v => v !== before && v !== after).length, before, after };
+});
+check('5.5a', '未调用 enableThemeTransition 时主题切换为硬切（无中间色）',
+    themeTransition.intermediates === 0 && themeTransition.before !== themeTransition.after, themeTransition);
+
+const themeTransitionOn = await page.evaluate(async () => {
+    // 复位到亮色再测，避免受上一用例残留状态影响
+    const el = document.getElementById('t3');
+    el.setAttribute('theme', 'light');
+    await new Promise(r => setTimeout(r, 250));
+    const ok = window.__wc.enableThemeTransition();
+    const c = el.shadowRoot.querySelector('.stk-table');
+    const th = () => getComputedStyle(c.querySelector('thead th')).backgroundColor;
+    const before = th();
+    void el.offsetWidth;
+    el.setAttribute('theme', 'dark');
+    const seen = new Set([before]);
+    const t0 = performance.now();
+    while (performance.now() - t0 < 700) {
+        await new Promise(r => requestAnimationFrame(r));
+        seen.add(th());
+    }
+    const after = th();
+    const intermediates = [...seen].filter(v => v !== before && v !== after);
+    // 幂等：第二次调用不再重复注入 style 标签
+    const tagsBefore = document.querySelectorAll('style[data-stk-wc]').length;
+    window.__wc.enableThemeTransition();
+    return {
+        ok, distinct: seen.size, intermediates: intermediates.length,
+        sample: intermediates[Math.floor(intermediates.length / 2)] || null, before, after,
+        idempotent: tagsBefore === document.querySelectorAll('style[data-stk-wc]').length,
+    };
+});
+check('5.5b', '调用 enableThemeTransition 后主题切换出现多帧中间色（且幂等）',
+    themeTransitionOn.ok && themeTransitionOn.intermediates > 3 && themeTransitionOn.idempotent, themeTransitionOn);
 
 // ---------- 8.2 原生 HTML 端到端（虚拟滚动 + 排序） ----------
 const virtualSmoke = await page.evaluate(async () => {

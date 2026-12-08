@@ -187,5 +187,45 @@ export function defineStkTable(tag: string = DEFAULT_TAG): CustomElementConstruc
 
 defineStkTable();
 
+/**
+ * `@property --x { ... }` 规则块。
+ * 直接从内联好的组件样式里提取，而不是在本文件另抄一份清单——抄来的清单必然与 style.less 漂移。
+ */
+const PROPERTY_RULES = /@property\s+--[a-z0-9-]+\s*\{[^}]*\}/g;
+
+let themePropsInjected = false;
+
+/**
+ * 让主题切换动画在 Shadow DOM 下可用（默认不调用，即主题切换为硬切）。
+ *
+ * WHY 需要它：`@property` 的注册作用域是样式表所在的 tree scope，写在 shadow 样式表里的
+ * `@property` 在 Chrome 下**不会生效**（实测：shadow 内声明 → 无中间值、`getAnimations()` 为 0；
+ * 同名注册放在文档级 → 立刻可插值得到 `rgb(248,0,7)` 这样的过渡色）。而主题过渡整体依赖
+ * `transition-property: --border-color, --td-bgc, ...` 这些**已注册**的自定义属性，
+ * 未注册的自定义属性不可插值，于是 WC 形态下主题切换静默退化为硬切。
+ *
+ * 代价（因此默认关闭）：注册会作用于**整个文档**。本库的属性名是不带前缀的
+ * （`--border-color`、`--td-bgc`…），注册后它们在全页面被固定为 `<color>` 类型并带上
+ * `initial-value`；若宿主页面自己把同名变量用作非颜色值，会静默失效。
+ * 只在你能接受这一全局影响的页面上调用。
+ *
+ * 幂等：重复调用只注入一次。
+ *
+ * @returns 是否已具备注册（false 表示环境不支持 CSS.registerProperty 或样式中无 @property）
+ */
+export function enableThemeTransition(): boolean {
+    if (typeof document === 'undefined') return false;
+    if (themePropsInjected) return true;
+    const rules = styles.match(PROPERTY_RULES);
+    if (!rules?.length) return false;
+    const tag = document.createElement('style');
+    // 标记来源，便于宿主排查"为什么我的 --border-color 变了行为"
+    tag.setAttribute('data-stk-wc', 'theme-property');
+    tag.textContent = rules.join('\n');
+    document.head.appendChild(tag);
+    themePropsInjected = true;
+    return true;
+}
+
 export { StkTableCE, StkTableElement };
 export default StkTableElement;

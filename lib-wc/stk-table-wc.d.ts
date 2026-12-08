@@ -54,7 +54,12 @@ export interface StkViewTransitionConfig {
     rowOrderChange?: boolean;
     /** 行展开/收起、树形节点开合的动画。@default false */
     rowExpand?: boolean;
-    /** 主题切换过渡。WC 形态下无效。@default false */
+    /**
+     * 主题切换过渡。
+     * Vue 形态下走 CSS `@property` + transition；WC 形态下**默认无效**（shadow 内 @property 不注册），
+     * 调用 `enableThemeTransition()` 把注册补到文档级后即可生效。
+     * @default false
+     */
     theme?: boolean;
     /** 动画时长，单位 ms；非正数禁用。@default 250 */
     duration?: number;
@@ -281,5 +286,19 @@ export declare const DEFAULT_TAG = 'stk-table';
  * @returns 该标签当前实际对应的元素类
  */
 export declare function defineStkTable(tag?: string): CustomElementConstructor;
+
+/**
+ * 让主题切换动画在 Shadow DOM 下生效（默认不调用 = 主题切换硬切）。
+ *
+ * 原因：`@property` 的注册作用域是样式表所在的 tree scope，产物把样式注入 shadow root，
+ * 其中的 `@property` 在 Chrome 下不会生效；而主题过渡依赖已注册的自定义属性才可插值。
+ * 本函数把组件样式里的 `@property` 块补注入文档级。
+ *
+ * 代价（因此默认关闭）：注册作用于整个文档，而本库属性名不带前缀
+ * （`--border-color`、`--td-bgc` …），注册后它们在全页面被固定为 `<color>` 类型并带上
+ * `initial-value`；若宿主页面把同名变量用作非颜色值会静默失效。
+ * 仅在你接受这一全局影响时调用。幂等。
+ */
+export declare function enableThemeTransition(): boolean;
 
 export default StkTableElement;
