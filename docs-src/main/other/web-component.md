@@ -371,6 +371,30 @@ stk-table {
 | Vue 2.7 | ✅ | ❌ | `defineCustomElement` 是 Vue 3 独有 API | Vue 2.7 继续用 ES 产物 + 手动 `Vue.component` |
 | 体积 | 外部依赖 `vue`（可 tree-shake） | `lib-wc/stk-table-wc.js` ≈ 449 kB / gzip ≈ 117 kB，**含 Vue 运行时** | 必须自包含，宿主没有 Vue | Vue 宿主请继续用 `stk-table-vue` 的 ES 产物 |
 
+## 多版本共存
+
+页面同时加载两份不同版本的 WC 产物时（例如旧页面已引 1.2.x，新模块又引 1.3.x），`stk-table` 这个名字**只能属于一个实现**：先注册的生效，后加载的那份不会覆盖它。
+
+产物在模块加载时对此给出告警，不会静默失败：
+
+```
+[stk-table] 标签 <stk-table> 已被其他实现（OldFake）注册，本次加载的产物未生效。
+```
+
+看到这条告警时，`<stk-table>` 上赋 `columns` / `dataSource` 都不会渲染——渲染的是占用者。需要真正并行时，给新版本另起标签名：
+
+```js
+import { defineStkTable } from 'stk-table-vue/web-component';
+
+defineStkTable('stk-table-v2'); // 与已存在的 <stk-table> 并行
+```
+
+注意：
+
+- 自定义元素规范规定**一个构造器只能 `define` 一次**，因此每个新标签名都会得到一个新建的元素类，功能与默认标签一致。
+- 手写 d.ts 的 `HTMLElementTagNameMap` 只增强默认名 `stk-table`，别名标签需自行断言类型：`document.createElement('stk-table-v2') as StkTableElement`。
+- 同一个 Vue 应用里请只走一种形态：Vue 宿主用 `stk-table-vue`，不要同时引 `stk-table-vue/web-component`，否则页面会有两份 Vue 运行时。
+
 ## 构建与体积
 
 产物已经发布在 npm 包内，**正常情况不需要自己构建**。只有在改源码或做定制打包时才用到：

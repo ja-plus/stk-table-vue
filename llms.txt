@@ -325,7 +325,8 @@ el.scrollTo(2800);                         // defineExpose 全部代理到元素
 - **主题**：`theme="light"|"dark"`；宿主设 `--stk-*` 变量穿透 shadow（如 `--stk-td-bgc`、`--stk-border-color`）；`::part(container|table|scrollbar|scrollbar-vertical|scrollbar-horizontal|no-data)`。
 - **插槽**：静态 `empty` / `customBottom` 可用（没有 `footer` 插槽，表尾走 `footerData` prop）；作用域插槽 `tableHeader` / `expand` 不可用，入口会摘掉其 `slot` 属性并告警以保住内置渲染。
 - **不支持**：`VirtualTree` / `VirtualTreeSelect`（依赖 Teleport）、`createFilterCell` 等单元格工厂、`viewTransition.theme`（VT 伪元素作用不到 shadow 内，FLIP 三个开关仍可用）、Vue 2.7。
-- **构建**：`npm run build:wc` 必须 `define: { 'process.env.NODE_ENV': '"production"' }`，浏览器无 `process`。
+- **构建**：`npm run build:wc` 必须 `define: { 'process.env.NODE_ENV': '"production"' }`，浏览器无 `process`。`prepublishOnly` 已串好 `build && build:wc`，手工发版也不会漏。
+- **多版本共存**：`stk-table` 名字先注册者胜，后加载的产物不覆盖但会告警点名占用者；需并行就 `defineStkTable('stk-table-v2')`（每个别名用新建的类，规范限制一个构造器只能 define 一次）。
 
 ## 8. 约束与坑（按 AI 出错频率排序）
 

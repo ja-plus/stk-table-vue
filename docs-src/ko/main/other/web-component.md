@@ -371,6 +371,30 @@ stk-table {
 | Vue 2.7 | ✅ | ❌ | `defineCustomElement`는 Vue 3 전용 API | Vue 2.7은 ES 산출물 + 수동 `Vue.component` 유지 |
 | 크기 | `vue` 외부 의존(tree-shake 가능) | `lib-wc/stk-table-wc.js` ≈ 449 kB / gzip ≈ 117 kB, **Vue 런타임 포함** | 자체 완결이 필수(호스트에 Vue가 없음) | Vue 호스트는 계속 `stk-table-vue` ES 산출물을 사용 |
 
+## 여러 버전 함께 쓰기
+
+서로 다른 빌드의 WC 산물이 같은 페이지에 불러와지면(예: 기존 1.2.x + 새 1.3.x), `stk-table` 이름은 하나의 구현만 가질 수 있습니다. 먼저 등록한 쪽이 승리하며 나중에 불러온 산물은 덮어쓰지 않습니다.
+
+이 경우 산물은 모듈 로드 시 경고를 출력하며 조용히 실패하지 않습니다:
+
+```
+[stk-table] 标签 <stk-table> 已被其他实现（OldFake）注册，本次加载的产物未生效。
+```
+
+이 경고를 보면 `<stk-table>`에 `columns` / `dataSource`를 대입해도 의도한 대로 렌더링되지 않습니다(이름을 선점한 쪽이 렌더링됩니다). 실제로 병행하려면 새 쪽에 다른 태그명을 지정하세요:
+
+```js
+import { defineStkTable } from 'stk-table-vue/web-component';
+
+defineStkTable('stk-table-v2'); // 기존 <stk-table>과 병행
+```
+
+참고:
+
+- 커스텀 엘리먼트 명세상 **생성자는 한 번만 `define`**할 수 있으므로, 별칭마다 새 엘리먼트 클래스가 생성됩니다(동작은 동일).
+- 수작업 d.ts가 `HTMLElementTagNameMap`을 확장하는 기본 이름은 `stk-table`뿐입니다. 별칭은 직접 단언하세요: `document.createElement('stk-table-v2') as StkTableElement`.
+- 하나의 Vue 앱에서는 형태를 하나로 정하세요. Vue 호스트는 `stk-table-vue`를 쓰고 `stk-table-vue/web-component`를 병용하지 마십시오. 그러면 페이지에 Vue 런타임이 두 개 생깁니다.
+
 ## 빌드와 크기
 
 산출물은 npm 패키지에 이미 포함되어 있어 **통상은 빌드가 필요 없습니다**. 소스 변경이나 커스텀 번들링을 할 때만 사용합니다:

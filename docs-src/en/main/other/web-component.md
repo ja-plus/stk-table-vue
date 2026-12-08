@@ -371,6 +371,30 @@ stk-table {
 | Vue 2.7 | ✅ | ❌ | `defineCustomElement` is Vue 3 only | Stay on the ES build and register with `Vue.component` |
 | Bundle size | `vue` external (tree-shakable) | `lib-wc/stk-table-wc.js` ≈ 449 kB / gzip ≈ 117 kB, **includes the Vue runtime** | It has to be self-contained: the host has no Vue | Vue hosts should keep using the ES build of `stk-table-vue` |
 
+## Running multiple versions
+
+If a page loads two different builds of the WC bundle (say an old 1.2.x script plus a new 1.3.x module), the name `stk-table` can belong to only one of them: the first registration wins and the later bundle does not overwrite it.
+
+The bundle warns at module load instead of failing silently:
+
+```
+[stk-table] 标签 <stk-table> 已被其他实现（OldFake）注册，本次加载的产物未生效。
+```
+
+If you see this, assigning `columns` / `dataSource` to `<stk-table>` renders nothing useful — you are talking to whoever owns the name. To genuinely run both, give the newer build its own tag:
+
+```js
+import { defineStkTable } from 'stk-table-vue/web-component';
+
+defineStkTable('stk-table-v2'); // alongside an existing <stk-table>
+```
+
+Notes:
+
+- The custom element spec allows a constructor to be `define`d **once**, so every alias gets a freshly created element class with identical behaviour.
+- The hand-written d.ts augments `HTMLElementTagNameMap` for `stk-table` only; assert the type yourself for aliases: `document.createElement('stk-table-v2') as StkTableElement`.
+- Within a single Vue app, stick to one form: Vue hosts should use `stk-table-vue`, not also import `stk-table-vue/web-component`, or the page ends up with two Vue runtimes.
+
 ## Build and size
 
 The bundle is published inside the npm package — **you normally do not build it**. You only need this when changing the sources or producing a custom bundle:
