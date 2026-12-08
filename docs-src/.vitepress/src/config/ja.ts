@@ -119,6 +119,8 @@ export const jaConfig = defineConfig({
                                 items: [
                                     { text: 'コンテキストメニュー', link: '/other/contextmenu' },
                                     { text: '実験的機能', link: '/other/experimental' },
+                                    { text: '非 Vue 統合', link: '/other/web-component' },
+
                                     { text: '追加最適化', link: '/other/optimize' },
                                     { text: 'Tips', link: '/other/tips' },
                                     { text: 'Q&A', link: '/other/qa' },
@@ -142,6 +144,8 @@ export const jaConfig = defineConfig({
                     { text: '遅延ロード', link: '/lazy-load' },
                     { text: 'リアルタイムセル結合', link: '/realtime-merge-cells' },
                     { text: 'ファイル管理ツリー(✨New)', link: '/file-tree' },
+                    { text: 'Web Component(✨New)', link: '/web-component' },
+
                 ]
             }
         },

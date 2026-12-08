@@ -383,3 +383,27 @@ function copySelectedArea(): string
 function setFilter(status: Record<UniqKey, FilterStatus> | null, option?: { remote?: boolean; silent?: boolean })
 ```
 
+## Web Component 形態で呼び出す
+
+`stk-table-vue/web-component`（`<stk-table>`）では、**本節の `defineExpose` 全メンバーが Vue のカスタムエレメントランタイムにより要素インスタンスへ直接代理**されます。ref はアンラップ済みで、`ref.value` も `.$` も `getInstance()` も不要です。メソッド名と引数は本節と同一です。
+
+```js
+import 'stk-table-vue/web-component';
+
+const el = document.querySelector('stk-table'); // 已带全部 props / methods 类型
+el.rowKey = 'id';
+el.dataSource = rows; // 数组必须走 property，且晚于标量
+
+el.scrollTo({ top: 1200 });
+el.setSorter('age', 'asc');
+el.setHighlightDimRow([1, 2, 3]);
+el.setCurrentRow(3);
+console.log(el.sortCol, el.sortStates); // 状态是只读语义，请勿直接赋值
+```
+
+TypeScript では同じサブパスから型を取得します：`import type { StkTableElementLike } from 'stk-table-vue/web-component'`。
+
+::: warning 行キーを使うメソッドは代入順に依存
+`setCurrentRow` / `setHighlightDimRow` / `setRowExpand` に実際の `rowKey` を渡しても静かに効かない場合、ほぼ `rowKey` を `dataSource` より後に代入していることが原因です。[非 Vue 統合](/ja/main/other/web-component)を参照してください。
+:::
+

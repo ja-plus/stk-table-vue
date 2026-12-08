@@ -240,3 +240,34 @@ v-model:columns col resize 时更新宽度。
 ```ts
 (e: 'update:columns', cols: StkTableColumn<DT>[]): void;
 ```
+
+## Web Component 形态的事件映射
+
+`stk-table-vue/web-component`（`<stk-table>`）把上文的每个事件都派发为原生 `CustomEvent`，规则如下：
+
+| 规则 | 说明 |
+| --- | --- |
+| 事件名 | 保留 kebab-case，与本文件一致（`sort-change`、`area-selection-change`） |
+| `scroll` / `scroll-x` | 契约名为 `stk-scroll` / `stk-scroll-x`，避免与原生滚动事件同名 |
+| `event.detail` | **emit 参数按顺序组成的数组**，不是具名对象 |
+| `bubbles` / `composed` | 均为 `false` → 监听必须绑在元素自身，父级代理收不到 |
+
+```js
+// 等价于 Vue 版 @sort-change="(col, order, data, sortConfig) => ..."
+el.addEventListener('sort-change', e => {
+    const [col, order, data, sortConfig] = e.detail; // detail.length === 4
+});
+
+// 等价于 @row-click="(ev, row, { rowIndex }) => ..."
+el.addEventListener('row-click', e => {
+    const [mouseEvent, row, { rowIndex }] = e.detail;
+});
+```
+
+`update:columns` 等 v-model 事件同样以 `detail` 数组派发（`detail[0]` 即更新后的列数组），DOM 侧没有 `v-model` 语法糖，需要自己写回 `el.columns`。
+
+完整的 `detail` 元组类型见 `StkTableEventDetails`；更多用法与限制见[非 Vue 集成](/main/other/web-component)。
+
+<!-- TODO: 待确认 —— `stk-scroll` / `stk-scroll-x` 的重命名目前只落在 lib-wc/stk-table-wc.d.ts 契约里，
+产物内实际派发的事件名仍是 Vue 侧的 `scroll` / `scroll-x`（src/StkTable/StkTable.vue 的 emits('scroll', ...)）。
+在重命名进入运行时之前，监听方请同时绑定两个名字。 -->

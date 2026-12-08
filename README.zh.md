@@ -116,6 +116,57 @@ const dataSource = [
 ### Vue2.7 用法
 [Vue2.7 用法](https://ja-plus.github.io/stk-table-vue/main/start/vue2-usage.html)
 
+## 非 Vue 宿主（Web Component）
+
+`<stk-table>` 同时提供 Web Component 产物，React / Angular / 原生 JS / jQuery / 微前端宿主无需引入 Vue 即可使用。
+
+> npm install stk-table-vue
+
+```html
+<script type="module">
+import 'stk-table-vue/web-component';
+
+const el = document.createElement('stk-table');
+document.body.appendChild(el);
+
+// 必须给元素尺寸：滚动容器在 shadow root 内，不会继承宿主盒子。
+// 没有高度时虚拟滚动退化，会渲染全部行。
+Object.assign(el.style, { display: 'block', width: '900px', height: '460px' });
+
+// 标量可以用 attribute，rowKey 必须早于 dataSource
+el.setAttribute('virtual', '');
+el.setAttribute('row-height', '28');
+el.rowKey = 'id';
+
+// 数组 / 对象 / 函数只能用 property
+el.columns = [
+    { title: '姓名', dataIndex: 'name', width: 200, sorter: true },
+    { title: '年龄', dataIndex: 'age', width: 120 },
+];
+el.dataSource = Array.from({ length: 10000 }, (_, i) => ({ id: i, name: `name-${i}`, age: i % 99 }));
+
+// 事件是 CustomEvent，detail 就是 Vue emit 的参数数组（顺序一致）
+el.addEventListener('sort-change', e => {
+    const [col, order, data] = e.detail;
+    console.log(col, order, data.length);
+});
+
+// defineExpose 的方法与状态已代理到元素上
+el.scrollTo(2800);
+</script>
+```
+
+采用前需要知道的约束：
+
+* 自定义事件**不冒泡**（`bubbles: false`），监听必须绑在元素自身。
+* `scroll` / `scroll-x` 改名为 `stk-scroll` / `stk-scroll-x`，避免与原生事件混淆。
+* `rowKey` 与标量 props 必须在 `dataSource` **之前**赋值：每次 property 赋值都会同步触发一次渲染。
+* 产物内联了 Vue 运行时，gzip 约 118 kB。Vue 宿主请继续使用 ES 产物。
+* 本形态不支持：`VirtualTree` / `VirtualTreeSelect`、`createXxxCell` 自定义单元格工厂、作用域插槽（`tableHeader` / `expand`）、`viewTransition.theme`、Vue 2.7。
+* 主题：支持 `theme="light"|"dark"`、宿主级 `--stk-*` CSS 变量（如 `--stk-td-bgc`）以及 `::part(container|table|scrollbar|no-data)`。
+
+完整指南、React 封装范式与能力差异表：[非 Vue 集成](https://ja-plus.github.io/stk-table-vue/main/other/web-component.html)。
+
 ## API
 * [Props](https://ja-plus.github.io/stk-table-vue/main/api/table-props.html)
 

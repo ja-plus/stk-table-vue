@@ -119,6 +119,8 @@ export const koConfig = defineConfig({
                                 items: [
                                     { text: '컨텍스트 메뉴', link: '/other/contextmenu' },
                                     { text: '실험적 기능', link: '/other/experimental' },
+                                    { text: '비(非) Vue 통합', link: '/other/web-component' },
+
                                     { text: '추가 최적화', link: '/other/optimize' },
                                     { text: '팁', link: '/other/tips' },
                                     { text: 'Q&A', link: '/other/qa' },
@@ -142,6 +144,8 @@ export const koConfig = defineConfig({
                     { text: '지연 로딩', link: '/lazy-load' },
                     { text: '실시간 셀 병합', link: '/realtime-merge-cells' },
                     { text: '파일 관리 트리(✨New)', link: '/file-tree' },
+                    { text: 'Web Component(✨New)', link: '/web-component' },
+
                 ]
             }
         },

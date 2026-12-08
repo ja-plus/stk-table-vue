@@ -297,6 +297,36 @@ const columns = [
 
 `formatNumber(value, options)` 选项：`decimals`、`thousands`(默认 true)、`prefix`、`suffix`、`showSign`、`percent`、`abbr: 'cn'|'en'`（`abbrDecimals` 默认 2）、`placeholder`(默认 `'--'`)。`percent` 与 `abbr` 互斥。
 
+## 7.9 非 Vue 宿主：Web Component `<stk-table>`
+
+`import 'stk-table-vue/web-component'`（副作用注册元素）。产物 `lib-wc/stk-table-wc.js` 自包含 Vue 运行时（gzip ≈118KB），类型见 `lib-wc/stk-table-wc.d.ts`。**Vue 项目不要用它**——继续用 `stk-table-vue` 主入口。
+
+```html
+<script type="module">
+import 'stk-table-vue/web-component';
+const el = document.createElement('stk-table');
+document.body.appendChild(el);
+Object.assign(el.style, { display: 'block', width: '900px', height: '460px' }); // 必需
+el.setAttribute('virtual', '');            // 标量 → attribute（kebab-case）
+el.setAttribute('row-height', '28');
+el.rowKey = 'id';                          // 必须早于 dataSource
+el.columns = [{ title: 'Name', dataIndex: 'name', width: 200, sorter: true }];
+el.dataSource = rows;                      // 数组/对象/函数 → property（camelCase）
+el.addEventListener('sort-change', e => { const [col, order, data, sortConfig] = e.detail; });
+el.scrollTo(2800);                         // defineExpose 全部代理到元素
+</script>
+```
+
+映射规则：
+
+- **attribute**：仅标量白名单项，kebab-case。boolean 存在即 `true`、移除即 `false`；赋标量 property 会回写 attribute（数组/对象不回写）。
+- **property**：与 Vue props 同名 camelCase，全部可用。
+- **事件**：`CustomEvent`，`detail` = Vue emit 的**参数数组**（顺序一致，不是具名字典）；`bubbles:false` / `composed:false` → 监听必须绑元素自身；`scroll`→`stk-scroll`、`scroll-x`→`stk-scroll-x`，其余事件名与 Vue 一致。
+- **主题**：`theme="light"|"dark"`；宿主设 `--stk-*` 变量穿透 shadow（如 `--stk-td-bgc`、`--stk-border-color`）；`::part(container|table|scrollbar|scrollbar-vertical|scrollbar-horizontal|no-data)`。
+- **插槽**：静态 `empty` / `customBottom` 可用（没有 `footer` 插槽，表尾走 `footerData` prop）；作用域插槽 `tableHeader` / `expand` 不可用，入口会摘掉其 `slot` 属性并告警以保住内置渲染。
+- **不支持**：`VirtualTree` / `VirtualTreeSelect`（依赖 Teleport）、`createFilterCell` 等单元格工厂、`viewTransition.theme`（VT 伪元素作用不到 shadow 内，FLIP 三个开关仍可用）、Vue 2.7。
+- **构建**：`npm run build:wc` 必须 `define: { 'process.env.NODE_ENV': '"production"' }`，浏览器无 `process`。
+
 ## 8. 约束与坑（按 AI 出错频率排序）
 
 1. **开 `virtual-x` 必须给每一列 `width`**；实践约定 `min-width = max-width = width`，保证计算宽度稳定。

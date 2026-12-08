@@ -146,6 +146,8 @@ export const zhConfig = defineConfig({
                                 items: [
                                     { text: '右键菜单', link: '/other/contextmenu' },
                                     { text: '实验性功能', link: '/other/experimental' },
+                                    { text: '非 Vue 集成', link: '/other/web-component' },
+
                                     { text: '更多优化', link: '/other/optimize' },
                                     { text: 'Tips', link: '/other/tips' },
                                     { text: 'Q&A', link: '/other/qa' },
@@ -169,6 +171,8 @@ export const zhConfig = defineConfig({
                     { text: '懒加载', link: '/lazy-load' },
                     { text: '实时合并单元格', link: '/realtime-merge-cells' },
                     { text: '文件管理树(✨New)', link: '/file-tree' },
+                    { text: 'Web Component(✨New)', link: '/web-component' },
+
                 ]
             }
         },

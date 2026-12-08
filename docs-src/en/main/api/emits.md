@@ -236,3 +236,34 @@ Update width when v-model:columns col is resized.
 ```ts
 (e: 'update:columns', cols: StkTableColumn<DT>[]): void;
 ```
+
+## Event mapping in Web Component mode
+
+`stk-table-vue/web-component` (`<stk-table>`) dispatches every event above as a native `CustomEvent`:
+
+| Rule | Meaning |
+| --- | --- |
+| Event name | kebab-case preserved, identical to this page (`sort-change`, `area-selection-change`) |
+| `scroll` / `scroll-x` | Contract names are `stk-scroll` / `stk-scroll-x`, so they do not collide with the native scroll events |
+| `event.detail` | **The emit arguments packed into an array, in order** — not a named object |
+| `bubbles` / `composed` | Both `false` → listeners must be attached to the element itself; delegation from an ancestor will not fire |
+
+```js
+// 等价于 Vue 版 @sort-change="(col, order, data, sortConfig) => ..."
+el.addEventListener('sort-change', e => {
+    const [col, order, data, sortConfig] = e.detail; // detail.length === 4
+});
+
+// 等价于 @row-click="(ev, row, { rowIndex }) => ..."
+el.addEventListener('row-click', e => {
+    const [mouseEvent, row, { rowIndex }] = e.detail;
+});
+```
+
+v-model events such as `update:columns` are dispatched the same way (`detail[0]` is the updated column array); the DOM has no `v-model` sugar, so write `el.columns` back yourself.
+
+The full `detail` tuple types live in `StkTableEventDetails`. See [Non-Vue Integration](/en/main/other/web-component) for the remaining rules and limits.
+
+<!-- TODO: 待确认 —— `stk-scroll` / `stk-scroll-x` 的重命名目前只落在 lib-wc/stk-table-wc.d.ts 契约里，
+产物内实际派发的事件名仍是 Vue 侧的 `scroll` / `scroll-x`（src/StkTable/StkTable.vue 的 emits('scroll', ...)）。
+在重命名进入运行时之前，监听方请同时绑定两个名字。 -->

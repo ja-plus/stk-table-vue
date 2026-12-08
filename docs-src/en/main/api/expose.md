@@ -383,3 +383,27 @@ With local filtering (`option.remote` is `false`, the default), the component au
 function setFilter(status: Record<UniqKey, FilterStatus> | null, option?: { remote?: boolean; silent?: boolean })
 ```
 
+## Calling these methods as a Web Component
+
+With `stk-table-vue/web-component` (`<stk-table>`), **everything exposed by `defineExpose` in this section is proxied straight onto the element instance** by Vue's custom-element runtime, with refs unwrapped — no `ref.value`, no `.$`, no `getInstance()`. Method names and parameters are identical to this page.
+
+```js
+import 'stk-table-vue/web-component';
+
+const el = document.querySelector('stk-table'); // typed with all props / methods
+el.rowKey = 'id';
+el.dataSource = rows; // arrays must go through a property, and after the scalars
+
+el.scrollTo({ top: 1200 });
+el.setSorter('age', 'asc');
+el.setHighlightDimRow([1, 2, 3]);
+el.setCurrentRow(3);
+console.log(el.sortCol, el.sortStates); // state members are read-only by contract
+```
+
+With TypeScript, take the type from the same subpath: `import type { StkTableElementLike } from 'stk-table-vue/web-component'`.
+
+::: warning Row-key methods depend on the assignment order
+When `setCurrentRow` / `setHighlightDimRow` / `setRowExpand` receive a real `rowKey` but silently do nothing, it is almost always because `rowKey` was assigned after `dataSource`. See [Non-Vue Integration](/en/main/other/web-component).
+:::
+

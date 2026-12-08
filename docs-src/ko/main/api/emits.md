@@ -236,3 +236,34 @@ v-model:columns col resize 시 너비 업데이트.
 ```ts
 (e: 'update:columns', cols: StkTableColumn<DT>[]): void;
 ```
+
+## Web Component 형태의 이벤트 매핑
+
+`stk-table-vue/web-component`(`<stk-table>`)은 위 모든 이벤트를 네이티브 `CustomEvent`로 디스패치합니다.
+
+| 규칙 | 내용 |
+| --- | --- |
+| 이벤트명 | kebab-case 유지, 이 문서와 동일(`sort-change`, `area-selection-change`) |
+| `scroll` / `scroll-x` | 계약명은 `stk-scroll` / `stk-scroll-x`. 네이티브 스크롤 이벤트와 이름이 겹치는 것을 피하기 위한 변경 |
+| `event.detail` | **emit 인자를 순서대로 담은 배열**. 이름이 있는 객체가 아닙니다 |
+| `bubbles` / `composed` | 모두 `false` → 리스너는 반드시 엘리먼트 자체에 연결해야 하며, 조상에 위임하면 수신되지 않습니다 |
+
+```js
+// 等价于 Vue 版 @sort-change="(col, order, data, sortConfig) => ..."
+el.addEventListener('sort-change', e => {
+    const [col, order, data, sortConfig] = e.detail; // detail.length === 4
+});
+
+// 等价于 @row-click="(ev, row, { rowIndex }) => ..."
+el.addEventListener('row-click', e => {
+    const [mouseEvent, row, { rowIndex }] = e.detail;
+});
+```
+
+`update:columns` 같은 v-model 계열 이벤트도 동일하게 `detail` 배열로 디스패치됩니다(`detail[0]`이 갱신된 열 배열). DOM 쪽에는 `v-model` 문법 설탕이 없으므로 직접 `el.columns`에 반영해야 합니다.
+
+`detail` 튜플 타입 전체 목록은 `StkTableEventDetails`에, 나머지 규칙과 제약은 [비(非) Vue 통합](/ko/main/other/web-component)에 있습니다.
+
+<!-- TODO: 待确认 —— `stk-scroll` / `stk-scroll-x` 的重命名目前只落在 lib-wc/stk-table-wc.d.ts 契约里，
+产物内实际派发的事件名仍是 Vue 侧的 `scroll` / `scroll-x`（src/StkTable/StkTable.vue 的 emits('scroll', ...)）。
+在重命名进入运行时之前，监听方请同时绑定两个名字。 -->

@@ -382,3 +382,27 @@ function copySelectedArea(): string
 function setFilter(status: Record<UniqKey, FilterStatus> | null, option?: { remote?: boolean; silent?: boolean })
 ```
 
+## Web Component 형태로 호출하기
+
+`stk-table-vue/web-component`(`<stk-table>`)을 사용하면 **이 절의 `defineExpose` 전체 멤버가 Vue 커스텀 엘리먼트 런타임에 의해 엘리먼트 인스턴스에 직접 프록시**됩니다. ref는 언랩되어 있으므로 `ref.value`, `.$`, `getInstance()`가 필요 없고, 메서드명과 인자는 이 절과 동일합니다.
+
+```js
+import 'stk-table-vue/web-component';
+
+const el = document.querySelector('stk-table'); // 已带全部 props / methods 类型
+el.rowKey = 'id';
+el.dataSource = rows; // 数组必须走 property，且晚于标量
+
+el.scrollTo({ top: 1200 });
+el.setSorter('age', 'asc');
+el.setHighlightDimRow([1, 2, 3]);
+el.setCurrentRow(3);
+console.log(el.sortCol, el.sortStates); // 状态是只读语义，请勿直接赋值
+```
+
+TypeScript에서는 같은 서브패스에서 타입을 가져옵니다: `import type { StkTableElementLike } from 'stk-table-vue/web-component'`.
+
+::: warning 행 키를 쓰는 메서드는 대입 순서에 의존
+`setCurrentRow` / `setHighlightDimRow` / `setRowExpand`에 실제 `rowKey`를 넘겨도 조용히 동작하지 않는다면, 거의 `rowKey`를 `dataSource`보다 늦게 대입했기 때문입니다. [비(非) Vue 통합](/ko/main/other/web-component)을 참고하세요.
+:::
+

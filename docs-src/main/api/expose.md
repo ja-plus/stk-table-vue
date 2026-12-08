@@ -382,3 +382,27 @@ function copySelectedArea(): string
 function setFilter(status: Record<UniqKey, FilterStatus> | null, option?: { remote?: boolean; silent?: boolean })
 ```
 
+## 在 Web Component 形态下调用
+
+使用 `stk-table-vue/web-component`（`<stk-table>`）时，**本节 `defineExpose` 的全部成员由 Vue 的自定义元素运行时直接代理到元素实例上**，且 ref 已解包——不需要 `ref.value`，也没有 `.$` / `getInstance()`，方法名与参数与本节完全一致。
+
+```js
+import 'stk-table-vue/web-component';
+
+const el = document.querySelector('stk-table'); // 已带全部 props / 方法的类型
+el.rowKey = 'id';
+el.dataSource = rows; // 数组必须走 property，且晚于标量
+
+el.scrollTo({ top: 1200 });
+el.setSorter('age', 'asc');
+el.setHighlightDimRow([1, 2, 3]);
+el.setCurrentRow(3);
+console.log(el.sortCol, el.sortStates); // 状态是只读语义，请勿直接赋值
+```
+
+TypeScript 下可从同一子路径取类型：`import type { StkTableElementLike } from 'stk-table-vue/web-component'`。
+
+::: warning 行键相关的调用要先满足赋值顺序
+`setCurrentRow` / `setHighlightDimRow` / `setRowExpand` 传真实 `rowKey` 却静默不生效，通常是因为 `rowKey` 晚于 `dataSource` 赋值。详见[非 Vue 集成](/main/other/web-component)。
+:::
+

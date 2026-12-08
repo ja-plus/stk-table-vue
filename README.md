@@ -116,6 +116,57 @@ const dataSource = [
 ### Vue2.7 Usage
 [Vue2.7 Usage](https://ja-plus.github.io/stk-table-vue/main/start/vue2-usage.html)
 
+## Non-Vue hosts (Web Component)
+
+`<stk-table>` is also shipped as a Web Component, so React / Angular / plain JS / jQuery / micro-frontend hosts can use it with zero Vue on their side.
+
+> npm install stk-table-vue
+
+```html
+<script type="module">
+import 'stk-table-vue/web-component';
+
+const el = document.createElement('stk-table');
+document.body.appendChild(el);
+
+// Size the element: the scroll container lives inside the shadow root and does not
+// inherit the host box. Without a height, virtual scrolling degrades to rendering every row.
+Object.assign(el.style, { display: 'block', width: '900px', height: '460px' });
+
+// Scalars may be set as attributes; rowKey before dataSource.
+el.setAttribute('virtual', '');
+el.setAttribute('row-height', '28');
+el.rowKey = 'id';
+
+// Arrays / objects / functions must be set as properties.
+el.columns = [
+    { title: 'Name', dataIndex: 'name', width: 200, sorter: true },
+    { title: 'Age', dataIndex: 'age', width: 120 },
+];
+el.dataSource = Array.from({ length: 10000 }, (_, i) => ({ id: i, name: `name-${i}`, age: i % 99 }));
+
+// Events are CustomEvents; detail is the Vue emit argument array, in order.
+el.addEventListener('sort-change', e => {
+    const [col, order, data] = e.detail;
+    console.log(col, order, data.length);
+});
+
+// defineExpose members are proxied onto the element.
+el.scrollTo(2800);
+</script>
+```
+
+Caveats worth knowing before you adopt it:
+
+* Custom events do **not** bubble (`bubbles: false`), so attach listeners to the element itself.
+* `scroll` / `scroll-x` are renamed `stk-scroll` / `stk-scroll-x` to avoid clashing with native events.
+* `rowKey` and scalar props must be assigned **before** `dataSource`: each property assignment re-renders synchronously.
+* The bundle inlines the Vue runtime, so it is ~118 kB gzipped. Vue hosts should keep using the ES build.
+* Not available in this mode: `VirtualTree` / `VirtualTreeSelect`, the `createXxxCell` custom-cell factories, scoped slots (`tableHeader` / `expand`), `viewTransition.theme`, and Vue 2.7.
+* Theme: `theme="light"|"dark"`, host-level `--stk-*` CSS variables (e.g. `--stk-td-bgc`) and `::part(container|table|scrollbar|no-data)` are all supported.
+
+Full guide, React wrapper pattern and the capability-difference table: [Non-Vue integration](https://ja-plus.github.io/stk-table-vue/main/other/web-component.html).
+
 ## API
 * [Props](https://ja-plus.github.io/stk-table-vue/main/api/table-props.html)
 
