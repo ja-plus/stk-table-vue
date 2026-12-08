@@ -556,7 +556,7 @@ viewTransition?: boolean | {
   rowExpand?: boolean;
   /** props.theme 전환 시 애니메이션 default: false */
   theme?: boolean;
-  /** 전환 시간(ms). 0이면 비활성화 default: 250 */
+  /** 전환 시간(ms). 양의 유한수가 아니면 비활성화 default: 250 */
   duration?: number;
   /** 이징 곡선(CSS timing function) default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
   easing?: string;

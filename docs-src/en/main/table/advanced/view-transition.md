@@ -12,9 +12,9 @@ Transition animations for discrete table state changes, replacing hard jumps:
 
 | Browser | Element.animate (FLIP) | View Transitions (theme) |
 | --- | --- | --- |
-| Chrome / Edge | 60 | 111 |
+| Chrome / Edge | 60 | 125 |
 | Safari | 13.1 | 18.2 |
-| Firefox | 63 | 142 |
+| Firefox | 63 | 147 |
 
 ## Example
 
@@ -45,7 +45,7 @@ type ViewTransitionConfig = {
     rowExpand?: boolean;
     /** Transition when props.theme changes. default: false */
     theme?: boolean;
-    /** Transition duration in ms. 0 disables. default: 250 */
+    /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
     duration?: number;
     /** Easing curve (CSS timing function). default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
     easing?: string;
@@ -58,8 +58,8 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## Implementation notes
 
-- **FLIP (reorder / expand)**: positions of `tr[data-row-key]` and `th/td[data-col-key]` elements are measured before the data change, re-measured after re-render, and `Element.animate` plays the `translate3d` inverse tween. Elements settle at their new layout positions with no leftover styles. If the virtual window or scroll position shifts during re-render (position mapping untrustworthy), the animation is abandoned for that update — no wrong-direction slides.
-- **View Transition (theme)**: the root container gets a unique temporary `view-transition-name` and `--stk-vt-duration` is set on `<html>` during the transition; both are cleaned up afterwards. The animation is gated by `types: ['stk-vt']` so it never interferes with other view transitions on the page.
+- **FLIP (reorder / expand)**: positions of `tr[data-row-key]` and `th/td[data-col-key]` elements are measured before the data change, re-measured after re-render, and `Element.animate` plays the `translateX` / `translateY` inverse tween. Elements settle at their new layout positions with no leftover styles. If the virtual window or scroll position shifts during re-render (position mapping untrustworthy), the animation is abandoned for that update — no wrong-direction slides.
+- **View Transition (theme)**: the root container gets a unique temporary `view-transition-name` and `--stk-vt-duration` is set on `<html>` during the transition; both are cleaned up afterwards. The transition styles apply only while the `stk-vt` type is active.
 - Re-triggering mid-animation: FLIP continues from the current visual position; a new theme transition replaces the running one per native semantics.
 
 ## Limitations

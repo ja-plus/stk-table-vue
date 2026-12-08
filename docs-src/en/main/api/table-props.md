@@ -556,7 +556,7 @@ viewTransition?: boolean | {
   rowExpand?: boolean;
   /** Transition when props.theme changes. default: false */
   theme?: boolean;
-  /** Transition duration in ms. 0 disables. default: 250 */
+  /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
   duration?: number;
   /** Easing curve (CSS timing function). default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
   easing?: string;

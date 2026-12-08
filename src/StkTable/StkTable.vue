@@ -569,9 +569,8 @@ const props = withDefaults(
         /** 树形配置 */
         treeConfig?: TreeConfig;
         /**
-         * View Transition 过渡动画（原生 View Transitions API，opt-in）。
-         * - `true` 开启全部；或传入 `ViewTransitionConfig` 按类型细粒度开关。
-         * - 浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+         * 表格过渡动画。Vue 2.7 需要在此声明布尔类型以支持无值属性。
+         * @see ViewTransitionConfig
          */
         viewTransition?: boolean | ViewTransitionConfig;
         /**
@@ -831,10 +830,9 @@ const tableContainerRef = ref<HTMLDivElement>();
 const colResizeIndicatorRef = ref<HTMLDivElement>();
 const trRef = ref<HTMLTableRowElement[]>();
 
-/** View Transition 过渡动画：runVT 封装 + 受控主题 appliedTheme */
-const [, runVT, appliedTheme] = useViewTransition(props, tableContainerRef, stkTableId);
+const appliedTheme = useViewTransition(props, tableContainerRef, stkTableId);
 /** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
-const [runFlip] = useFlip(props, tableContainerRef);
+const runFlip = useFlip(props, tableContainerRef);
 provide('stkTheme', appliedTheme);
 
 /** 是否使用 relative 固定头和列 */

@@ -39,7 +39,7 @@
 动画路径在环境不具备能力时 MUST 跳过动画、直接同步完成数据更新，功能结果与无动画时完全一致，MUST NOT 报错或改变数据流：
 
 - 交换/展开（FLIP 路径）：无 `Element.animate`、`prefers-reduced-motion: reduce`，或动画所需位置映射不可信（见守卫要求）时；
-- 主题（View Transition 路径）：无 `document.startViewTransition`（含 SSR）、`prefers-reduced-motion: reduce` 或过渡 `ready` 失败时。
+- 主题（View Transition 路径）：无 `document.startViewTransition` 或 `:active-view-transition-type()` 支持、`prefers-reduced-motion: reduce` 或过渡 `ready` 失败时。
 
 #### Scenario: 浏览器不支持
 
@@ -71,7 +71,7 @@
 
 ### Requirement: 动画资源临时状态自清理
 
-FLIP 动画播放 MUST NOT 在元素上留下持久内联样式（transform 由补间临时持有，结束即落回布局位）；主题过渡期间为组件根容器设置的临时 `view-transition-name` 与写在 `<html>` 上的时长变量 MUST 包含/隔离组件实例标识（sanitize 为合法 custom-ident，防多实例重名），并在过渡完成（finished/aborted）、组件卸载后移除，引用计数不因连发触发而泄漏。
+FLIP 动画播放 MUST NOT 在元素上留下持久内联样式（transform 由补间临时持有，结束即落回布局位）。主题过渡使用合法且唯一的实例标识设置临时 `view-transition-name`。过渡结束或组件卸载时 MUST 恢复表格的原样式，且只有当前过渡可清理 `<html>` 上的临时动画参数。
 
 #### Scenario: 多实例命名隔离
 

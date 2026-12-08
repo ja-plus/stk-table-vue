@@ -12,9 +12,9 @@
 
 | ブラウザ | Element.animate（FLIP） | View Transitions（テーマ） |
 | --- | --- | --- |
-| Chrome / Edge | 60 | 111 |
+| Chrome / Edge | 60 | 125 |
 | Safari | 13.1 | 18.2 |
-| Firefox | 63 | 142 |
+| Firefox | 63 | 147 |
 
 ## 例
 
@@ -45,7 +45,7 @@ type ViewTransitionConfig = {
     rowExpand?: boolean;
     /** props.theme 切替時の遷移 default: false */
     theme?: boolean;
-    /** 遷移時間（ms）。0 で無効化 default: 250 */
+    /** 遷移時間（ms）。正の有限値以外は無効化 default: 250 */
     duration?: number;
     /** イージング曲線（CSS timing function） default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
     easing?: string;
@@ -58,8 +58,8 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## 実装ノート
 
-- **FLIP（入れ替え・展開）**：データ変更前に `tr[data-row-key]` と `th/td[data-col-key]` の位置を計測し、再レンダリング後に再計測して `Element.animate` で `translate3d` の逆補間を再生します。アニメ終了後は新しいレイアウト位置に固定され、スタイル残留はありません。再レンダリング中に仮想ウィンドウやスクロール位置が変化した場合（位置マップが信頼できない場合）はその回のアニメを中止し、誤った方向の滑りを防ぎます。
-- **View Transition（テーマ）**：遷移中、ルートコンテナに一意な一時的な `view-transition-name` を設定し、`<html>` に `--stk-vt-duration` を書き込み、終了後にクリーンアップします。`types: ['stk-vt']` でゲーティングされ、ページの他の View Transition と干渉しません。
+- **FLIP（入れ替え・展開）**：データ変更前に `tr[data-row-key]` と `th/td[data-col-key]` の位置を計測し、再レンダリング後に再計測して `Element.animate` で `translateX` / `translateY` の逆補間を再生します。アニメ終了後は新しいレイアウト位置に固定され、スタイル残留はありません。再レンダリング中に仮想ウィンドウやスクロール位置が変化した場合（位置マップが信頼できない場合）はその回のアニメを中止し、誤った方向の滑りを防ぎます。
+- **View Transition（テーマ）**：遷移中、ルートコンテナに一意な一時的な `view-transition-name` を設定し、`<html>` に `--stk-vt-duration` を書き込み、終了後にクリーンアップします。スタイルは `stk-vt` タイプの遷移中にのみ適用されます。
 - アニメ中の再トリガー：FLIP は現在の画面上位置から継続、テーマ遷移はネイティブのセマンティクス通り新しい方が既存のものを置き換えます。
 
 ## 制限事項

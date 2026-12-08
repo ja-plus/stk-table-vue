@@ -2,10 +2,10 @@
  * @vitest-environment happy-dom
  */
 import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { defineComponent, nextTick, ref } from 'vue';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { StkTable } from '@/StkTable';
-import { sanitizeVtIdent } from '@/StkTable/useViewTransition';
+import { useFlip } from '@/StkTable/useFlip';
 
 const columns = [
     { type: 'expand', dataIndex: '', key: 'expand', title: '', width: '40px' },
@@ -31,21 +31,16 @@ function mountTable(props = {}) {
 }
 
 /** 安装可编程的假 startViewTransition（主题动画路径） */
-function installFakeVT() {
+function installFakeVT({ deferUpdate = false, supportsTypes = true } = {}) {
     const calls = [];
+    vi.stubGlobal('CSS', { supports: property => !property.startsWith('selector(') || supportsTypes });
     document.startViewTransition = vi.fn(opts => {
-        const update = typeof opts === 'function' ? opts : opts.update;
-        const types = typeof opts === 'function' ? undefined : opts.types;
         let resolveFinished;
         const finished = new Promise(r => (resolveFinished = r));
-        const transition = {
-            updateCallbackDone: Promise.resolve().then(update),
-            ready: Promise.resolve(),
-            finished,
-            skipTransition: () => resolveFinished(),
-        };
-        calls.push({ transition, types, resolveFinished });
-        return transition;
+        const skipTransition = vi.fn(resolveFinished);
+        if (!deferUpdate) void Promise.resolve().then(opts.update);
+        calls.push({ ...opts, resolveFinished, skipTransition });
+        return { ready: Promise.resolve(), finished, skipTransition };
     });
     return calls;
 }
@@ -81,6 +76,20 @@ function installFlipStubs() {
     };
 }
 
+function mountFlip(props = { viewTransition: true }) {
+    return mount(
+        defineComponent({
+            setup() {
+                const root = ref();
+                return { root, runFlip: useFlip(props, root) };
+            },
+            template: `<div ref="root"><div class="stk-table-scroll-container"><table class="stk-table-main">
+            <tbody class="stk-tbody-main"><tr data-row-key="1"><td>1</td></tr></tbody>
+        </table></div></div>`,
+        }),
+    );
+}
+
 async function flush() {
     for (let i = 0; i < 5; i++) await nextTick();
     await Promise.resolve();
@@ -88,9 +97,14 @@ async function flush() {
     await new Promise(r => setTimeout(r, 0));
 }
 
+const originalAnimate = Element.prototype.animate;
+
 afterEach(() => {
     delete document.startViewTransition;
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    if (originalAnimate) Element.prototype.animate = originalAnimate;
+    else delete Element.prototype.animate;
 });
 
 describe('viewTransition 主题（View Transition 路径）', () => {
@@ -139,6 +153,31 @@ describe('viewTransition 主题（View Transition 路径）', () => {
         await flush();
         expect(calls.length).toBe(0);
         expect(wrapper.classes()).toContain('dark');
+        wrapper.unmount();
+    });
+
+    test('只有旧版 View Transition API，直接切换主题', async () => {
+        const calls = installFakeVT({ supportsTypes: false });
+        const wrapper = mountTable({ viewTransition: true });
+        await wrapper.setProps({ theme: 'dark' });
+        await nextTick();
+        expect(wrapper.classes()).toContain('dark');
+        expect(calls).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('关闭主题动画时，延迟的旧回调不能覆盖最新主题', async () => {
+        const calls = installFakeVT({ deferUpdate: true });
+        const wrapper = mountTable({ viewTransition: true });
+        await wrapper.setProps({ theme: 'dark' });
+        expect(calls).toHaveLength(1);
+        await wrapper.setProps({ viewTransition: false });
+        expect(wrapper.classes()).toContain('dark');
+        await wrapper.setProps({ theme: 'light' });
+        await calls[0].update();
+        expect(wrapper.classes()).toContain('light');
+        expect(calls[0].skipTransition).toHaveBeenCalledOnce();
+        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
         wrapper.unmount();
     });
 
@@ -226,10 +265,10 @@ describe('FLIP 位移路径（列/行交换、展开收起）', () => {
         }
     });
 
-    test('duration=0 视为禁用动画', async () => {
+    test.each([0, -1, Infinity, NaN])('duration=%s 视为禁用动画', async duration => {
         const stubs = installFlipStubs();
         try {
-            const wrapper = mountTable({ viewTransition: { rowExpand: true, duration: 0 } });
+            const wrapper = mountTable({ viewTransition: { rowExpand: true, duration } });
             await flush();
             wrapper.vm.setRowExpand('r1', true);
             await flush();
@@ -241,21 +280,91 @@ describe('FLIP 位移路径（列/行交换、展开收起）', () => {
     });
 });
 
-describe('sanitizeVtIdent', () => {
-    test('合法标识原样保留', () => {
-        expect(sanitizeVtIdent('stk-table-1')).toBe('stk-table-1');
-        expect(sanitizeVtIdent('a_1')).toBe('a_1');
+describe('FLIP 边界', () => {
+    test('连续换行时从当前视觉位置续接，同一批更新只播放一次', async () => {
+        const wrapper = mountFlip();
+        const row = wrapper.get('tr').element;
+        let top = 0;
+        let offset = 0;
+        vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => ({ top: top + offset }));
+        const animate = vi.fn(() => ({
+            cancel: () => {
+                offset = 0;
+            },
+        }));
+        Element.prototype.animate = animate;
+
+        wrapper.vm.runFlip('rowOrderChange', () => {
+            top = 40;
+        });
+        await flush();
+        offset = -20;
+        wrapper.vm.runFlip('rowOrderChange', () => {
+            void nextTick(() => {
+                top = 80;
+            });
+        });
+        wrapper.vm.runFlip('rowOrderChange', () => {
+            void nextTick(() => {
+                top = 100;
+            });
+        });
+        await flush();
+
+        expect(animate).toHaveBeenCalledTimes(2);
+        expect(animate.mock.calls[1][0][0]).toEqual({ transform: 'translateY(-80px)' });
+        wrapper.unmount();
     });
-    test('非法字符转下划线并附加哈希', () => {
-        const r1 = sanitizeVtIdent('名称 列');
-        const r2 = sanitizeVtIdent('123');
-        expect(r1).toMatch(/^[a-zA-Z0-9_-]+$/);
-        expect(r2).toMatch(/^[a-zA-Z0-9_-]+$/);
-        expect(r2).not.toBe(r1);
-        expect(sanitizeVtIdent('a.b')).not.toBe(sanitizeVtIdent('a;b'));
+
+    test.each(['before', 'after'])('候选元素在 %s 超过上限时跳过测量和动画', async stage => {
+        const wrapper = mountFlip();
+        const table = wrapper.get('table').element;
+        const row = wrapper.get('tr').element;
+        const bounds = vi.spyOn(row, 'getBoundingClientRect');
+        const animate = vi.fn();
+        Element.prototype.animate = animate;
+        const select = table.querySelectorAll.bind(table);
+        let overLimit = stage === 'before';
+        vi.spyOn(table, 'querySelectorAll').mockImplementation(selector =>
+            overLimit && selector.includes('data-row-key') ? Array(4001).fill(row) : select(selector),
+        );
+
+        wrapper.vm.runFlip('rowExpand', () => {
+            overLimit = true;
+        });
+        await flush();
+        expect(bounds).toHaveBeenCalledTimes(stage === 'before' ? 0 : 1);
+        expect(animate).not.toHaveBeenCalled();
+        wrapper.unmount();
     });
-    test('undefined/null 安全', () => {
-        expect(sanitizeVtIdent(undefined)).toMatch(/^[a-zA-Z0-9_-]+$/);
-        expect(sanitizeVtIdent(null)).toMatch(/^[a-zA-Z0-9_-]+$/);
+
+    test('浏览器拒绝缓动参数时保留数据更新并取消已创建的动画', async () => {
+        const wrapper = mountFlip({ viewTransition: { rowExpand: true, easing: 'linear(0, 1)' } });
+        vi.stubGlobal('CSS', { supports: () => true });
+        const body = wrapper.get('tbody').element;
+        const row = wrapper.get('tr').element;
+        let top = 0;
+        vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => ({ top }));
+        const cancel = vi.fn();
+        const animate = vi
+            .fn()
+            .mockImplementationOnce(() => ({ cancel }))
+            .mockImplementationOnce(() => {
+                throw new TypeError();
+            });
+        Element.prototype.animate = animate;
+
+        wrapper.vm.runFlip('rowExpand', () => {
+            top = 40;
+            const added = row.cloneNode(true);
+            added.animate = animate;
+            added.dataset.rowKey = '2';
+            body.append(added);
+        });
+        await flush();
+        expect(animate).toHaveBeenCalledTimes(2);
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(body.querySelectorAll('tr')).toHaveLength(2);
+        wrapper.unmount();
     });
 });

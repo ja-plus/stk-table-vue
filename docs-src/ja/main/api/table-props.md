@@ -556,7 +556,7 @@ viewTransition?: boolean | {
   rowExpand?: boolean;
   /** props.theme 切替時の遷移 default: false */
   theme?: boolean;
-  /** 遷移時間（ms）。0 で無効化 default: 250 */
+  /** 遷移時間（ms）。正の有限値以外は無効化 default: 250 */
   duration?: number;
   /** イージング曲線（CSS timing function） default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
   easing?: string;

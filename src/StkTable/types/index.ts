@@ -428,7 +428,7 @@ export type TreeConfig<T extends Record<string, any> = any> = {
 };
 
 /**
- * View Transition 动画配置（依赖浏览器原生 View Transitions API）
+ * 表格过渡动画配置。重排和展开使用 Web Animations API，主题切换使用 View Transitions API。
  * - 所有开关默认关闭；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
  * @version 1.3.0
  */
@@ -454,7 +454,7 @@ export type ViewTransitionConfig = {
      */
     theme?: boolean;
     /**
-     * 过渡动画时长，单位 ms。0 表示禁用动画
+     * 过渡动画时长，单位 ms。非正数或非有限数禁用动画
      * @default 250
      */
     duration?: number;
@@ -466,25 +466,21 @@ export type ViewTransitionConfig = {
     easing?: string;
 };
 
-/** View Transition 可开关的动画类型 */
-export type ViewTransitionKey = 'colOrderChange' | 'rowOrderChange' | 'rowExpand' | 'theme';
-
-/** FLIP 位移动画可开关的动画类型（交换/展开类，不依赖 View Transitions） */
-export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand';
-
 /**
- * 以 View Transition 执行一次状态变更的内部函数类型。
- * 关闭/不支持环境时退化为直接调用 updateFn。
- * @private
+ * 表格过渡动画属性。默认关闭，`true` 开启全部，可传入配置按操作启用。
+ * @see ViewTransitionConfig
  */
-export type ViewTransitionRunner = (key: ViewTransitionKey, updateFn: () => void | Promise<void>) => void | Promise<void>;
+export type ViewTransitionProps = { viewTransition?: boolean | ViewTransitionConfig };
+
+/** FLIP 位移动画可开关的动画类型 @private */
+export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand';
 
 /**
  * 以 FLIP 位移执行一次状态变更的内部函数类型。mutate 需为同步函数（变更前测量、变更后动画）。
  * 关闭/不支持环境时退化为直接调用 mutate。
  * @private
  */
-export type FlipRunner = (kind: FlipKind, mutate: () => void) => void | Promise<void>;
+export type FlipRunner = (kind: FlipKind, mutate: () => void) => void;
 
 /** header drag config */
 export type HeaderDragConfig<DT extends Record<string, any> = any> = {

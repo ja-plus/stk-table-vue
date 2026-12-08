@@ -895,20 +895,12 @@
  *   并通过 types: ['stk-vt'] 标记，:active-view-transition-type 门控保证规则不污染页面的其他 View Transition。
  * - --stk-vt-duration / --stk-vt-easing 由 JS 写在 <html> 上（伪元素树继承根元素自定义属性）。
  */
-:root {
-    --stk-vt-duration: 250ms;
-    --stk-vt-easing: ease;
-}
-
 :root:active-view-transition-type(stk-vt) {
-    &::view-transition-group(*) {
-        animation-duration: var(--stk-vt-duration);
-        animation-timing-function: var(--stk-vt-easing);
-    }
-
+    &::view-transition-group(*),
     &::view-transition-old(*),
     &::view-transition-new(*) {
         animation-duration: var(--stk-vt-duration);
+        animation-timing-function: var(--stk-vt-easing);
     }
 
     /* 静默整页 root 分组的交叉淡化：只让表格容器参与动画，避免页面级闪变 */
