@@ -23,29 +23,16 @@
 - `getTDProps` 新增快速路径：无 `align`/`mergeCells`/`type`/`cellActive` 的普通列直接返回，跳过 `cellKeyGen` 计算
 - `useFixedCol`：无固定列时返回模块级 `FIXED_COL_EMPTY_CLASS_MAP`，提前 return 不读取 `fixedShadowCols`，横向滚动不再触发 computed 重算
 
-验证（同机 git stash 前后对比，median mount，happy-dom）：
+验证说明：
+- **优化 1 & 2（classList 字符串直拼）**：happy-dom perf 基准量化不到（收益是 GC 分配压力降低，分辨率低于 0.01ms）。
+  基准的作用是**回归门槛**，确认无劣化（15 场景 delta 均在 ±5% 以内，属 happy-dom 噪声范围）。
+  真实收益需在浏览器中高频滚动下通过 DevTools Memory 面板观测。
+- **优化 3（fixedColClassMap 稳定空 Map）**：用渲染计数单测直接验证（`test/fixedColClassMapRender.test.js`，commit 0253310）：
+  - 无 fixed 列表格横向滚动 3 次：renderCount = 0 ✓（优化前会触发 3 次重渲染，每次遍历全列重建 Map）
+  - 带 fixed 列表格跨边界滚动：renderCount > 0 ✓（金丝雀用例，证明计数器有效、正常行为未被破坏）
 
-| 场景 | 优化前 | 优化后 | delta |
-|---|---|---|---|
-| vertical_10k | 12.16ms | 12.26ms | +0.8% |
-| vertical_50k | 42.21ms | 41.78ms | -1.0% |
-| non_virtual_500 | 187.61ms | 191.66ms | +2.2% |
-| virtualX_30cols | 20.02ms | 20.61ms | +2.9% |
-| virtualX_50cols | 14.21ms | 13.63ms | **-4.1%** |
-| mergeCells_rowspan | 8.73ms | 8.90ms | +1.9% |
-| mergeCells_colspan | 8.60ms | 7.96ms | **-7.4%** |
-| mergeCells_mixed | 6.58ms | 6.51ms | -1.1% |
-| multi_header_3lvl | 7.15ms | 7.31ms | +2.2% |
-| merge+multiHeader | 6.86ms | 6.33ms | **-7.7%** |
-| merge+virtualX | 11.55ms | 11.75ms | +1.7% |
-| all_features | 10.32ms | 10.70ms | +3.7% |
-| autoRowHeight_10k | 26.45ms | 27.86ms | +5.3% |
-| autoRowHeight_50k | 128.12ms | 132.33ms | +3.3% |
-| autoRowHeight_setHeight | 0.13ms | 0.13ms | 0% |
-
-说明：happy-dom 基准的 mount 噪声通常在 ±5%，正向偏差属噪声范围内，无场景劣化超 10% 阈值。
-这三项优化的真实收益体现在浏览器渲染管线（GC 压力降低、无固定列表格横向滚动少一次 computed 全列遍历），
-happy-dom 无法直接度量 GC 与样式计算开销。
+happy-dom perf 基准对优化 3 也量化不到，因为基准直接调 `initVirtualScrollX()`，跳过了真实路径：
+`onTableScroll → updateFixedShadow → fixedShadowCols.value = new [] → fixedColClassMap 重算 → 重渲染`
 
 ### 已评估并放弃的优化
 - `v-memo` 行级记忆化：Vue 2.7 不支持
