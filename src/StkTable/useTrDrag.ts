@@ -1,6 +1,7 @@
 import { computed, ShallowRef } from 'vue';
 import { DragRowConfig, FlipRunner } from './types';
 import { getClosestTr } from './utils';
+import { createDragGhost, getVisibleRect, isRectVisible } from './utils/dragGhost';
 import { runFlipDirect } from './utils/transition';
 
 const TR_DRAGGING_CLASS = 'tr-dragging';
@@ -13,22 +14,41 @@ const DATA_TRANSFER_FORMAT = 'text/plain';
  */
 export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>, runFlip: FlipRunner = runFlipDirect) {
     let draggedRow: HTMLElement | null = null;
+    /** 整行拖拽影像，拖动结束即移除 */
+    let dragGhost: HTMLElement | null = null;
 
     const dragRowConfig = computed<DragRowConfig>(() => {
         return { mode: 'insert', ...props.dragRowConfig };
     });
+
+    /**
+     * 以整行（可视区内的单元格）为拖拽影像。列数多时整行会很宽，故按可视区裁剪。
+     */
+    function setRowDragImage(dt: DataTransfer, tr: HTMLElement, e: DragEvent) {
+        const root = tr.closest<HTMLElement>('.stk-table');
+        if (!root) return;
+        const clip = getVisibleRect(root);
+        const cells: HTMLElement[] = [];
+        tr.querySelectorAll<HTMLElement>('td').forEach(td => {
+            if (isRectVisible(td.getBoundingClientRect(), clip)) cells.push(td);
+        });
+        const created = createDragGhost(cells, root);
+        if (!created) return;
+        dragGhost = created.ghost;
+        // 抓取点保持在指针所在的横向位置，行高方向取影像中线
+        dt.setDragImage(created.ghost, e.clientX - created.left, created.height / 2);
+    }
 
     function onTrDragStart(e: DragEvent, rowIndex: number) {
         const tr = getClosestTr(e.target as HTMLElement);
         const dt = e.dataTransfer;
         if (!tr || !dt) return;
         onTrDragEnd();
-        const { left, height } = tr.getBoundingClientRect();
-        dt.setDragImage(tr, e.clientX - left, height / 2);
         dt.effectAllowed = 'move';
         dt.setData(DATA_TRANSFER_FORMAT, String(rowIndex));
         tr.classList.add(TR_DRAGGING_CLASS);
         draggedRow = tr;
+        setRowDragImage(dt, tr, e);
     }
 
     function onTrDragOver(e: DragEvent) {
@@ -59,8 +79,10 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
     function onTrDragEnd() {
         draggedRow?.classList.remove(TR_DRAGGING_CLASS);
         oldTr?.classList.remove(TR_DRAG_OVER_CLASS);
+        dragGhost?.remove();
         draggedRow = null;
         oldTr = null;
+        dragGhost = null;
     }
 
     function onTrDrop(e: DragEvent, rowIndex: number) {

@@ -43,7 +43,7 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
         }
 
         const table = root.querySelector<HTMLTableElement>('.stk-table-scroll-container > .stk-table-main');
-        const horizontal = kind === 'colOrderChange';
+        const horizontal = kind === 'colOrderChange' || kind === 'colResize';
         const selector = horizontal ? CELLS : ROWS;
         const before = table && select(table, selector, MAX_ELEMENTS);
         if (!table || !before?.length) {

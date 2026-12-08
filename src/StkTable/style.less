@@ -630,6 +630,20 @@
         background-color: var(--tr-hover-bgc);
     }
 
+    /* 表头列拖动：被拖动的整列半透明，落点整列高亮 */
+    .col-dragging {
+        opacity: 0.5;
+    }
+
+    .col-dragging-over {
+        background-color: var(--tr-hover-bgc);
+    }
+
+    /* 整行/整列拖拽影像：仅作为 setDragImage 的源，位于视口外 */
+    .stk-drag-ghost {
+        opacity: 0.85;
+    }
+
     /*固定列阴影-左*/
     .fixed-cell--left {
         --shadow-rotate: 90deg;
@@ -890,34 +904,171 @@
     }
 }
 
-/* ===================== View Transition 过渡动画（opt-in，见 useViewTransition.ts） =====================
- * - 仅在组件调用 startViewTransition 时生效：过渡期间根容器被临时命名为 stk-vt-*，
- *   并通过 types: ['stk-vt'] 标记，:active-view-transition-type 门控保证规则不污染页面的其他 View Transition。
- * - --stk-vt-duration / --stk-vt-easing 由 JS 写在 <html> 上（伪元素树继承根元素自定义属性）。
+/* ===================== 主题切换过渡（CSS @property + transition） =====================
+ * - 主题差异全部来自 .dark 覆盖的颜色自定义属性，因此过渡的是「变量本身」：
+ *   注册为 <color> 后可插值，依赖它们的 background-color、gradient 边框、阴影、currentColor 全部随之平滑变化。
+ * - 未注册的自定义属性无法插值，transition 静默失效，主题直接硬切（无需特性探测）。
+ * - 时长与缓动通过 --stk-theme-duration / --stk-theme-easing 调整；系统开启「减少动态效果」时不过渡。
  */
-:root:active-view-transition-type(stk-vt) {
-    &::view-transition-group(*),
-    &::view-transition-old(*),
-    &::view-transition-new(*) {
-        animation-duration: var(--stk-vt-duration);
-        animation-timing-function: var(--stk-vt-easing);
-    }
-
-    /* 静默整页 root 分组的交叉淡化：只让表格容器参与动画，避免页面级闪变 */
-    &::view-transition-old(root),
-    &::view-transition-new(root) {
-        animation: none;
-        mix-blend-mode: normal;
-    }
+@property --border-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #e8e8f4;
+}
+@property --td-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #fff;
+}
+@property --td-hover-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: hsl(207, 90%, 70%);
+}
+@property --td-active-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: hsl(207, 90%, 54%);
+}
+@property --th-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #f1f1f9;
+}
+@property --tf-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #f1f1f9;
+}
+@property --th-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #272841;
+}
+@property --tr-active-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: rgb(230, 247, 255);
+}
+@property --tr-hover-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #e6f7ff;
+}
+@property --highlight-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #71a2fd;
+}
+@property --stripe-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #fafafc;
+}
+@property --sort-arrow-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #757699;
+}
+@property --sort-arrow-hover-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #8f90b5;
+}
+@property --sort-arrow-active-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #1b63d9;
+}
+@property --sort-arrow-active-sub-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #cbcbe1;
+}
+@property --fold-icon-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #757699;
+}
+@property --fold-icon-hover-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #8f90b5;
+}
+@property --tree-loading-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #757699;
+}
+@property --tree-guide-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #d0d1e0;
+}
+@property --col-resize-indicator-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #87879c;
+}
+@property --fixed-col-shadow-color-from {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: rgba(0, 0, 0, 0.1);
+}
+@property --fixed-col-shadow-color-to {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: rgba(0, 0, 0, 0);
+}
+@property --drag-handle-hover-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #d0d1e0;
+}
+@property --sb-thumb-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #c1c1d7;
+}
+@property --sb-thumb-hover-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #a8a8c1;
+}
+@property --cs-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #d3eafd;
+}
+@property --cs-bc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #2196f3;
+}
+@property --rs-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #e8f3ff;
+}
+@property --rs-bc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #2a7ee4;
+}
+@property --table-bgc {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
 }
 
-/* 系统偏好减少动效时双重保险（JS 侧已提前降级，此处覆盖 CSS 默认动画） */
+.stk-table {
+    transition-property: --border-color, --td-bgc, --td-hover-color, --td-active-color, --th-bgc, --tf-bgc, --th-color, --tr-active-bgc, --tr-hover-bgc, --highlight-color, --stripe-bgc, --sort-arrow-color, --sort-arrow-hover-color, --sort-arrow-active-color, --sort-arrow-active-sub-color, --fold-icon-color, --fold-icon-hover-color, --tree-loading-color, --tree-guide-color, --col-resize-indicator-color, --fixed-col-shadow-color-from, --fixed-col-shadow-color-to, --drag-handle-hover-color, --sb-thumb-color, --sb-thumb-hover-color, --cs-bgc, --cs-bc, --rs-bgc, --rs-bc, --table-bgc, color;
+    transition-duration: var(--stk-theme-duration, 250ms);
+    transition-timing-function: var(--stk-theme-easing, ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    :root:active-view-transition-type(stk-vt) {
-        &::view-transition-group(*),
-        &::view-transition-old(*),
-        &::view-transition-new(*) {
-            animation: none !important;
-        }
+    .stk-table {
+        transition-duration: 0s;
     }
 }

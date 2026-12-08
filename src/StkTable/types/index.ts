@@ -428,29 +428,36 @@ export type TreeConfig<T extends Record<string, any> = any> = {
 };
 
 /**
- * 表格过渡动画配置。重排和展开使用 Web Animations API，主题切换使用 View Transitions API。
- * - 所有开关默认关闭；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+ * 表格过渡动画配置。重排、展开与列宽调整使用 Web Animations API（FLIP 位移），
+ * 主题切换由 CSS 完成（`@property` 注册颜色变量 + transition）。
+ * - 各开关默认开启（`viewTransition` 默认为 `true`，`colResize` 除外）；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+ * - 主题过渡的时长与缓动通过 CSS 变量 `--stk-theme-duration` / `--stk-theme-easing` 调整，`duration` / `easing` 只作用于 FLIP。
  * @version 1.3.0
  */
 export type ViewTransitionConfig = {
     /**
      * 表头拖动交换列时的过渡动画
-     * @default false
+     * @default true
      */
     colOrderChange?: boolean;
     /**
      * 拖动交换行时的过渡动画
-     * @default false
+     * @default true
      */
     rowOrderChange?: boolean;
     /**
      * 行展开/收起、树形节点开合时的过渡动画
-     * @default false
+     * @default true
      */
     rowExpand?: boolean;
     /**
-     * props.theme 切换时的过渡动画
+     * 列宽调整松手后，被推移的列滑向新位置。默认关闭，需显式开启
      * @default false
+     */
+    colResize?: boolean;
+    /**
+     * props.theme 切换时的过渡动画（CSS 实现）
+     * @default true
      */
     theme?: boolean;
     /**
@@ -459,7 +466,7 @@ export type ViewTransitionConfig = {
      */
     duration?: number;
     /**
-     * 动画缓动曲线（CSS timing function）。作用于 FLIP 位移与主题交叉淡化
+     * 动画缓动曲线（CSS timing function）。作用于 FLIP 位移
      * @default 'cubic-bezier(0.2, 0, 0.2, 1)'
      * @version 1.3.0
      */
@@ -467,13 +474,14 @@ export type ViewTransitionConfig = {
 };
 
 /**
- * 表格过渡动画属性。默认关闭，`true` 开启全部，可传入配置按操作启用。
+ * 表格过渡动画属性。默认 `true`（`colOrderChange` / `rowOrderChange` / `rowExpand` / `theme` 全开，`colResize` 关闭）；
+ * 传 `false` 关闭全部；传入配置对象时为白名单，只有显式为 `true` 的项会播放。
  * @see ViewTransitionConfig
  */
 export type ViewTransitionProps = { viewTransition?: boolean | ViewTransitionConfig };
 
 /** FLIP 位移动画可开关的动画类型 @private */
-export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand';
+export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand' | 'colResize';
 
 /**
  * 以 FLIP 位移执行一次状态变更的内部函数类型。mutate 需为同步函数（变更前测量、变更后动画）。

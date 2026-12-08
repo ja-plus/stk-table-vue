@@ -17,6 +17,7 @@ declare global {
         __initScenario: (opts: ScenarioOpts) => void;
         __hookStkTableRender: () => boolean;
         __getRenderStats: () => { count: number; timeTotal: number };
+        __readVirtualWindow: () => string;
     }
 }
 
@@ -83,7 +84,10 @@ window.__hookStkTableRender = () => {
     const el = document.querySelector('.stk-table') as unknown as Record<string, any> | null;
     const instance = el?.__vueParentComponent;
     if (!instance || typeof instance.render !== 'function') return false;
-    const orig = instance.render as (this: unknown, ...args: unknown[]) => unknown;
+    // 幂等：重复调用只重置计数，绝不重复包装 render。
+    // 否则第二层 wrapper 会包住第一层，计数与耗时都会被翻倍。
+    if (!instance.__perfOrigRender) instance.__perfOrigRender = instance.render;
+    const orig = instance.__perfOrigRender as (this: unknown, ...args: unknown[]) => unknown;
     window.__renderCount = 0;
     window.__renderTimeTotal = 0;
     instance.render = function (this: unknown, ...args: unknown[]) {
@@ -97,5 +101,17 @@ window.__hookStkTableRender = () => {
 };
 
 window.__getRenderStats = () => ({ count: window.__renderCount, timeTotal: +window.__renderTimeTotal.toFixed(2) });
+
+/**
+ * 读出当前横向虚拟窗口（startIndex/endIndex/offsetLeft）作为指纹。
+ * 基准用它区分「窗口变化导致的合法重渲染」与「窗口未变却重渲染」——
+ * 后者才是 fixedColClassMap 优化要消除的，前者与位移预算有关，不能当作回归。
+ */
+window.__readVirtualWindow = () => {
+    const el = document.querySelector('.stk-table') as unknown as Record<string, any> | null;
+    const vs = el?.__vueParentComponent?.setupState?.virtualScrollX;
+    const v = vs?.value ?? vs;
+    return v ? `${v.startIndex},${v.endIndex},${v.offsetLeft}` : '';
+};
 
 window.__ready = true;

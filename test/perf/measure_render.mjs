@@ -1,13 +1,15 @@
 /**
  * 只测场景 A：10K×10 纵向滚动 60 帧，统计 StkTable render 累计耗时。
  * 用于前后对比（优化1/2 的 classList 分配收益）。
+ *
+ * 运行：node test/perf/measure_render.mjs
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = '/home/cja/mycode/stk-table-vue';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORT = 5200;
 
 async function run() {
@@ -20,7 +22,7 @@ async function run() {
     await server.listen();
 
     const browser = await chromium.launch({
-        executablePath: '/usr/bin/google-chrome',
+        executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
         args: ['--no-sandbox', '--disable-setuid-sandbox'],
         headless: true,
     });
@@ -40,32 +42,23 @@ async function run() {
         await page.evaluate(() => { const el = document.querySelector('.stk-table'); el.scrollTop += 2; el.dispatchEvent(new Event('scroll')); });
         await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     }
-    // 重新 hook，计数归零
+    // 计数归零（hook 幂等，重复调用不会重复包装 render）
     await page.evaluate(() => window.__hookStkTableRender());
 
     // 60 帧正式测量（每帧 300px，10K 行，窗口必然变化 → 必然重渲染）
-    const times = [];
     for (let i = 0; i < 60; i++) {
-        const t0 = await page.evaluate(() => performance.now());
         await page.evaluate(() => { const el = document.querySelector('.stk-table'); el.scrollTop += 300; el.dispatchEvent(new Event('scroll')); });
         await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-        const t1 = await page.evaluate(() => performance.now());
-        times.push(t1 - t0);
     }
     const stats = await page.evaluate(() => window.__getRenderStats());
 
     await browser.close();
     await server.close();
 
-    const avg = times.reduce((a, b) => a + b, 0) / times.length;
-    const sorted = [...times].sort((a, b) => a - b);
-    const p50 = sorted[Math.floor(sorted.length * 0.5)];
-    const p95 = sorted[Math.floor(sorted.length * 0.95)];
     return {
         renderCount: stats.count,
         renderTimeTotal: stats.timeTotal,
         renderAvg: stats.count > 0 ? +(stats.timeTotal / stats.count).toFixed(2) : 0,
-        frameAvg: +avg.toFixed(2), frameP50: +p50.toFixed(2), frameP95: +p95.toFixed(2),
     };
 }
 

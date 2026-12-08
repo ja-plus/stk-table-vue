@@ -27,9 +27,10 @@ function supportsEasing(easing: string) {
 }
 
 /** 返回当前操作的动画选项。关闭、参数无效或偏好减少动效时跳过动画。 */
-export function getTransitionOptions(config: ViewTransitionProps['viewTransition'], kind: FlipKind | 'theme') {
+export function getTransitionOptions(config: ViewTransitionProps['viewTransition'], kind: FlipKind) {
     const flags = typeof config === 'object' ? config : undefined;
-    if (config !== true && !flags?.[kind]) return;
+    // colResize 默认关闭：列宽调整是高频操作，只有显式配置才播放
+    if (kind === 'colResize' ? flags?.colResize !== true : config !== true && !flags?.[kind]) return;
 
     const duration = flags?.duration ?? 250;
     const easing = flags?.easing || 'cubic-bezier(0.2, 0, 0.2, 1)';
@@ -37,6 +38,15 @@ export function getTransitionOptions(config: ViewTransitionProps['viewTransition
     if (prefersReducedMotion()) return;
     if (!supportsEasing(easing)) return;
     return { duration, easing };
+}
+
+/**
+ * 主题过渡是否开启。主题过渡由 CSS 完成，这里只判定开关：
+ * 未配置 / `true` 开启；`false` 关闭；配置对象为白名单，需显式 `theme: true`。
+ */
+export function isThemeTransitionOn(config: ViewTransitionProps['viewTransition']) {
+    if (typeof config === 'object') return config.theme === true;
+    return config !== false;
 }
 
 /** 关闭/不支持环境时直接执行 mutate 的直通 runner @private */

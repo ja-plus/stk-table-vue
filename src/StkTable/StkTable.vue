@@ -8,8 +8,8 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
-            light: appliedTheme === 'light',
-            dark: appliedTheme === 'dark',
+            light: props.theme === 'light',
+            dark: props.theme === 'dark',
             headless,
             'is-col-resizing': isColResizing,
             'col-resizable': props.colResizable,
@@ -39,6 +39,8 @@
             '--highlight-timing-function': highlightSteps ? `steps(${highlightSteps})` : void 0,
             '--sb-width': `${scrollbarOptions.width}px`,
             '--sb-height': `${scrollbarOptions.height}px`,
+            // 主题过渡关闭时把时长置 0；开启时不写，保留用户通过 CSS 变量自定义的时长
+            '--stk-theme-duration': isThemeTransitionOn(props.viewTransition) ? void 0 : '0s',
         }"
         @scroll="onTableScroll"
         @wheel="onTableWheel"
@@ -68,7 +70,7 @@
                 <colgroup v-if="props.fixedMode && !virtualX_on">
                     <col v-for="col in tableHeaderLast" :key="colKeyGen(col)" :style="getColGroupColStyle(col)" />
                 </colgroup>
-                <thead v-if="!headless">
+                <thead v-if="!headless" @dragleave="onThDragLeave">
                     <tr
                         v-for="(row, rowIndex) in virtualX_on ? virtualX_tableHeaders : tableHeaders"
                         :key="rowIndex"
@@ -89,6 +91,7 @@
                             @dragstart="onThDragStart"
                             @drop="onThDrop"
                             @dragover="onThDragOver"
+                            @dragend="onThDragEnd"
                         >
                             <div
                                 v-if="colResizeOn(col) && colIndex > 0"
@@ -408,8 +411,8 @@ import {
     UniqKeyProp,
     ViewTransitionConfig,
 } from './types/index';
-import { useViewTransition } from './useViewTransition';
 import { useFlip } from './useFlip';
+import { isThemeTransitionOn } from './utils/transition';
 import { useAutoResize } from './useAutoResize';
 import { useColResize } from './useColResize';
 import { useFixedCol } from './useFixedCol';
@@ -573,7 +576,8 @@ const props = withDefaults(
         /** 树形配置 */
         treeConfig?: TreeConfig;
         /**
-         * 表格过渡动画。Vue 2.7 需要在此声明布尔类型以支持无值属性。
+         * 表格过渡动画。默认开启（`true`）；传 `false` 或按操作关闭可逐项禁用。
+         * Vue 2.7 需要在此声明布尔类型以支持无值属性。
          * @see ViewTransitionConfig
          */
         viewTransition?: boolean | ViewTransitionConfig;
@@ -668,6 +672,7 @@ const props = withDefaults(
         scrollbar: false,
         experimental: () => ({}),
         footerConfig: () => ({ position: 'bottom' }),
+        viewTransition: true,
     },
 );
 
@@ -834,10 +839,9 @@ const tableContainerRef = ref<HTMLDivElement>();
 const colResizeIndicatorRef = ref<HTMLDivElement>();
 const trRef = ref<HTMLTableRowElement[]>();
 
-const appliedTheme = useViewTransition(props, tableContainerRef, stkTableId);
 /** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
 const runFlip = useFlip(props, tableContainerRef);
-provide('stkTheme', appliedTheme);
+provide('stkTheme', computed(() => props.theme));
 
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
@@ -966,7 +970,7 @@ const [sortStates, sortCol, onColumnSort, setSorter, resetSorter, getSortColumns
 
 const [isSRBRActive] = useScrollRowByRow(props, tableContainerRef);
 
-const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runFlip);
+const [onThDragStart, onThDragOver, onThDrop, onThDragEnd, onThDragLeave, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runFlip);
 
 const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy, runFlip);
 
@@ -1174,6 +1178,7 @@ const [colResizeOn, isColResizing, onThResizeMouseDown] = useColResize(
     colKeyGen,
     fixedCols,
     clearColWidthCache,
+    runFlip,
 );
 
 const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange, runFlip);
