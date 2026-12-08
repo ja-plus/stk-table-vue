@@ -334,8 +334,6 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'FileIcon.vue' },
                             { name: 'fileIcons.ts' },
                             { name: 'fileTreeData.ts' },
-                            { name: 'fileTreeData.ts' },
-                            { name: 'fileTreeData.ts' },
                             { name: 'fileTreeStore.ts' },
                             { name: 'gen-file-tree-data.mjs' },
                             { name: 'index.vue' },

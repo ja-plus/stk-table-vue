@@ -276,6 +276,25 @@ stk-table::part(table) { font-variant-numeric: tabular-nums; }
 `::part()`는 **`part` 속성이 있는 엘리먼트 자신**에만 매칭되며 자식에는 미치지 않습니다. 셀 스타일을 바꿔야 한다면 `--stk-*` 변수를 쓰거나, Vue 버전 + CSS 클래스를 사용하세요.
 :::
 
+### 테마 전환 애니메이션(옵트인)
+
+Vue 빌드에서는 테마 전환이 기본 활성화됩니다. `@property`가 `--border-color`, `--td-bgc` 등을 `<color>`로 등록하면 `transition-property`가 보간할 수 있기 때문입니다.
+
+WC 빌드에서는 **기본으로 즉시 전환**됩니다. 원인은 View Transitions가 아닙니다. `@property` 등록 범위가 속한 스타일시트의 tree scope인데, 산물은 스타일을 shadow root에 주입하므로 Chrome에서 그 등록이 적용되지 않습니다. 등록되지 않은 커스텀 속성은 보간될 수 없어 트랜지션이 조용히 사라집니다.
+
+```js
+import { enableThemeTransition } from 'stk-table-vue/web-component';
+
+enableThemeTransition(); // 등록을 문서 수준으로 보강 주입
+```
+
+같은 요소에서 `background-color`를 촘촘히 샘플링한 실측값: 호출하지 않으면 2가지 값·중간 프레임 0, 호출 후에는 16가지 값·중간 프레임 14입니다.
+
+::: warning 이 스위치에는 전역 대가가 있습니다
+등록은 문서 전체에 적용되고 이 라이브러리 변수명에는 접두사가 없습니다(`--border-color`, `--td-bgc` …). 등록되면 이름들이 문서 전체에서 `initial-value`를 가진 `<color>`로 고정되므로, 호스트가 같은 이름을 색 이외(`box-shadow` 전체나 그라디언트 등)로 쓰는 곳이 있으면 조용히 깨집니다. 그 영향을 감수할 때만 호출하세요. 멱등이지만 되돌릴 수는 없습니다.
+:::
+
+세 FLIP 스위치(`colOrderChange` / `rowOrderChange` / `rowExpand`)는 Web Animations API를 쓰고 같은 트리에서 동작하므로 WC에서도 별도 조치가 필요 없습니다.
 ## 슬롯 사용 가능 범위
 
 | 슬롯 | WC 형태 | 설명 |
@@ -366,7 +385,7 @@ stk-table {
 | `VirtualTree` / `VirtualTreeSelect` | ✅(`stk-table-vue/src/*`) | ❌ | WC entry는 `<stk-table>`만 등록합니다. 게다가 `VirtualTreeSelect`의 드롭다운은 `Teleport`로 `body`에 렌더링되는데, 컴포넌트 스타일은 shadow root에만 주입되므로 경계 밖의 패널은 스타일을 잃습니다 | 트리는 `<stk-table>`의 `treeConfig`를 사용. 독립 트리 컨트롤이 필요하면 Vue 버전으로 |
 | `createFilterCell` / `createEditableCell` / `createCheckboxCell` / `createNumberCell` / `createChangeCell` | ✅ | ❌ | WC entry는 자체 완결성을 위해 `src/StkTable/index.ts`를 의도적으로 참조하지 않아 커스텀 셀 구현을 포함하지 않습니다 | 표시 문자열은 `dataSource`에서 전처리. 빈 값은 `emptyCellText` 콜백. 필터/편집은 직접 구현하거나 `update:columns`로 동기화 |
 | `customCell` / `customHeaderCell` | ✅ | ❌ | Vue 컴포넌트 객체가 필요합니다. 산출물은 `h` 등 Vue 유틸을 export하지 않아 Vue가 아닌 호스트에서는 만들 수 없습니다 | 상동 |
-| `viewTransition.theme`(크로스페이드) | ✅ | ❌(조용히 축소) | 게이팅 선택자가 `:root:active-view-transition-type(stk-vt)`라 shadow root 안에서는 요소에 매칭되지 않고, `view-transition-name`은 문서 레벨 의사요소 트리에 참여하지 않습니다 | FLIP 경로는 동작합니다: `colOrderChange` / `rowOrderChange` / `rowExpand`(WAAPI는 같은 트리에서 동작). 테마 전환 애니메이션은 직접 구현 |
+| `viewTransition.theme`(테마 전환 트랜지션) | ✅ 기본 활성 | ⚠️ 명시적 옵트인 필요 | 테마 전환은 순수 CSS입니다. `@property`로 변수를 `<color>`로 등록하면 `transition-property`가 보간할 수 있습니다. 그런데 `@property` 등록 범위는 스타일시트가 속한 tree scope이고, 산물은 shadow root에 스타일을 주입하므로 Chrome에서는 해당 등록이 적용되지 않습니다 → 미등록 변수는 보간되지 않고 테마가 즉시 전환됩니다 | `enableThemeTransition()`을 호출하면 `@property`를 문서 수준으로 보강 주입해 활성화됩니다(실측 14프레임의 중간색). 대가: 등록이 문서 전체에 적용되고 이 라이브러리 변수명에는 접두사가 없으므로, 호스트가 `--border-color` 등을 색 이외로 쓰면 조용히 깨집니다. `colOrderChange` / `rowOrderChange` / `rowExpand`는 WAAPI를 써 같은 트리에서 동작하므로 불필요합니다 |
 | `v-model:columns` | ✅ | ⚠️ 문법 설탕 없음 | 템플릿 설탕은 DOM 세계에 존재하지 않음 | `update:columns`를 감지해 직접 `el.columns`에 반영 |
 | Vue 2.7 | ✅ | ❌ | `defineCustomElement`는 Vue 3 전용 API | Vue 2.7은 ES 산출물 + 수동 `Vue.component` 유지 |
 | 크기 | `vue` 외부 의존(tree-shake 가능) | `lib-wc/stk-table-wc.js` ≈ 449 kB / gzip ≈ 117 kB, **Vue 런타임 포함** | 자체 완결이 필수(호스트에 Vue가 없음) | Vue 호스트는 계속 `stk-table-vue` ES 산출물을 사용 |

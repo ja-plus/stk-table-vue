@@ -276,6 +276,25 @@ stk-table::part(table) { font-variant-numeric: tabular-nums; }
 `::part()` 只能命中**带 `part` 属性的元素本身**，命不中它的子孙。要改单元格样式请用 `--stk-*` 变量，或直接用 Vue 版 + CSS 类。
 :::
 
+### 主题切换动画（需显式开启）
+
+Vue 形态下主题切换默认带过渡：`@property` 把 `--border-color`、`--td-bgc` 等注册为 `<color>`，`transition-property` 因而可以插值。
+
+WC 形态下**默认是硬切**。原因不在 View Transitions，而在 `@property` 的注册作用域是它所在样式表的 tree scope——产物把样式注入 shadow root，那里的 `@property` 在 Chrome 下不会生效，未注册的自定义属性不可插值，过渡就静默消失了。
+
+```js
+import { enableThemeTransition } from 'stk-table-vue/web-component';
+
+enableThemeTransition(); // 把 @property 补注入文档级，主题切换即可插值
+```
+
+实测对比（同一元素上密集采样 `background-color`）：不调用只有 2 个取值、0 帧中间色；调用后出现 16 个取值、14 帧中间色。
+
+::: warning 这是一个有全局代价的开关
+注册作用于**整个文档**，而本库的变量名不带前缀（`--border-color`、`--td-bgc`…）。注册后这些名字在全页面被固定为 `<color>` 类型并带上 `initial-value`；如果宿主页面把同名变量用作非颜色值（比如整条 `box-shadow` 或渐变），那处会静默失效。只在你能接受这一影响时调用，且它幂等、无法撤销。
+:::
+
+三个 FLIP 开关（`colOrderChange` / `rowOrderChange` / `rowExpand`）基于 Web Animations API，同树工作，在 WC 下无需任何处理即可用。
 ## 插槽能力边界
 
 | 插槽 | WC 形态 | 说明 |
@@ -366,7 +385,7 @@ stk-table {
 | `VirtualTree` / `VirtualTreeSelect` | ✅（`stk-table-vue/src/*`） | ❌ | WC 入口只注册 `<stk-table>`；且 `VirtualTreeSelect` 的下拉用 `Teleport` 渲染到 `body`，而组件样式只注入 shadow root，脱离边界即失去样式 | 树形用 `<stk-table>` 的 `treeConfig`；需要独立树控件请回退 Vue 版 |
 | `createFilterCell` / `createEditableCell` / `createCheckboxCell` / `createNumberCell` / `createChangeCell` | ✅ | ❌ | WC 入口刻意不引 `src/StkTable/index.ts`，避免把自定义单元格实现打进本应自包含的产物 | 文本格式在数据侧预处理（`dataSource` 里直接放展示串）；空值占位用 `emptyCellText` 回调；筛选/编辑自行实现或用 `update:columns` 同步 |
 | `customCell` / `customHeaderCell` | ✅ | ❌ | 需要一个 Vue 组件对象；产物不导出 Vue 的 `h` 等工具，非 Vue 宿主无法构造 | 同上 |
-| `viewTransition.theme`（跨淡入淡出） | ✅ | ❌（静默降级） | 门控选择器是 `:root:active-view-transition-type(stk-vt)`，在 shadow root 内匹配不到元素，且 `view-transition-name` 不参与文档级伪元素树 | 保留 FLIP 路径：`colOrderChange` / `rowOrderChange` / `rowExpand` 在 WC 下可用（WAAPI 同树工作）。主题切换动画自行实现 |
+| `viewTransition.theme`（主题切换过渡） | ✅ 默认生效 | ⚠️ 需显式开启 | 主题过渡是纯 CSS：`@property` 把变量注册为 `<color>` 后靠 `transition-property` 插值。而 `@property` 的注册作用域是样式表所在 tree scope，产物把样式注入 shadow root，其中的注册在 Chrome 下不生效 → 未注册变量不可插值，主题硬切 | 调用 `enableThemeTransition()` 把 `@property` 补注入文档级即可生效（实测出现 14 帧中间色）。代价：注册作用于整个文档，而本库属性名不带前缀，若宿主把 `--border-color` 等用作非颜色值会静默失效；`colOrderChange` / `rowOrderChange` / `rowExpand` 走 WAAPI，同树工作，无需任何开关 |
 | `v-model:columns` | ✅ | ⚠️ 无语法糖 | 模板糖不存在于 DOM 世界 | 监听 `update:columns`，自己写回 `el.columns` |
 | Vue 2.7 | ✅ | ❌ | `defineCustomElement` 是 Vue 3 独有 API | Vue 2.7 继续用 ES 产物 + 手动 `Vue.component` |
 | 体积 | 外部依赖 `vue`（可 tree-shake） | `lib-wc/stk-table-wc.js` ≈ 449 kB / gzip ≈ 117 kB，**含 Vue 运行时** | 必须自包含，宿主没有 Vue | Vue 宿主请继续用 `stk-table-vue` 的 ES 产物 |

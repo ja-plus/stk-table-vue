@@ -276,6 +276,25 @@ stk-table::part(table) { font-variant-numeric: tabular-nums; }
 `::part()` only matches **the element carrying the `part` attribute**, never its descendants. To style cells use the `--stk-*` variables, or stay on the Vue build with CSS classes.
 :::
 
+### Theme-switch animation (opt-in)
+
+In the Vue build the theme switch animates by default: `@property` registers `--border-color`, `--td-bgc` and friends as `<color>`, so `transition-property` can interpolate them.
+
+In the Web Component build it **hard-cuts by default**. The reason is not View Transitions: `@property` registers within the tree scope of its own stylesheet, and the bundle injects styles into the shadow root, where Chrome ignores such registrations. An unregistered custom property cannot interpolate, so the transition silently disappears.
+
+```js
+import { enableThemeTransition } from 'stk-table-vue/web-component';
+
+enableThemeTransition(); // re-inject the registrations at document level
+```
+
+Measured on the same element by sampling `background-color` densely: without the call there are 2 distinct values and 0 intermediate frames; with it, 16 distinct values and 14 intermediate frames.
+
+::: warning This switch has a global cost
+Registration applies to the whole document, and this library's variable names are unprefixed (`--border-color`, `--td-bgc`, …). Once registered, those names are typed as `<color>` document-wide with an `initial-value`; if the host page uses the same names for non-color values (a whole `box-shadow` or gradient, say), that usage breaks silently. Call it only if you accept that, and note it is idempotent and cannot be undone.
+:::
+
+The three FLIP switches (`colOrderChange` / `rowOrderChange` / `rowExpand`) use the Web Animations API and work within the same tree, so they need nothing extra in WC mode.
 ## Slot boundaries
 
 | Slot | In WC | Notes |
@@ -366,7 +385,7 @@ stk-table {
 | `VirtualTree` / `VirtualTreeSelect` | ✅ (`stk-table-vue/src/*`) | ❌ | The WC entry only registers `<stk-table>`; and `VirtualTreeSelect` renders its dropdown through `Teleport` into `body`, while component styles are injected into the shadow root only — outside that boundary the dropdown loses its styling | Use `<stk-table>`'s `treeConfig` for trees; for a standalone tree control stay on the Vue build |
 | `createFilterCell` / `createEditableCell` / `createCheckboxCell` / `createNumberCell` / `createChangeCell` | ✅ | ❌ | The WC entry deliberately avoids `src/StkTable/index.ts` so the cell implementations are not pulled into a bundle that must stay self-contained | Pre-format display strings in `dataSource`; use the `emptyCellText` callback for placeholders; implement filter/edit yourself or sync via `update:columns` |
 | `customCell` / `customHeaderCell` | ✅ | ❌ | Requires a Vue component object; the bundle exports no Vue helpers such as `h`, so a non-Vue host cannot build one | Same as above |
-| `viewTransition.theme` (cross-fade) | ✅ | ❌ (silently degrades) | The gating selector is `:root:active-view-transition-type(stk-vt)`, which cannot match anything inside a shadow root, and `view-transition-name` does not take part in the document-level pseudo-element tree | The FLIP paths still work: `colOrderChange` / `rowOrderChange` / `rowExpand` (WAAPI works within the same tree). Implement the theme-switch animation yourself |
+| `viewTransition.theme` (theme-switch transition) | ✅ on by default | ⚠️ requires an explicit opt-in | The theme transition is pure CSS: `@property` registers each variable as `<color>` so `transition-property` can interpolate it. But `@property` registers within the tree scope of its own stylesheet, and the bundle injects styles into the shadow root, where such registrations do not take effect in Chrome → unregistered variables cannot interpolate and the theme hard-cuts | Call `enableThemeTransition()` to re-inject the `@property` blocks at document level (measured: 14 interpolated frames). Cost: registration applies to the whole document and this library's names are unprefixed, so a host using `--border-color` etc. for non-color values breaks silently. `colOrderChange` / `rowOrderChange` / `rowExpand` use WAAPI, work within the same tree, and need no opt-in |
 | `v-model:columns` | ✅ | ⚠️ No sugar | Template sugar does not exist in the DOM world | Listen to `update:columns` and write `el.columns` back |
 | Vue 2.7 | ✅ | ❌ | `defineCustomElement` is Vue 3 only | Stay on the ES build and register with `Vue.component` |
 | Bundle size | `vue` external (tree-shakable) | `lib-wc/stk-table-wc.js` ≈ 449 kB / gzip ≈ 117 kB, **includes the Vue runtime** | It has to be self-contained: the host has no Vue | Vue hosts should keep using the ES build of `stk-table-vue` |
