@@ -556,6 +556,8 @@ viewTransition?: boolean | {
   rowOrderChange?: boolean;
   /** 행 펼침/접기, 트리 노드 토글 전환 default: true */
   rowExpand?: boolean;
+  /** 열 너비 조정 후 밀려난 열이 새 위치로 슬라이드 default: false */
+  colResize?: boolean;
   /** 전환 시간(ms). 양의 유한수가 아니면 비활성화 default: 250 */
   duration?: number;
   /** 이징 곡선(CSS timing function) default: 'cubic-bezier(0.2, 0, 0.2, 1)' */

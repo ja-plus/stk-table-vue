@@ -1171,6 +1171,7 @@ const [colResizeOn, isColResizing, onThResizeMouseDown] = useColResize(
     colKeyGen,
     fixedCols,
     clearColWidthCache,
+    runFlip,
 );
 
 const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange, runFlip);

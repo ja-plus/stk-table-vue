@@ -1,6 +1,7 @@
 import { ComputedRef, Ref, ShallowRef, computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { StkTableColumn, UniqKey } from './types';
+import { FlipRunner, StkTableColumn, UniqKey } from './types';
 import { getCalculatedColWidth } from './utils/constRefUtils';
+import { runFlipDirect } from './utils/transition';
 
 type ColResizeState<DT extends Record<string, any>> = {
     /** 当前被拖动的列*/
@@ -25,6 +26,7 @@ export function useColResize<DT extends Record<string, any>>(
     colKeyGen: ComputedRef<(p: any) => UniqKey>,
     fixedCols: Ref<StkTableColumn<DT>[]>,
     onColWidthChange?: () => void,
+    runFlip: FlipRunner = runFlipDirect,
 ) {
     /** 列宽是否在拖动 */
     const isColResizing = ref(false);
@@ -165,9 +167,12 @@ export function useColResize<DT extends Record<string, any>>(
 
         const curCol = tableHeaderLast.value.find(it => colKey(it) === colKey(lastCol));
         if (curCol) {
-            curCol.width = width + 'px';
-            onColWidthChange?.();
-            emits('update:columns', props.columns.slice());
+            // 松手才应用宽度，是一次离散变更：被推移的列用 FLIP 滑向新位置（默认关闭）
+            runFlip('colResize', () => {
+                curCol.width = width + 'px';
+                onColWidthChange?.();
+                emits('update:columns', props.columns.slice());
+            });
             emits('col-resize', { ...curCol });
         }
 

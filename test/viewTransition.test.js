@@ -392,6 +392,91 @@ describe('FLIP 边界', () => {
     });
 });
 
+describe('列宽调整 FLIP', () => {
+    const resizeColumns = [
+        { dataIndex: 'a', title: 'A', width: '100px' },
+        { dataIndex: 'b', title: 'B', width: '100px' },
+        { dataIndex: 'c', title: 'C', width: '100px' },
+    ];
+    const resizeData = [{ id: 'r1', a: 'a1', b: 'b1', c: 'c1' }];
+
+    /** 单元格 rect 按当前列宽计算，使列宽变化后右侧单元格的 left 随之改变 */
+    function installResizeStubs(getColumns) {
+        const animations = [];
+        const origGBCR = Element.prototype.getBoundingClientRect;
+        const origAnimate = Element.prototype.animate;
+        Element.prototype.getBoundingClientRect = function () {
+            const key = this.dataset?.colKey;
+            if (key && (this.tagName === 'TD' || this.tagName === 'TH')) {
+                let left = 0;
+                for (const col of getColumns()) {
+                    const width = parseFloat(col.width) || 100;
+                    if (col.dataIndex === key) {
+                        return { left, top: 0, right: left + width, bottom: 30, width, height: 30, x: left, y: 0 };
+                    }
+                    left += width;
+                }
+            }
+            return origGBCR.call(this);
+        };
+        Element.prototype.animate = function (keyframes, options) {
+            animations.push({ el: this, keyframes, options });
+            return { finished: Promise.resolve(), cancel() {}, play() {}, pause() {} };
+        };
+        return {
+            animations,
+            restore() {
+                Element.prototype.getBoundingClientRect = origGBCR;
+                Element.prototype.animate = origAnimate;
+            },
+        };
+    }
+
+    /** 模拟一次完整的列宽拖动：mousedown → mousemove → mouseup */
+    async function dragResizer(viewTransition, moveX = 60) {
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', columns: resizeColumns, dataSource: resizeData, colResizable: true, viewTransition },
+        });
+        await flush();
+        const stubs = installResizeStubs(() => wrapper.props('columns'));
+        try {
+            const resizer = wrapper.get('thead th[data-col-key="a"] .table-header-resizer').element;
+            resizer.dispatchEvent(Object.assign(new MouseEvent('mousedown', { bubbles: true, cancelable: true }), { clientX: 100, clientY: 10 }));
+            window.dispatchEvent(Object.assign(new MouseEvent('mousemove', { bubbles: true }), { clientX: 100 + moveX, clientY: 10 }));
+            window.dispatchEvent(Object.assign(new MouseEvent('mouseup', { bubbles: true }), { clientX: 100 + moveX, clientY: 10 }));
+            await flush();
+            return { animations: stubs.animations, wrapper, emitted: wrapper.emitted('col-resize') };
+        } finally {
+            stubs.restore();
+        }
+    }
+
+    test('默认不播放：未配置 colResize 时松手无动画，宽度与事件照常生效', async () => {
+        const { animations, wrapper, emitted } = await dragResizer(undefined);
+        expect(animations.length).toBe(0);
+        expect(emitted).toBeTruthy();
+        expect(wrapper.props('columns')[0].width).toBe('160px');
+        wrapper.unmount();
+    });
+
+    test('viewTransition: true 也不播放列宽动画', async () => {
+        const { animations, wrapper } = await dragResizer(true);
+        expect(animations.length).toBe(0);
+        wrapper.unmount();
+    });
+
+    test('显式开启 colResize：松手后被推移的列播放横向位移', async () => {
+        const { animations, wrapper, emitted } = await dragResizer({ colResize: true });
+        expect(emitted).toBeTruthy();
+        const moved = animations.filter(a => a.keyframes?.[0]?.transform);
+        expect(moved.length).toBeGreaterThan(0);
+        expect(moved[0].keyframes[0].transform).toContain('translateX');
+        // 被拖动的列自身 left 不变，不应产生位移
+        expect(animations.some(a => a.el.dataset?.colKey === 'a' && a.keyframes?.[0]?.transform)).toBe(false);
+        wrapper.unmount();
+    });
+});
+
 describe('表头列拖动视觉反馈', () => {
     const dragColumns = [
         { dataIndex: 'a', title: 'A', width: '100px' },

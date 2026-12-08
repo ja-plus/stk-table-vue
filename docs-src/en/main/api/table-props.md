@@ -556,6 +556,8 @@ viewTransition?: boolean | {
   rowOrderChange?: boolean;
   /** Transition on expand row / tree node toggle. default: true */
   rowExpand?: boolean;
+  /** Columns pushed aside slide to their new positions after a column resize. default: false */
+  colResize?: boolean;
   /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
   duration?: number;
   /** Easing curve (CSS timing function). default: 'cubic-bezier(0.2, 0, 0.2, 1)' */

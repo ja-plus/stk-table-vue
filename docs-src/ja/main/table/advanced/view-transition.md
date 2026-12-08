@@ -45,6 +45,8 @@ type ViewTransitionConfig = {
     rowOrderChange?: boolean;
     /** 行展開/折りたたみ・ツリー開閉の遷移 default: true */
     rowExpand?: boolean;
+    /** 列幅調整後、押し出された列が新しい位置へスライド default: false */
+    colResize?: boolean;
     /** 遷移時間（ms）。正の有限値以外は無効化 default: 250 */
     duration?: number;
     /** イージング曲線（CSS timing function）。FLIP 変位に適用 default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -55,6 +57,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 ```
 
 - デフォルトは `true` で、3 種類のスイッチをすべて有効にします。`false` ですべて無効になります。
+- `colResize` はデフォルト無効で、明示的に有効化する必要があります（`viewTransition: true` では有効になりません）。
 - テーマ遷移はこの設定の対象外です。下記の CSS 変数を参照してください。
 
 ### テーマ遷移の CSS 変数
@@ -70,7 +73,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## 実装ノート
 
-- **FLIP（入れ替え・展開）**：データ変更前に `tr[data-row-key]` と `th/td[data-col-key]` の位置を計測し、再レンダリング後に再計測して `Element.animate` で `translateX` / `translateY` の逆補間を再生します。アニメ終了後は新しいレイアウト位置に固定され、スタイル残留はありません。再レンダリング中にスクロール位置や縦方向の仮想スクロールのスペーサーが変化すると、アニメーションをスキップします。仮想表示範囲をまたいでドラッグした行や列が再表示されると、移動方向に短くスライドします。
+- **FLIP（入れ替え・展開・列幅）**：データ変更前に `tr[data-row-key]` と `th/td[data-col-key]` の位置を計測し、再レンダリング後に再計測して `Element.animate` で `translateX` / `translateY` の逆補間を再生します。アニメ終了後は新しいレイアウト位置に固定され、スタイル残留はありません。再レンダリング中にスクロール位置や縦方向の仮想スクロールのスペーサーが変化すると、アニメーションをスキップします。仮想表示範囲をまたいでドラッグした行や列が再表示されると、移動方向に短くスライドします。列幅調整はマウスボタンを離した時点で幅を適用するため、押し出された列が古い位置から新しい位置へスライドします。ドラッグした列自体は補間せず、新しい幅がそのまま適用されます。
 - **テーマ（CSS）**：明暗の差分はすべて `.dark` が上書きする色カスタムプロパティ由来のため、補間されるのは「変数そのもの」です。`<color>` として登録すると補間可能になり、それに依存する `background-color`、グラデーション罫線、影、`currentColor` がすべて滑らかに追従します。遷移は変数の値自体が変化したときのみ再生されるため、hover / 選択範囲 / ハイライトのように「別の変数に切り替える」ケースは遅延しません。
 - アニメ中の再トリガー：FLIP は現在の画面上位置から継続します。
 

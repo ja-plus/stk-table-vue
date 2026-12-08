@@ -100,7 +100,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32, address: 'NY' }];
 | `areaSelection` | `boolean\|AreaSelectionConfig` | `false` | Excel 式区域选取，见 3.3 |
 | `headerDrag` | `boolean\|{mode:'insert'\|'swap'\|'none', disabled(col)}` | `false` | 表头拖拽换序 |
 | `dragRowConfig` | `{mode:'none'\|'insert'\|'swap'}` | `{}` | 行拖拽；结果用 `getTableData()` 取 |
-| `viewTransition` | `boolean\|ViewTransitionConfig` | `true` | 默认开启全部 FLIP 位移动画；传 `false` 全部关闭，或用 `colOrderChange`、`rowOrderChange`、`rowExpand` 逐项开关。`duration` 默认 250 ms，非正数或非有限数禁用，支持 `easing`。环境不支持或启用减少动态效果时直接更新。主题切换过渡由 CSS 完成（`@property` 注册颜色变量 + `transition`），与此 prop 无关，时长/缓动走 `--stk-theme-duration` / `--stk-theme-easing`。 |
+| `viewTransition` | `boolean\|ViewTransitionConfig` | `true` | 默认开启全部 FLIP 位移动画；传 `false` 全部关闭，或用 `colOrderChange`、`rowOrderChange`、`rowExpand` 逐项开关。`colResize`（列宽调整后被推移的列滑动）默认关闭，需显式开启。`duration` 默认 250 ms，非正数或非有限数禁用，支持 `easing`。环境不支持或启用减少动态效果时直接更新。主题切换过渡由 CSS 完成（`@property` 注册颜色变量 + `transition`），与此 prop 无关，时长/缓动走 `--stk-theme-duration` / `--stk-theme-easing`。 |
 | `colResizable` | `boolean\|{disabled(col)}` | `false` | 列宽拖动，**需 `v-model:columns`**，见 11 节坑 #3 |
 | `colMinWidth` | `number` | `10` | 可拖至的最小列宽 |
 | `fixedColShadow` | `boolean` | `false` | 固定列阴影（默认关，省性能） |

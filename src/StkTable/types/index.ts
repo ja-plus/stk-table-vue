@@ -451,6 +451,12 @@ export type ViewTransitionConfig = {
      */
     rowExpand?: boolean;
     /**
+     * 列宽调整松手后，被推移的列滑向新位置。
+     * 默认关闭，需显式开启（`viewTransition: true` 不会打开它）
+     * @default false
+     */
+    colResize?: boolean;
+    /**
      * 过渡动画时长，单位 ms。非正数或非有限数禁用动画
      * @default 250
      */
@@ -470,7 +476,7 @@ export type ViewTransitionConfig = {
 export type ViewTransitionProps = { viewTransition?: boolean | ViewTransitionConfig };
 
 /** FLIP 位移动画可开关的动画类型 @private */
-export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand';
+export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand' | 'colResize';
 
 /**
  * 以 FLIP 位移执行一次状态变更的内部函数类型。mutate 需为同步函数（变更前测量、变更后动画）。

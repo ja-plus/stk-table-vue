@@ -11,6 +11,7 @@ const switches = ref({
     colOrderChange: true,
     rowOrderChange: true,
     rowExpand: true,
+    colResize: false,
 });
 const duration = ref(250);
 const virtual = ref(true);
@@ -48,6 +49,7 @@ const dataSource = ref(
             <CheckItem v-model="switches.colOrderChange" :text="t('viewTransition.colOrderChange')"></CheckItem>
             <CheckItem v-model="switches.rowOrderChange" :text="t('viewTransition.rowOrderChange')"></CheckItem>
             <CheckItem v-model="switches.rowExpand" :text="t('viewTransition.rowExpand')"></CheckItem>
+            <CheckItem v-model="switches.colResize" :text="t('viewTransition.colResize')"></CheckItem>
             <CheckItem v-model="virtualX" :text="t('viewTransition.virtualX')"></CheckItem>
             <CheckItem v-model="virtual" :text="t('viewTransition.virtualY')"></CheckItem>
             <label class="vt-duration">
@@ -64,6 +66,7 @@ const dataSource = ref(
             :virtual-x="virtualX"
             :view-transition="viewTransition"
             header-drag
+            col-resizable
             show-overflow
             :data-source="dataSource"
             :expand-config="{ height: 80 }"

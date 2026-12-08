@@ -45,6 +45,8 @@ type ViewTransitionConfig = {
     rowOrderChange?: boolean;
     /** 행 펼침/접기, 트리 노드 토글 전환 default: true */
     rowExpand?: boolean;
+    /** 열 너비 조정 후 밀려난 열이 새 위치로 슬라이드 default: false */
+    colResize?: boolean;
     /** 전환 시간(ms). 양의 유한수가 아니면 비활성화 default: 250 */
     duration?: number;
     /** 이징 곡선(CSS timing function), FLIP 변위에 적용 default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -55,6 +57,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 ```
 
 - 기본값은 `true`이며 세 스위치를 모두 활성화합니다. `false`를 전달하면 모두 비활성화됩니다.
+- `colResize`는 기본 비활성화이며 명시적으로 켜야 합니다(`viewTransition: true`로는 켜지지 않습니다).
 - 테마 전환은 이 설정으로 제어되지 않습니다. 아래 CSS 변수를 참고하세요.
 
 ### 테마 전환용 CSS 변수
@@ -70,7 +73,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## 구현 노트
 
-- **FLIP(교체/펼침)**: 데이터 변경 전 `tr[data-row-key]`, `th/td[data-col-key]` 위치를 측정하고 재렌더 후 재측정하여 `Element.animate`로 `translateX` / `translateY` 역 보간을 재생합니다. 애니메이션 종료 후 요소는 새 레이아웃 위치에 고정되며 잔여 스타일이 없습니다. 다시 렌더링하는 동안 스크롤 위치나 세로 가상 스크롤의 여백이 바뀌면 애니메이션을 건너뜁니다. 가상 표시 범위를 넘어 드래그한 행이나 열이 다시 나타나면 이동 방향으로 짧게 슬라이드합니다.
+- **FLIP(교체/펼침/열 너비)**: 데이터 변경 전 `tr[data-row-key]`, `th/td[data-col-key]` 위치를 측정하고 재렌더 후 재측정하여 `Element.animate`로 `translateX` / `translateY` 역 보간을 재생합니다. 애니메이션 종료 후 요소는 새 레이아웃 위치에 고정되며 잔여 스타일이 없습니다. 다시 렌더링하는 동안 스크롤 위치나 세로 가상 스크롤의 여백이 바뀌면 애니메이션을 건너뜁니다. 가상 표시 범위를 넘어 드래그한 행이나 열이 다시 나타나면 이동 방향으로 짧게 슬라이드합니다. 열 너비 조정은 마우스를 뗄 때 너비를 적용하므로 밀려난 열이 이전 위치에서 새 위치로 슬라이드하고, 드래그한 열 자체는 보간 없이 새 너비가 바로 적용됩니다.
 - **테마(CSS)**: 명암 차이는 모두 `.dark`가 덮어쓰는 색상 커스텀 프로퍼티에서 나오므로, 보간되는 것은 "변수 자체"입니다. `<color>`로 등록하면 보간이 가능해지고, 이에 의존하는 `background-color`, 그라디언트 테두리, 그림자, `currentColor`가 모두 부드럽게 따라옵니다. 전환은 변수 값 자체가 바뀔 때만 재생되므로 hover / 선택 영역 / 하이라이트처럼 "다른 변수로 바꾸는" 경우는 느려지지 않습니다.
 - 애니메이션 중 재트리거: FLIP은 현재 화면 위치에서 이어집니다.
 

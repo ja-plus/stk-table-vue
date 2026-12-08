@@ -45,6 +45,8 @@ type ViewTransitionConfig = {
     rowOrderChange?: boolean;
     /** 行展开/收起、树形节点开合时的过渡动画 default: true */
     rowExpand?: boolean;
+    /** 列宽调整松手后被推移的列滑向新位置 default: false */
+    colResize?: boolean;
     /** 过渡动画时长（ms），非正数或非有限数禁用 default: 250 */
     duration?: number;
     /** 缓动曲线（CSS timing function），作用于 FLIP 位移 default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -55,6 +57,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 ```
 
 - 默认 `true`，等价于三个开关全部开启；传 `false` 关闭全部。
+- `colResize` 默认关闭，需显式开启（`viewTransition: true` 不会打开它）。
 - 主题过渡不受此配置控制，见下方 CSS 变量。
 
 ### 主题过渡的 CSS 变量
@@ -70,7 +73,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## 实现说明
 
-- **FLIP（交换/展开）**：数据变更前测量受影响元素（`tr[data-row-key]`、`th/td[data-col-key]`）的视口位置，重渲染后复测，用 `Element.animate` 播放 `translateX` / `translateY` 反转补间，结束即落在新布局位，无样式残留。重渲染期间若滚动位置或纵向虚拟占位变化，本次跳过动画。跨虚拟窗口拖动时，重新渲染的行或列沿拖动方向短距离滑入。
+- **FLIP（交换/展开/列宽）**：数据变更前测量受影响元素（`tr[data-row-key]`、`th/td[data-col-key]`）的视口位置，重渲染后复测，用 `Element.animate` 播放 `translateX` / `translateY` 反转补间，结束即落在新布局位，无样式残留。重渲染期间若滚动位置或纵向虚拟占位变化，本次跳过动画。跨虚拟窗口拖动时，重新渲染的行或列沿拖动方向短距离滑入。列宽调整在松手时才应用宽度，此时被推移的列从旧位置滑到新位置；被拖动的那一列自身宽度直接生效，不做补间。
 - **主题（CSS）**：明暗差异全部来自 `.dark` 覆盖的颜色自定义属性，因此过渡的是「变量本身」——注册为 `<color>` 后可插值，依赖它们的 `background-color`、gradient 边框、阴影、`currentColor` 全部随之平滑变化。过渡只在变量值本身变化时播放，hover / 选区 / 高亮等「换用另一个变量」的场景不会被拖慢。
 - 动画进行中再次触发时：FLIP 从当前画面位置续接新动画。
 

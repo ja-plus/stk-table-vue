@@ -7,7 +7,7 @@
 
 ### Requirement: viewTransition prop 默认开启且可关闭
 
-组件 SHALL 提供 `viewTransition` prop，类型 `boolean | ViewTransitionConfig`，默认值为 `true`（三个开关全部开启）。`ViewTransitionConfig` SHALL 支持独立开关 `colOrderChange`、`rowOrderChange`、`rowExpand`，并 MAY 提供 `duration`（毫秒，`0` 视为禁用动画）与 `easing`（CSS 缓动曲线）。`viewTransition: false` 时 SHALL 关闭全部动画。
+组件 SHALL 提供 `viewTransition` prop，类型 `boolean | ViewTransitionConfig`，默认值为 `true`（三个开关全部开启）。`ViewTransitionConfig` SHALL 支持独立开关 `colOrderChange`、`rowOrderChange`、`rowExpand`（默认开启）与 `colResize`（默认关闭，`viewTransition: true` 不开启它），并 MAY 提供 `duration`（毫秒，`0` 视为禁用动画）与 `easing`（CSS 缓动曲线）。`viewTransition: false` 时 SHALL 关闭全部动画。
 
 #### Scenario: 显式关闭零影响
 
@@ -42,6 +42,20 @@
 
 - **WHEN** 拖动行或列在放手前已滚出虚拟窗口，重排后重新进入窗口，且放手前后滚动位置与纵向占位保持稳定
 - **THEN** 拖动行或列沿移动方向短距离滑入，保留的行或列仍按实测位移补间
+
+### Requirement: 列宽调整的位移动画
+
+开启 `colResize` 时，列宽调整松手应用新宽度后，被推移的列 SHALL 从其旧视觉位置滑动到新位置（FLIP，与交换/展开同一套测量与守卫）。被拖动的那一列自身 SHALL 直接采用新宽度，不做补间。未显式开启 `colResize` 时 MUST NOT 为列宽调整创建动画。
+
+#### Scenario: 开启列宽动画
+
+- **WHEN** 配置 `viewTransition: { colResize: true }` 并拖动列宽把后松手
+- **THEN** 右侧被推移的列从旧位置滑动到新位置，动画结束后无 transform 残留，被拖动列直接呈现新宽度
+
+#### Scenario: 默认不播放
+
+- **WHEN** 未配置 `colResize`（含 `viewTransition: true`）并拖动列宽后松手
+- **THEN** 宽度立即生效且不创建任何动画，`col-resize` 事件照常触发
 
 ### Requirement: 主题切换的 CSS 过渡
 

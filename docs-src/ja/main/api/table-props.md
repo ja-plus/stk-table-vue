@@ -556,6 +556,8 @@ viewTransition?: boolean | {
   rowOrderChange?: boolean;
   /** 行展開/折りたたみ・ツリー開閉の遷移 default: true */
   rowExpand?: boolean;
+  /** 列幅調整後、押し出された列が新しい位置へスライド default: false */
+  colResize?: boolean;
   /** 遷移時間（ms）。正の有限値以外は無効化 default: 250 */
   duration?: number;
   /** イージング曲線（CSS timing function） default: 'cubic-bezier(0.2, 0, 0.2, 1)' */

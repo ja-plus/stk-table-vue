@@ -551,6 +551,8 @@ viewTransition?: boolean | {
   rowOrderChange?: boolean;
   /** 行展开/收起、树形节点开合时的过渡动画 default: true */
   rowExpand?: boolean;
+  /** 列宽调整松手后被推移的列滑向新位置 default: false */
+  colResize?: boolean;
   /** 过渡动画时长（ms），非正数或非有限数禁用 default: 250 */
   duration?: number;
   /** 缓动曲线（CSS timing function） default: 'cubic-bezier(0.2, 0, 0.2, 1)' */

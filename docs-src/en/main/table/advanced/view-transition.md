@@ -45,6 +45,8 @@ type ViewTransitionConfig = {
     rowOrderChange?: boolean;
     /** Transition on expand row / tree node toggle. default: true */
     rowExpand?: boolean;
+    /** Columns pushed aside slide to their new positions after a column resize. default: false */
+    colResize?: boolean;
     /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
     duration?: number;
     /** Easing curve (CSS timing function), applies to FLIP position tweens. default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -55,6 +57,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 ```
 
 - Defaults to `true`, which enables all three switches; pass `false` to disable all of them.
+- `colResize` is off by default and must be enabled explicitly (`viewTransition: true` does not turn it on).
 - The theme transition is not controlled by this config; see the CSS variables below.
 
 ### CSS variables for the theme transition
@@ -70,7 +73,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## Implementation notes
 
-- **FLIP (reorder / expand)**: positions of `tr[data-row-key]` and `th/td[data-col-key]` elements are measured before the data change, re-measured after re-render, and `Element.animate` plays the `translateX` / `translateY` inverse tween. Elements settle at their new layout positions with no leftover styles. If the scroll position or vertical virtual spacers change during re-render, the animation is skipped. When a dragged row or column reappears after crossing the virtual window, it slides a short distance into place in the drag direction.
+- **FLIP (reorder / expand / resize)**: positions of `tr[data-row-key]` and `th/td[data-col-key]` elements are measured before the data change, re-measured after re-render, and `Element.animate` plays the `translateX` / `translateY` inverse tween. Elements settle at their new layout positions with no leftover styles. If the scroll position or vertical virtual spacers change during re-render, the animation is skipped. When a dragged row or column reappears after crossing the virtual window, it slides a short distance into place in the drag direction. A column resize applies its width on mouse up, so the pushed-aside columns slide from their old positions to the new ones; the resized column itself takes the new width immediately without a tween.
 - **Theme (CSS)**: every light/dark difference comes from the color custom properties overridden by `.dark`, so what transitions is the variable itself — once registered as `<color>` it interpolates, and the `background-color`, gradient borders, shadows and `currentColor` that depend on it all follow smoothly. The transition only plays when a variable's own value changes; hover / selection / highlight states that merely switch to another variable are not slowed down.
 - Re-triggering mid-animation: FLIP continues from the current visual position.
 
