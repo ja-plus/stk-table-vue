@@ -5,8 +5,23 @@
 - **열 드래그 교체 / 행 드래그 교체 / 펼침·접기**: FLIP 변위 애니메이션 — 영향받는 행과 열(중간에 밀려나는 열, 펼침으로 밀려나는 아래 행 포함)이 이전 위치에서 새 위치로 실제로 **슬라이드**하며, 새로 나타나는 펼침 행은 페이드인이 추가됩니다. Web Animations API 기반입니다.
 - **테마 전환**: 순수 CSS 구현 — 색상 커스텀 프로퍼티를 [`@property`](https://developer.mozilla.org/en-US/docs/Web/CSS/@property)로 등록하고 `transition`으로 보간합니다. JS는 개입하지 않습니다.
 
-- **기본 활성화**: 열 교체 / 행 교체 / 펼침·접기의 FLIP 변위 애니메이션은 기본으로 적용됩니다. `:view-transition="false"`를 전달하거나 설정에서 개별 스위치를 끄면 비활성화할 수 있습니다. 테마 전환은 항상 적용됩니다.
+- **기본 활성화**: 열 교체 / 행 교체 / 펼침·접기의 FLIP 변위 애니메이션은 기본으로 적용됩니다. `:view-transition="false"`를 전달하면 모두 꺼지고, 설정 객체를 전달하면 명시적으로 켠 항목만 재생됩니다(아래 "기본값 한눈에 보기" 참고). 테마 전환은 항상 적용됩니다.
 - **자동 폴백**: 시스템의 `prefers-reduced-motion` 설정이나 API 미지원 환경에서는 애니메이션 없이 즉시 전환됩니다. 기능에는 영향이 없습니다.
+
+## 기본값 한눈에 보기
+
+| 애니메이션 | 미설정 / `true` | 설정 객체를 전달한 경우 |
+| --- | --- | --- |
+| 열 교체 `colOrderChange` | 켜짐 | `colOrderChange: true` 필요 |
+| 행 교체 `rowOrderChange` | 켜짐 | `rowOrderChange: true` 필요 |
+| 펼침·접기 `rowExpand` | 켜짐 | `rowExpand: true` 필요 |
+| 열 너비 조정 `colResize` | **꺼짐** | `colResize: true` 필요 |
+| 테마 전환 `theme` | 켜짐 | `theme: true` 필요 |
+
+- `viewTransition`의 기본값은 `true`이며 앞의 세 스위치가 모두 켜집니다. `false`를 전달하면 모두 꺼집니다.
+- 설정 객체는 **화이트리스트**입니다. 명시적으로 `true`로 지정한 항목만 재생되고, 적지 않은 항목은 꺼진 것으로 처리됩니다. 열 교체만 끄려면: `{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`.
+- `duration`(기본 250ms)과 `easing`은 FLIP 변위에만 적용되고 테마 전환에는 영향을 주지 않습니다.
+- 테마 전환은 CSS로 처리되며 기본으로 켜집니다. 끄려면 `viewTransition: false` 또는 `{ theme: false }`를 사용하거나 `--stk-theme-duration`을 `0s`로 설정하세요. 시스템의 "동작 줄이기"가 켜져 있으면 전환되지 않습니다.
 
 ## 호환성
 
@@ -45,6 +60,8 @@ type ViewTransitionConfig = {
     rowExpand?: boolean;
     /** 열 너비 조정 후 밀려난 열이 새 위치로 슬라이드 default: false */
     colResize?: boolean;
+    /** props.theme 전환 시 애니메이션(CSS 구현) default: true */
+    theme?: boolean;
     /** 전환 시간(ms). 양의 유한수가 아니면 비활성화 default: 250 */
     duration?: number;
     /** 이징 곡선(CSS timing function), FLIP 변위에 적용 default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -60,9 +77,11 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ### 테마 전환용 CSS 변수
 
+테마 전환의 켜기/끄기는 `viewTransition.theme`으로 제어합니다(기본 켜짐). 시간과 이징은 CSS 변수로 조정합니다:
+
 ```css
 .stk-table {
-    /* 테마 전환 시간. 0s로 설정하면 비활성화 */
+    /* 테마 전환 시간 */
     --stk-theme-duration: 250ms;
     /* 테마 전환 이징 */
     --stk-theme-easing: ease;

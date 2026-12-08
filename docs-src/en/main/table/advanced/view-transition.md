@@ -5,8 +5,23 @@ Transition animations for discrete table state changes, replacing hard jumps:
 - **Column drag reorder / row drag reorder / expand-collapse**: FLIP position animations — affected rows and columns (including intermediate shifted columns and rows pushed down by an expansion) actually **slide** from their old positions to their new ones; newly appearing expanded rows additionally fade in. Built on the Web Animations API.
 - **Theme switch**: pure CSS — the color custom properties are registered with [`@property`](https://developer.mozilla.org/en-US/docs/Web/CSS/@property) and interpolated by `transition`, with no JS involved.
 
-- **Enabled by default**: the FLIP position animations for column / row reorder and expand-collapse are active by default; pass `:view-transition="false"` or turn individual switches off to disable them. The theme transition is always active.
+- **Enabled by default**: the FLIP position animations for column / row reorder and expand-collapse are active by default; pass `:view-transition="false"` to disable all of them, or pass a config object to play only the switches you list (see "Defaults at a glance" below). The theme transition is always active.
 - **Graceful fallback**: when the system prefers reduced motion (`prefers-reduced-motion`) or the environment lacks the APIs, updates apply instantly without animation. Functionality is unaffected.
+
+## Defaults at a glance
+
+| Animation | Not configured / `true` | With a config object |
+| --- | --- | --- |
+| Column reorder `colOrderChange` | on | needs `colOrderChange: true` |
+| Row reorder `rowOrderChange` | on | needs `rowOrderChange: true` |
+| Expand / collapse `rowExpand` | on | needs `rowExpand: true` |
+| Column resize `colResize` | **off** | needs `colResize: true` |
+| Theme switch `theme` | on | needs `theme: true` |
+
+- `viewTransition` defaults to `true`, which is equivalent to the first three switches being on; pass `false` to disable all of them.
+- A config object is a **whitelist**: only the switches explicitly set to `true` play, everything else counts as off. To turn off just column reorder: `{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`.
+- `duration` (default 250ms) and `easing` apply to FLIP position tweens only, not to the theme transition.
+- The theme transition is done in CSS and is on by default; turn it off with `viewTransition: false` or `{ theme: false }`, or by setting `--stk-theme-duration` to `0s`; it does not run when "reduce motion" is enabled in the system.
 
 ## Compatibility
 
@@ -45,6 +60,8 @@ type ViewTransitionConfig = {
     rowExpand?: boolean;
     /** Columns pushed aside slide to their new positions after a column resize. default: false */
     colResize?: boolean;
+    /** Transition when props.theme changes (CSS based). default: true */
+    theme?: boolean;
     /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
     duration?: number;
     /** Easing curve (CSS timing function), applies to FLIP position tweens. default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -60,9 +77,11 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ### CSS variables for the theme transition
 
+The theme transition is switched by `viewTransition.theme` (on by default); its duration and easing are tuned with CSS variables:
+
 ```css
 .stk-table {
-    /* Theme transition duration; set to 0s to disable */
+    /* Theme transition duration */
     --stk-theme-duration: 250ms;
     /* Theme transition easing */
     --stk-theme-easing: ease;

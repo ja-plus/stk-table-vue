@@ -428,10 +428,10 @@ export type TreeConfig<T extends Record<string, any> = any> = {
 };
 
 /**
- * 表格过渡动画配置。重排和展开使用 Web Animations API（FLIP 位移）。
- * - 各开关默认开启（`viewTransition` 默认为 `true`）；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
- * - 主题切换的过渡由 CSS 完成（`@property` 注册颜色变量 + transition），不由此配置控制，
- *   时长与缓动通过 CSS 变量 `--stk-theme-duration` / `--stk-theme-easing` 调整。
+ * 表格过渡动画配置。重排、展开与列宽调整使用 Web Animations API（FLIP 位移），
+ * 主题切换由 CSS 完成（`@property` 注册颜色变量 + transition）。
+ * - 各开关默认开启（`viewTransition` 默认为 `true`，`colResize` 除外）；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+ * - 主题过渡的时长与缓动通过 CSS 变量 `--stk-theme-duration` / `--stk-theme-easing` 调整，`duration` / `easing` 只作用于 FLIP。
  * @version 1.3.0
  */
 export type ViewTransitionConfig = {
@@ -451,11 +451,15 @@ export type ViewTransitionConfig = {
      */
     rowExpand?: boolean;
     /**
-     * 列宽调整松手后，被推移的列滑向新位置。
-     * 默认关闭，需显式开启（`viewTransition: true` 不会打开它）
+     * 列宽调整松手后，被推移的列滑向新位置。默认关闭，需显式开启
      * @default false
      */
     colResize?: boolean;
+    /**
+     * props.theme 切换时的过渡动画（CSS 实现）
+     * @default true
+     */
+    theme?: boolean;
     /**
      * 过渡动画时长，单位 ms。非正数或非有限数禁用动画
      * @default 250
@@ -470,7 +474,8 @@ export type ViewTransitionConfig = {
 };
 
 /**
- * 表格过渡动画属性。默认 `true`（全部开启）；传 `false` 关闭全部，或传入配置按操作启用/禁用。
+ * 表格过渡动画属性。默认 `true`（`colOrderChange` / `rowOrderChange` / `rowExpand` / `theme` 全开，`colResize` 关闭）；
+ * 传 `false` 关闭全部；传入配置对象时为白名单，只有显式为 `true` 的项会播放。
  * @see ViewTransitionConfig
  */
 export type ViewTransitionProps = { viewTransition?: boolean | ViewTransitionConfig };

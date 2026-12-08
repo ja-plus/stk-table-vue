@@ -7,7 +7,7 @@
 
 ### Requirement: viewTransition prop 默认开启且可关闭
 
-组件 SHALL 提供 `viewTransition` prop，类型 `boolean | ViewTransitionConfig`，默认值为 `true`（三个开关全部开启）。`ViewTransitionConfig` SHALL 支持独立开关 `colOrderChange`、`rowOrderChange`、`rowExpand`（默认开启）与 `colResize`（默认关闭，`viewTransition: true` 不开启它），并 MAY 提供 `duration`（毫秒，`0` 视为禁用动画）与 `easing`（CSS 缓动曲线）。`viewTransition: false` 时 SHALL 关闭全部动画。
+组件 SHALL 提供 `viewTransition` prop，类型 `boolean | ViewTransitionConfig`，默认值为 `true`（三个开关全部开启）。`ViewTransitionConfig` SHALL 支持独立开关 `colOrderChange`、`rowOrderChange`、`rowExpand`、`theme`（默认开启）与 `colResize`（默认关闭，`viewTransition: true` 不开启它），并 MAY 提供 `duration`（毫秒，`0` 视为禁用动画）与 `easing`（CSS 缓动曲线）。`viewTransition: false` 时 SHALL 关闭全部动画。
 
 #### Scenario: 显式关闭零影响
 
@@ -59,12 +59,17 @@
 
 ### Requirement: 主题切换的 CSS 过渡
 
-主题切换的过渡 SHALL 由 CSS 完成，不依赖 `document.startViewTransition` 或任何 JS 时序：明暗差异所涉的颜色自定义属性 SHALL 以 `@property` 注册为 `<color>`，并在根容器上以 `transition-property` 声明这些变量与 `color`，时长与缓动取 `--stk-theme-duration`（默认 `250ms`）与 `--stk-theme-easing`（默认 `ease`）。`prefers-reduced-motion: reduce` 时 MUST NOT 过渡。
+主题切换的过渡 SHALL 由 CSS 完成，不依赖 `document.startViewTransition` 或任何 JS 时序：明暗差异所涉的颜色自定义属性 SHALL 以 `@property` 注册为 `<color>`，并在根容器上以 `transition-property` 声明这些变量与 `color`，时长与缓动取 `--stk-theme-duration`（默认 `250ms`）与 `--stk-theme-easing`（默认 `ease`）。该过渡默认开启，由 `ViewTransitionConfig.theme` 控制：关闭时组件 MUST 在根容器上把 `--stk-theme-duration` 置为 `0s`，开启时 MUST NOT 写入该变量（保留用户通过 CSS 自定义的时长）。`prefers-reduced-motion: reduce` 时 MUST NOT 过渡。
 
 #### Scenario: 切换主题颜色平滑插值
 
 - **WHEN** `props.theme` 在 `light` 与 `dark` 之间切换
 - **THEN** 根容器 class 同步跟随 `props.theme`，颜色变量在 `--stk-theme-duration` 内逐步插值，依赖这些变量的背景色、gradient 边框、阴影与 `currentColor` 一并平滑变化
+
+#### Scenario: 关闭主题过渡
+
+- **WHEN** 配置 `viewTransition: false` 或 `{ theme: false }` 并切换 `props.theme`
+- **THEN** 主题立即硬切，不产生过渡；根容器内联样式中 `--stk-theme-duration` 为 `0s`
 
 #### Scenario: 过渡只由变量值变化触发
 
@@ -108,7 +113,7 @@
 
 ### Requirement: 动画资源临时状态自清理
 
-FLIP 动画播放 MUST NOT 在元素上留下持久内联样式（transform 由补间临时持有，结束即落回布局位）。主题过渡 MUST NOT 依赖任何临时内联样式或页面级临时变量（由 CSS 变量 `--stk-theme-duration` / `--stk-theme-easing` 静态声明）。
+FLIP 动画播放 MUST NOT 在元素上留下持久内联样式（transform 由补间临时持有，结束即落回布局位）。主题过渡 MUST NOT 依赖页面级临时变量：开启时仅由样式表中的 `--stk-theme-duration` / `--stk-theme-easing` 决定，仅在关闭时于根容器写入 `--stk-theme-duration: 0s`。
 
 #### Scenario: 动画后无残留
 

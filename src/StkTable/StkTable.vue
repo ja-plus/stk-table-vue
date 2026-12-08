@@ -38,6 +38,8 @@
             '--highlight-timing-function': highlightSteps ? `steps(${highlightSteps})` : void 0,
             '--sb-width': `${scrollbarOptions.width}px`,
             '--sb-height': `${scrollbarOptions.height}px`,
+            // 主题过渡关闭时把时长置 0；开启时不写，保留用户通过 CSS 变量自定义的时长
+            '--stk-theme-duration': isThemeTransitionOn(props.viewTransition) ? void 0 : '0s',
         }"
         @scroll="onTableScroll"
         @wheel="onTableWheel"
@@ -406,6 +408,7 @@ import {
     ViewTransitionConfig,
 } from './types/index';
 import { useFlip } from './useFlip';
+import { isThemeTransitionOn } from './utils/transition';
 import { useAutoResize } from './useAutoResize';
 import { useColResize } from './useColResize';
 import { useFixedCol } from './useFixedCol';

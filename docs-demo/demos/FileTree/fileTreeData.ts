@@ -1559,6 +1559,7 @@ export const fileTreeData: FileTreeNode[] = [
                         name: 'utils',
                         children: [
                             { name: 'constRefUtils.ts' },
+                            { name: 'dragGhost.ts' },
                             { name: 'index.ts' },
                             { name: 'rowHeightFenwickTree.ts' },
                             { name: 'transition.ts' },

@@ -94,7 +94,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 | `seqConfig` | `{startIndex}` | 序号列（分页适配） |
 | `expandConfig` | `{height}` | 展开行配置 |
 | `treeConfig` | `TreeConfig` | 树形配置 |
-| `viewTransition` | `boolean\|{colOrderChange,rowOrderChange,rowExpand,colResize,duration,easing}` | 交互动画（默认开启，传 `false` 关闭）：交换/展开 FLIP 位移；不支持/减动效自动降级。主题过渡为纯 CSS（`@property` + `transition`），不受此 prop 控制 |
+| `viewTransition` | `boolean\|{colOrderChange,rowOrderChange,rowExpand,colResize,theme,duration,easing}` | 交互动画（默认 `true`：交换/展开 FLIP 位移全开；传 `false` 全关；传对象为白名单，`colResize` 默认关需显式开）；不支持/减动效自动降级。主题过渡为纯 CSS（`@property` + `transition`），默认开启、`theme: false` 可关 |
 | `experimental` | `{scrollY}` | 实验性功能（transform 模拟滚动） |
 | `rowClassName` | `fn(row,i)` | 行附加 class |
 

@@ -5,8 +5,23 @@
 - **拖动换列 / 拖动换行 / 展开收起**：FLIP 位移动画——受影响的行、列（含中间被推移的列、展开后下方被推移的行）从旧位置**真实滑动**到新位置，展开新增行附加淡入。基于 Web Animations API。
 - **主题切换**：纯 CSS 实现——颜色变量经 [`@property`](https://developer.mozilla.org/en-US/docs/Web/CSS/@property) 注册后由 `transition` 插值，无需任何 JS 参与。
 
-- **默认开启**：列交换 / 行交换 / 展开收起的 FLIP 位移动画默认生效；传 `:view-transition="false"` 或在配置里逐项关闭即可禁用。主题过渡始终生效。
+- **默认开启**：列交换 / 行交换 / 展开收起的 FLIP 位移动画默认生效；传 `:view-transition="false"` 全部关闭，传配置对象则只播放显式开启的项（见下方「默认值一览」）。主题过渡始终生效。
 - **自动降级**：系统开启「减少动态效果」（`prefers-reduced-motion`）或环境不支持相应 API 时，静默退化为无动画的直接切换，功能不受影响。
+
+## 默认值一览
+
+| 动画 | 未配置 / `true` | 传配置对象时 |
+| --- | --- | --- |
+| 列交换 `colOrderChange` | 开启 | 需显式 `colOrderChange: true` |
+| 行交换 `rowOrderChange` | 开启 | 需显式 `rowOrderChange: true` |
+| 展开收起 `rowExpand` | 开启 | 需显式 `rowExpand: true` |
+| 列宽调整 `colResize` | **关闭** | 需显式 `colResize: true` |
+| 主题切换 `theme` | 开启 | 需显式 `theme: true` |
+
+- `viewTransition` 默认为 `true`，等价于前三个开关全开；传 `false` 全部关闭。
+- 传配置对象时是**白名单**：只有显式写 `true` 的项会播放，未列出的项视为关闭。例如只想关掉列交换：`{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`。
+- `duration`（默认 250ms）与 `easing` 只作用于 FLIP 位移，不影响主题过渡。
+- 主题过渡由 CSS 完成，默认开启；关闭用 `viewTransition: false` 或 `{ theme: false }`，也可把 `--stk-theme-duration` 设为 `0s`；系统开启「减少动态效果」时不过渡。
 
 ## 兼容性
 
@@ -45,6 +60,8 @@ type ViewTransitionConfig = {
     rowExpand?: boolean;
     /** 列宽调整松手后被推移的列滑向新位置 default: false */
     colResize?: boolean;
+    /** props.theme 切换时的过渡动画（CSS 实现） default: true */
+    theme?: boolean;
     /** 过渡动画时长（ms），非正数或非有限数禁用 default: 250 */
     duration?: number;
     /** 缓动曲线（CSS timing function），作用于 FLIP 位移 default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -60,9 +77,11 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ### 主题过渡的 CSS 变量
 
+主题过渡的开关由 `viewTransition.theme` 控制（默认开启），时长与缓动用 CSS 变量调整：
+
 ```css
 .stk-table {
-    /* 主题过渡时长，设为 0s 可关闭 */
+    /* 主题过渡时长 */
     --stk-theme-duration: 250ms;
     /* 主题过渡缓动 */
     --stk-theme-easing: ease;

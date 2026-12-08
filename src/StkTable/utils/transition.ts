@@ -40,5 +40,14 @@ export function getTransitionOptions(config: ViewTransitionProps['viewTransition
     return { duration, easing };
 }
 
+/**
+ * 主题过渡是否开启。主题过渡由 CSS 完成，这里只判定开关：
+ * 未配置 / `true` 开启；`false` 关闭；配置对象为白名单，需显式 `theme: true`。
+ */
+export function isThemeTransitionOn(config: ViewTransitionProps['viewTransition']) {
+    if (typeof config === 'object') return config.theme === true;
+    return config !== false;
+}
+
 /** 关闭/不支持环境时直接执行 mutate 的直通 runner @private */
 export const runFlipDirect: FlipRunner = (_kind, mutate) => mutate();

@@ -256,6 +256,7 @@ export const ko = {
     'viewTransition.rowOrderChange': '행 교체 애니메이션',
     'viewTransition.rowExpand': '펼침/접음 애니메이션',
     'viewTransition.colResize': '열 너비 조정 애니메이션',
+    'viewTransition.theme': '테마 전환 애니메이션',
     'viewTransition.duration': '애니메이션 시간',
     'viewTransition.virtualX': '가로 가상 스크롤',
     'viewTransition.virtualY': '세로 가상 스크롤',

@@ -5,8 +5,23 @@
 - **列入れ替え / 行入れ替え / 展開・折りたたみ**：FLIP 変位アニメーション。影響を受ける行・列（中間でずれる列、展開により下へ押される行を含む）が古い位置から新しい位置へ実際に**スライド**し、展開で現れた行はフェードインも追加されます。Web Animations API ベースです。
 - **テーマ切替**：純 CSS 実装。色カスタムプロパティを [`@property`](https://developer.mozilla.org/en-US/docs/Web/CSS/@property) で登録し、`transition` で補間します。JS は介在しません。
 
-- **デフォルト有効**：列入れ替え / 行入れ替え / 展開折りたたみの FLIP 変位アニメーションはデフォルトで有効です。`:view-transition="false"` を渡すか設定で個別にオフにすれば無効化できます。テーマ遷移は常に有効です。
+- **デフォルト有効**：列入れ替え / 行入れ替え / 展開折りたたみの FLIP 変位アニメーションはデフォルトで有効です。`:view-transition="false"` ですべて無効、設定オブジェクトを渡すと明示的に有効にした項目のみ再生されます（下記「デフォルト値一覧」参照）。テーマ遷移は常に有効です。
 - **自動フォールバック**：OS の「視差効果を減らす」(`prefers-reduced-motion`) 設定時や API 非対応環境では、アニメーションなしで即時に切り替わります。機能への影響はありません。
+
+## デフォルト値一覧
+
+| アニメーション | 未設定 / `true` | 設定オブジェクトを渡した場合 |
+| --- | --- | --- |
+| 列入れ替え `colOrderChange` | 有効 | `colOrderChange: true` が必要 |
+| 行入れ替え `rowOrderChange` | 有効 | `rowOrderChange: true` が必要 |
+| 展開・折りたたみ `rowExpand` | 有効 | `rowExpand: true` が必要 |
+| 列幅調整 `colResize` | **無効** | `colResize: true` が必要 |
+| テーマ切替 `theme` | 有効 | `theme: true` が必要 |
+
+- `viewTransition` のデフォルトは `true` で、上記 3 つのスイッチがすべて有効になります。`false` ですべて無効です。
+- 設定オブジェクトは**ホワイトリスト**です。明示的に `true` にした項目のみ再生され、記載のない項目は無効扱いになります。列入れ替えだけ無効にする場合：`{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`。
+- `duration`（既定 250ms）と `easing` は FLIP 変位のみに適用され、テーマ遷移には影響しません。
+- テーマ遷移は CSS で実現しており、デフォルトで有効です。無効にするには `viewTransition: false` か `{ theme: false }`、または `--stk-theme-duration` を `0s` にします。OS の「視差効果を減らす」有効時は遷移しません。
 
 ## 対応状況
 
@@ -45,6 +60,8 @@ type ViewTransitionConfig = {
     rowExpand?: boolean;
     /** 列幅調整後、押し出された列が新しい位置へスライド default: false */
     colResize?: boolean;
+    /** props.theme 切替時の遷移（CSS 実装） default: true */
+    theme?: boolean;
     /** 遷移時間（ms）。正の有限値以外は無効化 default: 250 */
     duration?: number;
     /** イージング曲線（CSS timing function）。FLIP 変位に適用 default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
@@ -60,9 +77,11 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ### テーマ遷移の CSS 変数
 
+テーマ遷移の有効・無効は `viewTransition.theme` で制御します（デフォルト有効）。時間とイージングは CSS 変数で調整します：
+
 ```css
 .stk-table {
-    /* テーマ遷移の時間。0s で無効化 */
+    /* テーマ遷移の時間 */
     --stk-theme-duration: 250ms;
     /* テーマ遷移のイージング */
     --stk-theme-easing: ease;

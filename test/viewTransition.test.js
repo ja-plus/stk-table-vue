@@ -6,6 +6,7 @@ import { defineComponent, nextTick, ref } from 'vue';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { StkTable } from '@/StkTable';
 import { useFlip } from '@/StkTable/useFlip';
+import { getTransitionOptions, isThemeTransitionOn } from '@/StkTable/utils/transition';
 
 const columns = [
     { type: 'expand', dataIndex: '', key: 'expand', title: '', width: '40px' },
@@ -678,5 +679,82 @@ describe('行拖拽影像', () => {
         expect(root.querySelector('.stk-drag-ghost')).toBeNull();
         restore.forEach(fn => fn());
         wrapper.unmount();
+    });
+});
+
+describe('viewTransition 默认值与配置语义', () => {
+    const defaultOn = ['colOrderChange', 'rowOrderChange', 'rowExpand'];
+    const allKinds = [...defaultOn, 'colResize'];
+
+    test('true（组件默认值）：三个开关开启，colResize 关闭', () => {
+        for (const kind of defaultOn) expect(getTransitionOptions(true, kind)).toBeTruthy();
+        expect(getTransitionOptions(true, 'colResize')).toBeUndefined();
+    });
+
+    test('false：全部关闭', () => {
+        for (const kind of allKinds) expect(getTransitionOptions(false, kind)).toBeUndefined();
+    });
+
+    test('配置对象是白名单：未列出的项关闭', () => {
+        expect(getTransitionOptions({ colOrderChange: true }, 'colOrderChange')).toBeTruthy();
+        expect(getTransitionOptions({ colOrderChange: true }, 'rowOrderChange')).toBeUndefined();
+        expect(getTransitionOptions({ colOrderChange: true }, 'rowExpand')).toBeUndefined();
+        expect(getTransitionOptions({ colOrderChange: false }, 'colOrderChange')).toBeUndefined();
+    });
+
+    test('colResize 仅显式 true 时开启', () => {
+        expect(getTransitionOptions({ colResize: true }, 'colResize')).toBeTruthy();
+        expect(getTransitionOptions({ colResize: false }, 'colResize')).toBeUndefined();
+    });
+
+    test('主题开关：未配置 / true 开启，false 关闭，对象需显式 theme: true', () => {
+        expect(isThemeTransitionOn(undefined)).toBe(true);
+        expect(isThemeTransitionOn(true)).toBe(true);
+        expect(isThemeTransitionOn(false)).toBe(false);
+        expect(isThemeTransitionOn({ theme: true })).toBe(true);
+        expect(isThemeTransitionOn({ theme: false })).toBe(false);
+        expect(isThemeTransitionOn({ colResize: true })).toBe(false);
+    });
+
+    test.each([
+        [undefined, ''],
+        [true, ''],
+        [{ theme: true }, ''],
+        [false, '0s'],
+        [{ theme: false }, '0s'],
+        [{ colResize: true }, '0s'],
+    ])('viewTransition=%j 时根节点 --stk-theme-duration 为 %j', async (viewTransition, expected) => {
+        const wrapper = mountTable(viewTransition === undefined ? {} : { viewTransition });
+        await flush();
+        expect(wrapper.element.style.getPropertyValue('--stk-theme-duration')).toBe(expected);
+        wrapper.unmount();
+    });
+
+    test('组件未配置 prop 时等同 true：展开有动画', async () => {
+        const stubs = installFlipStubs();
+        try {
+            const wrapper = mountTable();
+            await flush();
+            wrapper.vm.setRowExpand('r1', true);
+            await flush();
+            expect(stubs.animations.length).toBeGreaterThan(0);
+            wrapper.unmount();
+        } finally {
+            stubs.restore();
+        }
+    });
+
+    test('组件传 { colResize: true } 时白名单生效：展开无动画', async () => {
+        const stubs = installFlipStubs();
+        try {
+            const wrapper = mountTable({ viewTransition: { colResize: true } });
+            await flush();
+            wrapper.vm.setRowExpand('r1', true);
+            await flush();
+            expect(stubs.animations.length).toBe(0);
+            wrapper.unmount();
+        } finally {
+            stubs.restore();
+        }
     });
 });
