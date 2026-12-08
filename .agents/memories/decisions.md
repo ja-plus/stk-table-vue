@@ -34,6 +34,28 @@
 happy-dom perf 基准对优化 3 也量化不到，因为基准直接调 `initVirtualScrollX()`，跳过了真实路径：
 `onTableScroll → updateFixedShadow → fixedShadowCols.value = new [] → fixedColClassMap 重算 → 重渲染`
 
+### 浏览器基准（test/perf/browserPerf.mjs）的两处口径修正（2026-12-08）
+
+1. **render hook 必须幂等。** `__hookStkTableRender` 原实现直接替换 `instance.render`，
+   预热前后各调一次会让第二层 wrapper 包住第一层，计数与耗时精确翻倍（实测 120 vs 60、
+   87.1ms vs 40.9ms）。现在首次 hook 时把原始 render 存到 `instance.__perfOrigRender`，
+   重复调用只重置计数。
+
+2. **「位移 < 列宽 ⇒ 横向窗口不变」是错的，不能作为断言前提。**
+   `updateVirtualScrollX` 的 `endIndex` 由首列剩余宽度累加得出，边界在
+   `(containerWidth 对应的累计宽度)` 处，与列宽 120px 无关——15 列 × 120px、
+   containerWidth 1279 时边界实测在 ~41px（scrollLeft 39→42 那一帧 endIndex 11→12）。
+   因此 3px×30 帧的 90px 预算内窗口**一定**会变一次，`renderCount === 0` 的断言
+   永远失败，且会让人去追一个不存在的回归。
+   现在基准逐帧读 `setupState.virtualScrollX` 指纹，断言改为
+   **「窗口未变的帧不得重渲染」**（`rendersWithoutWindowChange === 0`）。
+   实测：无固定列微滚 30 帧里窗口变化 1 帧、对应 1 次重渲染，其余 29 帧 0 次——
+   优化 3 在真实浏览器里成立。
+
+另：滚动循环用两个 rAF 结算，测得的「帧耗时」恒为 ~33ms（60Hz 下 2 个 vsync），
+与渲染成本无关，已从报告中删除。`renderTimeTotal` 单次运行波动可达 ±10%（40.9/46.6/51.1ms），
+做前后对比必须交错 A/B + 多轮取中位数。
+
 ### 已评估并放弃的优化
 - `v-memo` 行级记忆化：Vue 2.7 不支持
 - CSS `contain: layout paint` / `content-visibility`：同上，视觉回归风险
