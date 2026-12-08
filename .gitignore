@@ -5,3 +5,9 @@ test/perf/results/
 docs/.vitepress/cache
 docs-src/.vitepress/dist
 docs-src/.vitepress/cache
+
+# WC 验收脚本每次运行重新生成的截图证据
+test/wc/*.png
+# 性能基准的 light-DOM 对照产物（构建中间物）
+test/wc/.vue-prod/
+test/wc/.react/

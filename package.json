@@ -4,6 +4,20 @@
   "description": "High performance realtime virtual table for vue3 and vue2.7",
   "main": "./lib/stk-table-vue.js",
   "types": "./lib/src/StkTable/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/src/StkTable/index.d.ts",
+      "import": "./lib/stk-table-vue.js"
+    },
+    "./web-component": {
+      "types": "./lib-wc/stk-table-wc.d.ts",
+      "import": "./lib-wc/stk-table-wc.js"
+    },
+    "./lib/style.css": "./lib/style.css",
+    "./lib/*": "./lib/*",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
   "homepage": "https://ja-plus.github.io/stk-table-vue/",
   "author": "japlus",
   "license": "MIT",
@@ -21,11 +35,13 @@
   "type": "module",
   "sideEffects": [
     "./src/**",
-    "./lib/**/*.css"
+    "./lib/**/*.css",
+    "./lib-wc/**"
   ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:wc": "vite build --config vite.config.wc.ts",
     "test": "vitest",
     "test:types": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p type-tests",
     "docs:dev": "vitepress dev docs-src",
@@ -54,6 +70,7 @@
   ],
   "files": [
     "lib",
+    "lib-wc",
     "src",
     "llms.txt"
   ],
@@ -63,6 +80,8 @@
     "@playwright/test": "^1.65.2",
     "@types/mockjs": "^1.0.10",
     "@types/node": "^22.18.10",
+    "@types/react": "18",
+    "@types/react-dom": "18",
     "@typescript-eslint/eslint-plugin": "^7.7.0",
     "@typescript-eslint/parser": "^7.7.0",
     "@vitejs/plugin-vue": "^6.0.5",
@@ -84,6 +103,8 @@
     "postcss-discard-comments": "^6.0.2",
     "postcss-preset-env": "^9.5.11",
     "prettier": "^3.2.5",
+    "react": "18",
+    "react-dom": "18",
     "stk-table-vue": "^0.11.15",
     "typescript": "^5.8.3",
     "vite": "^8.1.2",
