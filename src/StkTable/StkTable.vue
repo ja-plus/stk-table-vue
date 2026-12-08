@@ -1854,11 +1854,10 @@ function onTbodyMouseOut(e: MouseEvent) {
     }
 }
 
-/** Delegated drop on tbody: extracts rowIndex from the closest tr and calls onTrDrop. */
+/** data-row-i 已经是绝对索引，放手时直接使用。 */
 function onBodyDrop(e: DragEvent) {
     const trIndex = getClosestTrIndex(e.target as HTMLElement);
-    if (trIndex < 0) return;
-    onTrDrop(e, getAbsoluteRowIndex(trIndex));
+    onTrDrop(e, trIndex);
 }
 
 function onCellMouseDown(e: MouseEvent) {

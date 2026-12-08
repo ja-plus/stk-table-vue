@@ -248,6 +248,7 @@ export const ja = {
     'viewTransition.rowExpand': '展開/折りたたみアニメーション',
     'viewTransition.theme': 'テーマ切替アニメーション',
     'viewTransition.duration': 'アニメーション時間',
-    'viewTransition.tip': 'ヘッダーや 1 列目のハンドルをドラッグして列や行を入れ替えるか、展開アイコンをクリックします。サイトの外観を切り替えると、クロスフェードを確認できます。',
+    'viewTransition.virtualX': '横方向の仮想スクロール',
+    'viewTransition.virtualY': '縦方向の仮想スクロール',
     'viewTransition.expandContent': 'これは展開行の内容です',
 };

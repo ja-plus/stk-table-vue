@@ -257,6 +257,7 @@ export const zh = {
     'viewTransition.rowExpand': '展开收起动画',
     'viewTransition.theme': '主题切换动画',
     'viewTransition.duration': '动画时长',
-    'viewTransition.tip': '拖动表头交换列、拖动第一列手柄交换行，或点击展开图标，受影响的行列会滑动到新位置。使用文档站的明暗切换可查看主题淡化效果。',
+    'viewTransition.virtualX': '横向虚拟滚动',
+    'viewTransition.virtualY': '纵向虚拟滚动',
     'viewTransition.expandContent': '这是展开行的内容区域',
 };

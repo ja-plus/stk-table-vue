@@ -60,7 +60,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ### 实现说明
 
-- **FLIP（交换/展开）**：数据变更前测量受影响元素（`tr[data-row-key]`、`th/td[data-col-key]`）的视口位置，重渲染后复测，用 `Element.animate` 播放 `translateX` / `translateY` 反转补间，结束即落在新布局位，无样式残留。重渲染期间若虚拟滚动窗口或滚动位置发生变化（位移映射不可信），本次自动放弃动画保持瞬时，不会播放错误位移。
+- **FLIP（交换/展开）**：数据变更前测量受影响元素（`tr[data-row-key]`、`th/td[data-col-key]`）的视口位置，重渲染后复测，用 `Element.animate` 播放 `translateX` / `translateY` 反转补间，结束即落在新布局位，无样式残留。重渲染期间若滚动位置或纵向虚拟占位变化，本次跳过动画。跨虚拟窗口拖动时，重新渲染的行或列沿拖动方向短距离滑入。
 - **View Transition（主题）**：过渡期间给根容器 `.stk-table` 临时设置唯一的 `view-transition-name`，并在 `<html>` 上写入 `--stk-vt-duration`，结束后自动清理；样式仅在 `stk-vt` 类型的过渡期间生效。
 - 动画进行中再次触发时：FLIP 从当前画面位置续接新动画；主题过渡按浏览器原生语义后发取代前发。
 - 同一文档一次播放一个主题过渡。

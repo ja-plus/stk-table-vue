@@ -249,6 +249,7 @@ fileTreeTip:
     'viewTransition.rowExpand': 'Expand animation',
     'viewTransition.theme': 'Theme animation',
     'viewTransition.duration': 'Duration',
-    'viewTransition.tip': 'Drag a header to reorder columns, drag a handle in the first column to reorder rows, or click an expand icon. Use the site’s appearance toggle to see the theme cross-fade.',
+    'viewTransition.virtualX': 'Horizontal virtual scroll',
+    'viewTransition.virtualY': 'Vertical virtual scroll',
     'viewTransition.expandContent': 'This is the expanded row content',
 };

@@ -257,6 +257,7 @@ export const ko = {
     'viewTransition.rowExpand': '펼침/접음 애니메이션',
     'viewTransition.theme': '테마 전환 애니메이션',
     'viewTransition.duration': '애니메이션 시간',
-    'viewTransition.tip': '헤더나 첫 열의 핸들을 드래그해 열이나 행을 옮기거나 펼침 아이콘을 클릭하세요. 문서 사이트의 테마를 전환하면 크로스페이드를 확인할 수 있습니다.',
+    'viewTransition.virtualX': '가로 가상 스크롤',
+    'viewTransition.virtualY': '세로 가상 스크롤',
     'viewTransition.expandContent': '이것은 펼친 행의 내용입니다',
 };

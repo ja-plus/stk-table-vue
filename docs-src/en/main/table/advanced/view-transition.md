@@ -58,7 +58,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## Implementation notes
 
-- **FLIP (reorder / expand)**: positions of `tr[data-row-key]` and `th/td[data-col-key]` elements are measured before the data change, re-measured after re-render, and `Element.animate` plays the `translateX` / `translateY` inverse tween. Elements settle at their new layout positions with no leftover styles. If the virtual window or scroll position shifts during re-render (position mapping untrustworthy), the animation is abandoned for that update — no wrong-direction slides.
+- **FLIP (reorder / expand)**: positions of `tr[data-row-key]` and `th/td[data-col-key]` elements are measured before the data change, re-measured after re-render, and `Element.animate` plays the `translateX` / `translateY` inverse tween. Elements settle at their new layout positions with no leftover styles. If the scroll position or vertical virtual spacers change during re-render, the animation is skipped. When a dragged row or column reappears after crossing the virtual window, it slides a short distance into place in the drag direction.
 - **View Transition (theme)**: the root container gets a unique temporary `view-transition-name` and `--stk-vt-duration` is set on `<html>` during the transition; both are cleaned up afterwards. The transition styles apply only while the `stk-vt` type is active.
 - Re-triggering mid-animation: FLIP continues from the current visual position; a new theme transition replaces the running one per native semantics.
 

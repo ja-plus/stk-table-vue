@@ -3,10 +3,10 @@ import type { FlipRunner, ViewTransitionProps } from './types';
 import { getTransitionOptions } from './utils/transition';
 
 const MAX_ELEMENTS = 4000;
+const ENTER_DISTANCE = 48;
 const ROWS = 'tbody > tr[data-row-key]';
 const CELLS = 'th[data-col-key], td[data-col-key]';
 const TOP_ANCHORS = 'tr.padding-top-tr, tr.vt-above-viewport-ph-row';
-const X_ANCHORS = '.vt-x-left, .vt-x-right';
 
 function measure(elements: Element[]) {
     return new Map(elements.map(el => [el, el.getBoundingClientRect()]));
@@ -32,7 +32,7 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
         cancelAnimations();
     });
 
-    return (kind, mutate) => {
+    return (kind, mutate, draggedItem) => {
         const current = ++revision;
         const root = rootRef.value;
         const options = getTransitionOptions(props.viewTransition, kind);
@@ -54,8 +54,10 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
 
         // 保留当前画面中的位移。复测布局前再取消旧动画，同一批渲染只播放最后一次操作。
         const first = measure(before);
-        const anchorSelector = horizontal ? `${TOP_ANCHORS}, ${X_ANCHORS}` : TOP_ANCHORS;
-        const anchors = measure(select(table, anchorSelector));
+        const keyAttr = horizontal ? 'data-col-key' : 'data-row-key';
+        const incoming = draggedItem && !before.some(el => el.getAttribute(keyAttr) === draggedItem.key) ? draggedItem : undefined;
+        // 跨窗口换列会改变横向占位宽度，滚动位置稳定时仍可用保留节点的实测位置做补间。
+        const anchors = measure(select(table, TOP_ANCHORS));
         const { scrollTop, scrollLeft } = root;
         const tbody = table.querySelector('.stk-tbody-main');
         const translateY = tbody?.getAttribute('style');
@@ -71,14 +73,13 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
 
             const after = select(table, selector, MAX_ELEMENTS);
             if (!after.length) return;
-            const anchorsAfter = select(table, anchorSelector);
+            const anchorsAfter = select(table, TOP_ANCHORS);
             if (anchorsAfter.length !== anchors.size) return;
             for (const el of anchorsAfter) {
                 const a = anchors.get(el);
                 if (!a) return;
                 const b = el.getBoundingClientRect();
                 if (Math.abs(b.top - a.top) > 1 || Math.abs(b.height - a.height) > 1) return;
-                if (horizontal && (Math.abs(b.left - a.left) > 1 || Math.abs(b.width - a.width) > 1)) return;
             }
 
             const { duration, easing } = options;
@@ -87,11 +88,17 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
                 for (const [el, b] of last) {
                     const a = first.get(el);
                     let animation: Animation;
-                    if (!a) {
-                        if (kind !== 'rowExpand') continue;
+                    if (!a && kind === 'rowExpand') {
                         animation = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(duration * 0.8), easing });
                     } else {
-                        const delta = horizontal ? a.left - b.left : a.top - b.top;
+                        let delta: number;
+                        if (a) {
+                            delta = horizontal ? a.left - b.left : a.top - b.top;
+                        } else if (incoming && el.getAttribute(keyAttr) === incoming.key) {
+                            delta = -incoming.direction * Math.min(horizontal ? b.width : b.height, ENTER_DISTANCE);
+                        } else {
+                            continue;
+                        }
                         if (Math.abs(delta) <= 1) continue;
                         const transform = horizontal ? `translateX(${delta}px)` : `translateY(${delta}px)`;
                         animation = el.animate([{ transform }, { transform: 'translate(0, 0)' }], { duration, easing });

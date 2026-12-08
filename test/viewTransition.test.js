@@ -281,6 +281,80 @@ describe('FLIP 位移路径（列/行交换、展开收起）', () => {
 });
 
 describe('FLIP 边界', () => {
+    test.each([
+        { sourceIndex: 12, animated: false },
+        { sourceIndex: 12, animated: true },
+        { sourceIndex: 0, animated: true },
+    ])('虚拟滚动后拖行落到目标索引（%j）', async ({ sourceIndex, animated }) => {
+        const stubs = installFlipStubs();
+        const wrapper = mountTable({
+            virtual: true,
+            rowHeight: 40,
+            columns: [{ type: 'dragRow', dataIndex: 'drag', width: 40 }, columns[1]],
+            dataSource: Array.from({ length: 60 }, (_, index) => ({ id: `r${index}`, name: `row-${index}` })),
+            viewTransition: { rowOrderChange: animated },
+        });
+        try {
+            Object.defineProperty(wrapper.element, 'clientHeight', { value: 320 });
+            const scroll = async top => {
+                wrapper.element.scrollTop = top;
+                wrapper.vm.initVirtualScrollY();
+                await nextTick();
+            };
+            await scroll(sourceIndex === 0 ? 0 : 400);
+            const handle = wrapper.get(`tr[data-row-i="${sourceIndex}"] .drag-row-handle`);
+            const dataTransfer = new DataTransfer();
+            dataTransfer.setDragImage = vi.fn();
+            await handle.trigger('dragstart', { dataTransfer });
+
+            await scroll(400);
+            if (sourceIndex === 0) expect(wrapper.find('tr[data-row-key="r0"]').exists()).toBe(false);
+            await wrapper.get('tr[data-row-i="15"] td').trigger('drop', { dataTransfer });
+            await flush();
+
+            expect(wrapper.emitted('row-order-change')).toEqual([[sourceIndex, 15]]);
+            expect(wrapper.vm.getTableData()[15].id).toBe(`r${sourceIndex}`);
+            expect(wrapper.find('tr.tr-dragging').exists()).toBe(false);
+            const moved = stubs.animations.filter(({ el }) => el.dataset.rowKey === `r${sourceIndex}`);
+            expect(moved.map(({ keyframes }) => keyframes[0].transform)).toEqual(
+                animated ? [sourceIndex === 0 ? 'translateY(-40px)' : 'translateY(-120px)'] : [],
+            );
+        } finally {
+            wrapper.unmount();
+            stubs.restore();
+        }
+    });
+
+    test.each([1, -1])('跨虚拟窗口拖列时，重现的列按方向入场（%s）', async direction => {
+        const wrapper = mountFlip();
+        const row = wrapper.get('tr').element;
+        row.innerHTML = '<td class="vt-x-left"></td><td data-col-key="visible"></td>';
+        const spacer = row.cells[0];
+        const visible = row.cells[1];
+        const incoming = document.createElement('td');
+        incoming.dataset.colKey = 'dragged';
+        let left = 100;
+        vi.spyOn(spacer, 'getBoundingClientRect').mockImplementation(() => ({ width: left }));
+        vi.spyOn(visible, 'getBoundingClientRect').mockImplementation(() => ({ left }));
+        vi.spyOn(incoming, 'getBoundingClientRect').mockReturnValue({ width: 80 });
+        const animate = vi.fn(() => ({ cancel() {} }));
+        Element.prototype.animate = animate;
+
+        wrapper.vm.runFlip(
+            'colOrderChange',
+            () => {
+                left = 60;
+                row.append(incoming);
+            },
+            { key: 'dragged', direction },
+        );
+        await flush();
+
+        expect(animate.mock.contexts).toEqual([visible, incoming]);
+        expect(animate.mock.calls.map(([frames]) => frames[0].transform)).toEqual(['translateX(40px)', `translateX(${-48 * direction}px)`]);
+        wrapper.unmount();
+    });
+
     test('连续换行时从当前视觉位置续接，同一批更新只播放一次', async () => {
         const wrapper = mountFlip();
         const row = wrapper.get('tr').element;

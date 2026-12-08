@@ -58,7 +58,7 @@ viewTransition?: boolean | ViewTransitionConfig;
 
 ## 구현 노트
 
-- **FLIP(교체/펼침)**: 데이터 변경 전 `tr[data-row-key]`, `th/td[data-col-key]` 위치를 측정하고 재렌더 후 재측정하여 `Element.animate`로 `translateX` / `translateY` 역 보간을 재생합니다. 애니메이션 종료 후 요소는 새 레이아웃 위치에 고정되며 잔여 스타일이 없습니다. 재렌더 중 가상 창이나 스크롤 위치가 변하면(위치 매핑이 신뢰 불가) 해당 전환의 애니메이션을 포기하고 잘못된 방향의 슬라이드를 방지합니다.
+- **FLIP(교체/펼침)**: 데이터 변경 전 `tr[data-row-key]`, `th/td[data-col-key]` 위치를 측정하고 재렌더 후 재측정하여 `Element.animate`로 `translateX` / `translateY` 역 보간을 재생합니다. 애니메이션 종료 후 요소는 새 레이아웃 위치에 고정되며 잔여 스타일이 없습니다. 다시 렌더링하는 동안 스크롤 위치나 세로 가상 스크롤의 여백이 바뀌면 애니메이션을 건너뜁니다. 가상 표시 범위를 넘어 드래그한 행이나 열이 다시 나타나면 이동 방향으로 짧게 슬라이드합니다.
 - **View Transition(테마)**: 전환 중 루트 컨테이너에 고유한 임시 `view-transition-name`을 설정하고 `<html>`에 `--stk-vt-duration`을 기록하며 종료 후 정리합니다. `stk-vt` 유형의 전환 중에만 스타일이 적용됩니다.
 - 애니메이션 중 재트리거: FLIP은 현재 화면 위치에서 이어지며, 테마 전환은 네이티브 의미대로 새로운 것이 기존 것을 대체합니다.
 

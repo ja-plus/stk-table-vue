@@ -30,7 +30,7 @@
 （v2 修订：初版四场景统一用容器级 VT 交叉淡化，验收反馈"只是 opacity 切换、体现不出位移"，遂改为 FLIP。）
 
 - **列交换 / 行交换 / 展开收起 → `useFlip.ts`**：经典 First-Last-Invert-Play——变更（mutate）前用 `getBoundingClientRect` 测受影响元素（列：全部 `th/td[data-col-key]`；行：`tr[data-row-key]`）的视口位置；同步执行数据变更后在 `nextTick` 复测，对位移超过 1px 的元素用 `Element.animate` 播放 按轴 `translateX` / `translateY` 回到零位移 的反转动画；展开时新增行（变更前不存在于 map）补 opacity 淡入。动画 fill 默认 none，结束即落在新布局位，零清理成本。与本库高亮动画同用 WAAPI，零依赖成立。
-- **可信性守卫**：FLIP 只在"两次测量间窗口稳定"时成立。以虚拟滚动的顶部占位行（padding-top / above-ph）与横向垫块为锚点复测，若锚点位置变化（自动滚动修正、窗口重算）则放弃动画保持瞬时，避免错误位移闪烁。元素总数超过 4000（非虚拟大 DOM）跳过动画。
+- **可信性守卫**：滚动位置或纵向占位发生变化时跳过动画。列重排本身可以改变横向占位宽度，保留的列按实测位置补间。拖动行或列跨窗口重新出现时，以行键或列键匹配并沿移动方向短距离滑入。元素总数超过 4000 时跳过动画。
 - **主题切换 → 保留 View Transition**：主题变更不产生位移，交叉淡化即最佳形态；且主题切换是纯 class 变化，VT 命名挂在普通 div（.stk-table）上稳定可靠。
 - **连发处理**：测量当前视觉位置后，复测新布局前再取消旧动画。同一批更新只播放最后一次位移动画。
 
@@ -85,7 +85,7 @@ SSR：`typeof document === 'undefined'` 时两路径都等同不支持降级。
 ## Risks / Trade-offs
 
 - [table-internal box 无法用 view-transition-name 做逐元素 morph] → 改用 FLIP（D2/D3），浏览器实测位移量精确。
-- [FLIP 期间若发生自动滚动/虚拟窗口重算，旧位置映射失真] → 顶部/横向锚点守卫，失真即放弃动画保持瞬时；实测连发拖拽无异常。
+- [FLIP 期间若发生自动滚动/虚拟窗口重算，旧位置映射失真] → 滚动位置与顶部锚点守卫，失真即放弃动画保持瞬时；实测连发拖拽无异常。
 - [非虚拟大 DOM 下表逐格 animate 开销] → 元素数超 4000 跳过动画。
 - [sticky 固定列参与 transform 动画的表现] → transform 与 position:sticky 兼容（动画结束后落回 sticky 位），浏览器实测固定列跟随滑动正常。
 - [主题 watcher 与父组件批量更新竞态] → 冲突表现为个别场景无动画（功能正确性不受影响），文档注明主题动画为 best-effort。

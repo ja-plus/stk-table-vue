@@ -14,6 +14,8 @@ const switches = ref({
     theme: true,
 });
 const duration = ref(250);
+const virtual = ref(true);
+const virtualX = ref(true);
 
 const viewTransition = computed<ViewTransitionConfig>(() => ({ ...switches.value, duration: duration.value }));
 
@@ -24,7 +26,9 @@ const columns = ref<StkTableColumn<any>[]>([
     { title: t('age'), dataIndex: 'age', width: 60 },
     { title: t('gender'), dataIndex: 'gender', width: 80 },
     { title: t('address'), dataIndex: 'address', width: 200 },
-    { title: t('operate'), dataIndex: '', width: 100 },
+    { title: t('email'), dataIndex: 'email', width: 200 },
+    { title: t('company'), dataIndex: 'company', width: 180 },
+    { title: t('phone'), dataIndex: 'phone', width: 140 },
 ]);
 
 const dataSource = ref(
@@ -33,6 +37,9 @@ const dataSource = ref(
         age: 18 + (index % 30),
         address: `Address ${index} ${'Long text'.repeat(index % 4)}`,
         gender: index % 2 ? 'male' : 'female',
+        email: `user${index}@example.com`,
+        company: `Company ${index % 8 + 1}`,
+        phone: `555-01${String(index).padStart(2, '0')}`,
     })),
 );
 </script>
@@ -43,19 +50,23 @@ const dataSource = ref(
             <CheckItem v-model="switches.rowOrderChange" :text="t('viewTransition.rowOrderChange')"></CheckItem>
             <CheckItem v-model="switches.rowExpand" :text="t('viewTransition.rowExpand')"></CheckItem>
             <CheckItem v-model="switches.theme" :text="t('viewTransition.theme')"></CheckItem>
+            <CheckItem v-model="virtualX" :text="t('viewTransition.virtualX')"></CheckItem>
+            <CheckItem v-model="virtual" :text="t('viewTransition.virtualY')"></CheckItem>
             <label class="vt-duration">
                 {{ t('viewTransition.duration') }}
                 <input class="input" v-model.number="duration" type="number" min="0" step="50" style="width: 64px" />
                 ms
             </label>
         </div>
-        <p class="vt-tip">{{ t('viewTransition.tip') }}</p>
         <StkTable
             v-model:columns="columns"
             row-key="name"
             style="height: 400px"
+            :virtual="virtual"
+            :virtual-x="virtualX"
             :view-transition="viewTransition"
             header-drag
+            show-overflow
             :data-source="dataSource"
             :expand-config="{ height: 80 }"
         >
@@ -77,10 +88,5 @@ const dataSource = ref(
     display: inline-flex;
     align-items: center;
     gap: 4px;
-}
-.vt-tip {
-    margin: 4px 0 8px;
-    opacity: 0.7;
-    font-size: 13px;
 }
 </style>

@@ -478,9 +478,10 @@ export type FlipKind = 'colOrderChange' | 'rowOrderChange' | 'rowExpand';
 /**
  * 以 FLIP 位移执行一次状态变更的内部函数类型。mutate 需为同步函数（变更前测量、变更后动画）。
  * 关闭/不支持环境时退化为直接调用 mutate。
+ * draggedItem 记录被拖动行或列及其移动方向，用于跨虚拟窗口入场。
  * @private
  */
-export type FlipRunner = (kind: FlipKind, mutate: () => void) => void;
+export type FlipRunner = (kind: FlipKind, mutate: () => void, draggedItem?: { key: string; direction: -1 | 1 }) => void;
 
 /** header drag config */
 export type HeaderDragConfig<DT extends Record<string, any> = any> = {
