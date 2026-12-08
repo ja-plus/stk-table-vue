@@ -540,10 +540,58 @@ describe('表头列拖动视觉反馈', () => {
         } else {
             dragEvent('dragend', src, dt);
         }
-        for (const th of [src, dst]) {
-            expect(th.classList.contains('th-dragging')).toBe(false);
-            expect(th.classList.contains('th-dragging-over')).toBe(false);
+        for (const key of ['a', 'c']) {
+            for (const el of colCells(wrapper, key)) {
+                expect(el.classList.contains('col-dragging')).toBe(false);
+                expect(el.classList.contains('col-dragging-over')).toBe(false);
+            }
         }
+        wrapper.unmount();
+    });
+});
+
+describe('行拖拽影像', () => {
+    test('行拖拽影像按可视区裁剪（列数多时不整行抓取）', async () => {
+        const wideColumns = Array.from({ length: 20 }, (_, i) => ({ dataIndex: 'c' + i, title: 'C' + i, width: '100px' }));
+        const wrapper = mount(StkTable, {
+            props: {
+                rowKey: 'id',
+                columns: [{ type: 'dragRow', dataIndex: '', key: 'drag', title: '', width: '40px' }, ...wideColumns],
+                dataSource: [{ id: 'r1', ...Object.fromEntries(wideColumns.map(c => [c.dataIndex, c.dataIndex + '1'])) }],
+            },
+        });
+        await flush();
+        const tr = wrapper.get('tbody tr[data-row-key="r1"]').element;
+        const tds = [...tr.querySelectorAll('td')];
+        expect(tds.length).toBeGreaterThan(5);
+        const rect = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height, width, height });
+        const root = wrapper.element;
+        // 表格盒子很宽，但视口只到 300px：只有前几列应进入影像
+        root.getBoundingClientRect = () => rect(0, 0, 2100, 200);
+        const viewport = { clientHeight: 800, clientWidth: 300 };
+        const restore = ['clientHeight', 'clientWidth'].map(key => {
+            const original = Object.getOwnPropertyDescriptor(document.documentElement, key);
+            Object.defineProperty(document.documentElement, key, { configurable: true, get: () => viewport[key] });
+            return () => (original ? Object.defineProperty(document.documentElement, key, original) : delete document.documentElement[key]);
+        });
+        tds.forEach((td, i) => {
+            td.getBoundingClientRect = () => rect(i * 100, 0, 100, 30);
+        });
+
+        const dt = new DataTransfer();
+        dt.setDragImage = vi.fn();
+        const handle = wrapper.get('tbody tr[data-row-key="r1"] .drag-row-handle').element;
+        handle.dispatchEvent(Object.assign(new Event('dragstart', { bubbles: true, cancelable: true }), { dataTransfer: dt, clientX: 10, clientY: 15 }));
+
+        const ghost = root.querySelector('.stk-drag-ghost');
+        expect(ghost).toBeTruthy();
+        // 视口 300px → 只有 x < 300 的单元格（每列 100px，共 3 个）进入影像
+        expect(ghost.children.length).toBe(3);
+        expect(dt.setDragImage).toHaveBeenCalledOnce();
+
+        tr.dispatchEvent(new Event('dragend', { bubbles: true }));
+        expect(root.querySelector('.stk-drag-ghost')).toBeNull();
+        restore.forEach(fn => fn());
         wrapper.unmount();
     });
 });
