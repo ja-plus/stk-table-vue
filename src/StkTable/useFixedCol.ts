@@ -3,6 +3,11 @@ import { StkTableColumn, UniqKey } from './types';
 import { VirtualScrollXStore } from './useVirtualScroll';
 import { getCalculatedColWidth } from './utils/constRefUtils';
 
+/** 无固定列时固定列 class 映射的稳定空 Map，所有 useFixedCol 实例共享同一引用。
+ *  当列配置中不存在任何 fixed 列时，fixedColClassMap 返回此常量，从而避免将
+ *  fixedShadowCols/fixedCols 加入响应式依赖，防止每次横向滚动帧都重算该 computed。 */
+const FIXED_COL_EMPTY_CLASS_MAP = new Map<UniqKey, string>();
+
 /**
  * 固定列处理
  * @returns
@@ -29,13 +34,29 @@ export function useFixedCol<DT extends Record<string, any>>(
 
     /** 固定列的class */
     const fixedColClassMap = computed(() => {
+        const headers = tableHeaders.value;
+
+        // 快速路径：列配置中无任何 fixed 列时，返回模块级稳定空 Map。
+        // 此时不读取 fixedShadowCols/fixedCols/fixedBorderLeftCols，Vue 不会将其加入依赖，
+        // 避免无固定列表格的横向滚动帧因 fixedShadowCols 刷新而重算此 computed。
+        let hasAnyFixed = false;
+        outer: for (let i = 0, len = headers.length; i < len; i++) {
+            const cols = headers[i];
+            for (let j = 0, colLen = cols.length; j < colLen; j++) {
+                if (cols[j].fixed) {
+                    hasAnyFixed = true;
+                    break outer;
+                }
+            }
+        }
+        if (!hasAnyFixed) return FIXED_COL_EMPTY_CLASS_MAP;
+
         const colMap = new Map();
         const fixedShadowColsValue = fixedShadowCols.value;
         const fixedColsValue = fixedCols.value;
         const fixedBorderLeftColsValue = fixedBorderLeftCols.value;
         const colKeyFn = colKeyGen.value;
         const fixedColShadow = props.fixedColShadow;
-        const headers = tableHeaders.value;
 
         for (let i = 0, len = headers.length; i < len; i++) {
             const cols = headers[i];

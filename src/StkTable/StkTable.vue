@@ -1591,25 +1591,24 @@ function getTRProps(row: PrivateRowDT | null | undefined, index: number) {
     const rowIndex = getAbsoluteRowIndex(index);
     const rowKey = rowKeyGen(row);
 
-    const classList = [props.rowClassName(row, rowIndex), row?.__EXP__ ? 'expanded' : '', row?.__EXP_R__ ? 'expanded-row' : ''];
+    // 直接拼接字符串，避免 classList 临时数组分配与 filter(Boolean).join(' ') 开销
+    let cls = props.rowClassName(row, rowIndex) || '';
+    if (row?.__EXP__) cls += (cls && ' ') + 'expanded';
+    if (row?.__EXP_R__) cls += (cls && ' ') + 'expanded-row';
     // 懒加载：加载中整行追加 is-tree-loading 类名（样式可覆盖）
-    if (row?.__T_LOADING__) classList.push('is-tree-loading');
+    if (row?.__T_LOADING__) cls += (cls && ' ') + 'is-tree-loading';
     // area selection row highlight
     // if (areaSelectionConfig.value.enabled) {
-    //     classList.push(...getAreaSelectionRowClass(rowIndex));
+    //     cls += (cls && ' ') + getAreaSelectionRowClass(rowIndex).join(' ');
     // }
-    if (currentRowKey.value === rowKey || row === currentRow.value) {
-        classList.push('active');
-    }
-    if (props.showTrHoverClass && (rowKey === currentHoverRowKey.value || row === currentHoverRow)) {
-        classList.push('hover');
-    }
+    if (currentRowKey.value === rowKey || row === currentRow.value) cls += (cls && ' ') + 'active';
+    if (props.showTrHoverClass && (rowKey === currentHoverRowKey.value || row === currentHoverRow)) cls += (cls && ' ') + 'hover';
 
     const result: Record<string, number | string | null> = {
         id: stkTableId + '-' + rowKey,
         'data-row-key': rowKey,
         'data-row-i': rowIndex,
-        class: classList.filter(Boolean).join(' '),
+        class: cls,
         style: null,
     };
 
@@ -1636,31 +1635,33 @@ function getTHProps(col: PrivateStkTableColumn<DT>) {
         // 键盘可访问性：可排序列的表头可被 Tab 聚焦，Enter/Space 触发排序（与 .sortable class 同条件）
         tabindex: col.sorter ? 0 : void 0,
         // class 用预拼接字符串（而非数组），降低每格 vnode diff 与 GC 开销
-        class: [
-            col.sorter ? 'sortable' : '',
-            isSorted ? 'sorter-' + sortState?.order : '',
-            col.headerClassName,
-            fixedColClassMap.value.get(colKey),
-            col.headerAlign === 'left' ? 'text-l' : col.headerAlign === 'right' ? 'text-r' : col.headerAlign === 'center' ? 'text-c' : '',
-        ]
-            .filter(Boolean)
-            .join(' '),
+        class: (() => {
+            let c = col.sorter ? 'sortable' : '';
+            if (isSorted) c += (c && ' ') + ('sorter-' + sortState?.order);
+            if (col.headerClassName) c += (c && ' ') + col.headerClassName;
+            const fixedCls = fixedColClassMap.value.get(colKey);
+            if (fixedCls) c += (c && ' ') + fixedCls;
+            if (col.headerAlign === 'left') c += (c && ' ') + 'text-l';
+            else if (col.headerAlign === 'right') c += (c && ' ') + 'text-r';
+            else if (col.headerAlign === 'center') c += (c && ' ') + 'text-c';
+            return c;
+        })(),
     };
 }
 
 function getTFProps(col: StkTableColumn<DT>) {
     const colKey = colKeyGen.value(col);
+    // 直接拼接字符串，避免 classList 临时数组分配与 filter(Boolean).join(' ') 开销
+    let cls = col.className || '';
+    const fixedCls = fixedColClassMap.value.get(colKey);
+    if (fixedCls) cls += (cls && ' ') + fixedCls;
+    if (col.type === 'seq') cls += (cls && ' ') + 'seq-column';
+    if (col.align === 'center') cls += (cls && ' ') + 'text-c';
+    else if (col.align === 'right') cls += (cls && ' ') + 'text-r';
     return {
         'data-col-key': colKey,
         style: cellStyleMap.value[TagType.TF].get(colKey),
-        class: [
-            col.className,
-            fixedColClassMap.value.get(colKey),
-            col.type === 'seq' ? 'seq-column' : '',
-            col.align === 'center' ? 'text-c' : col.align === 'right' ? 'text-r' : '',
-        ]
-            .filter(Boolean)
-            .join(' '),
+        class: cls,
     };
 }
 
@@ -1673,44 +1674,46 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
     }
 
     const cellKey = cellKeyGen(row, col);
-    const classList = [col.className, fixedColClassMap.value.get(colKey)];
+    const style = cellStyleMap.value[TagType.TD].get(colKey);
+    const fixedCls = fixedColClassMap.value.get(colKey);
 
-    if (col.align === 'center') {
-        classList.push('text-c');
-    } else if (col.align === 'right') {
-        classList.push('text-r');
+    // 快速路径：无对齐/无合并/无类型/未开启格选中的普通列（大多数列走此路径），
+    // 避免 classList 临时数组分配与 filter(Boolean).join(' ') 开销
+    if (!col.align && !col.mergeCells && !col.type && !props.cellActive) {
+        const cls = col.className && fixedCls ? col.className + ' ' + fixedCls : col.className || fixedCls || '';
+        return { 'data-col-key': colKey, style, class: cls };
     }
+
+    // 完整路径：直接拼接字符串
+    let cls = col.className || '';
+    if (fixedCls) cls += (cls && ' ') + fixedCls;
+
+    if (col.align === 'center') cls += (cls && ' ') + 'text-c';
+    else if (col.align === 'right') cls += (cls && ' ') + 'text-r';
+
     if (col.mergeCells) {
-        if (hoverMergedCells.value.has(cellKey)) {
-            classList.push('cell-hover');
-        }
-        if (activeMergedCells.value.has(cellKey)) {
-            classList.push('cell-active');
-        }
+        if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
+        if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
     }
 
-    if (props.cellActive && currentSelectedCellKey.value === cellKey) {
-        classList.push('active');
-    }
+    if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
+
     // // area selection style
     // if (areaSelectionConfig.value.enabled) {
     //     const absRowIndex = getAbsoluteRowIndex(rowIndex);
     //     classList.push(...getAreaSelectionClasses(cellKey, absRowIndex, colKey));
     // }
-    if (col.type === 'seq') {
-        classList.push('seq-column');
-    } else if (col.type === 'expand' && (row.__EXP__ ? colKeyGen.value(row.__EXP__) === colKey : false)) {
-        classList.push('expanded');
-    } else if (col.type === 'tree-node') {
-        if (row.__T_EXP__) classList.push('tree-expanded');
-    } else if (col.type === 'dragRow') {
-        classList.push('drag-row-cell');
-    }
+
+    if (col.type === 'seq') cls += (cls && ' ') + 'seq-column';
+    else if (col.type === 'expand' && (row.__EXP__ ? colKeyGen.value(row.__EXP__) === colKey : false)) cls += (cls && ' ') + 'expanded';
+    else if (col.type === 'tree-node') {
+        if (row.__T_EXP__) cls += (cls && ' ') + 'tree-expanded';
+    } else if (col.type === 'dragRow') cls += (cls && ' ') + 'drag-row-cell';
 
     return {
         'data-col-key': colKey,
-        style: cellStyleMap.value[TagType.TD].get(colKey),
-        class: classList.filter(Boolean).join(' '),
+        style,
+        class: cls,
         ...mergeCellsWrapper(row, col, rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0),
     };
 }
