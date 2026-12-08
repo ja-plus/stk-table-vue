@@ -3,6 +3,7 @@
     <div
         ref="tableContainerRef"
         class="stk-table"
+        part="container"
         :class="{
             virtual,
             'virtual-x': virtualX,
@@ -49,6 +50,7 @@
         <div class="stk-table-scroll-container">
             <table
                 class="stk-table-main"
+                part="table"
                 :style="{ width, minWidth, maxWidth }"
                 :class="{
                     'fixed-mode': props.fixedMode,
@@ -300,18 +302,20 @@
             <div
                 v-if="scrollbarOptions.enabled && showScrollbar.y"
                 class="stk-sb-thumb vertical"
+                part="scrollbar scrollbar-vertical"
                 :style="`height:${scrollbar.h}px;transform:translateY(${scrollbar.t}px)`"
                 @mousedown="onVerticalScrollbarMouseDown"
                 @touchstart.passive="onVerticalScrollbarMouseDown"
             ></div>
         </div>
-        <div v-if="(!dataSourceCopy || !dataSourceCopy.length) && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
+        <div v-if="(!dataSourceCopy || !dataSourceCopy.length) && showNoData" class="stk-table-no-data" part="no-data" :class="{ 'no-data-full': noDataFull }">
             <slot name="empty">暂无数据</slot>
         </div>
         <slot name="customBottom"></slot>
         <div
             v-if="scrollbarOptions.enabled && showScrollbar.x"
             class="stk-sb-thumb horizontal"
+            part="scrollbar scrollbar-horizontal"
             :style="`width:${scrollbar.w}px;transform:translateX(${scrollbar.l}px)`"
             @mousedown="onHorizontalScrollbarMouseDown"
             @touchstart.passive="onHorizontalScrollbarMouseDown"
@@ -1940,10 +1944,12 @@ let scrollRAFScheduled = false;
  */
 function onTableScroll(e: Event) {
     if (!e?.target || scrollRAFScheduled) return;
+    // 必须在同步阶段取值：Web Component 形态下容器位于 shadow 树内，派发结束后 event.target 会被置为 null
+    // （light DOM 下不会），rAF 回调里再读会抛 "Cannot destructure property 'scrollTop' of 'e.target'"。
+    const { scrollTop, scrollLeft } = e.target as HTMLElement;
     scrollRAFScheduled = true;
     requestAnimationFrame(() => {
         scrollRAFScheduled = false;
-        const { scrollTop, scrollLeft } = e.target as HTMLElement;
         const { scrollTop: vScrollTop } = virtualScroll.value;
         const { scrollLeft: vScrollLeft } = virtualScrollX.value;
         // 在 experimental.scrollY 模式下，纵向滚动通过 transform 模拟，DOM scrollTop 始终为 0，

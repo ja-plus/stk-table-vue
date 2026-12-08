@@ -10,7 +10,7 @@ import {
     AreaSelectionSetterOption,
 } from '../types';
 import { VirtualScrollStore, VirtualScrollXStore } from '../useVirtualScroll';
-import { getClosestColKey, getClosestTd, getClosestTr, getClosestTrIndex } from '../utils';
+import { getActiveElement, getClosestColKey, getClosestTd, getClosestTr, getClosestTrIndex, elementFromPointIn, getEventTarget } from '../utils';
 import { getCalculatedColWidth } from '../utils/constRefUtils';
 import { MY_FN_NAME } from './const';
 
@@ -695,7 +695,8 @@ function useAreaSelectionImpl<DT extends Record<string, any>>(
 
     /** 从 MouseEvent 目标元素更新选区 */
     function updateSelectionFromEvent(e: MouseEvent) {
-        const target = e.target as HTMLElement;
+        // 由 document 级 mousemove 调用：跨 shadow 边界后 e.target 会被重定向为宿主元素，取 composedPath 起点
+        const target = getEventTarget(e);
         if (!target) return;
 
         const rowIndex = getClosestTrIndex(target);
@@ -785,11 +786,12 @@ function useAreaSelectionImpl<DT extends Record<string, any>>(
         const x = Math.max(left + POINT_EDGE_OFFSET, Math.min(lastMouseClientX, right - POINT_EDGE_OFFSET));
         const y = Math.max(headerBottom + POINT_EDGE_OFFSET, Math.min(lastMouseClientY, bottom - POINT_EDGE_OFFSET));
 
-        const el = document.elementFromPoint(x, y);
+        // 下钻 shadow root：document.elementFromPoint 命中边界时只会返回宿主元素，拿不到边缘单元格
+        const el = elementFromPointIn(container, x, y);
         if (!el) return;
 
-        const td = getClosestTd(el as HTMLElement);
-        const tr = getClosestTr(el as HTMLElement);
+        const td = getClosestTd(el);
+        const tr = getClosestTr(el);
         if (!td || !tr) return;
 
         const rowIndex = getClosestTrIndex(tr);
@@ -888,7 +890,8 @@ function useAreaSelectionImpl<DT extends Record<string, any>>(
         // 防止虚拟滚动移除 DOM 时焦点被动丢失，导致后续 keydown 无法冒泡到容器
         // en: Prevent focus loss when virtual scroll removes DOM, causing subsequent keydown events to not bubble to the container
         const container = tableContainerRef.value;
-        const activeEl = document.activeElement as HTMLElement | null;
+        // 容器在 shadow root 内时 document.activeElement 只会是宿主元素，contains 判定恒 false
+        const activeEl = getActiveElement(container) as HTMLElement | null;
         if (container && activeEl && container.contains(activeEl) && activeEl !== container) {
             container.focus({ preventScroll: true });
         }

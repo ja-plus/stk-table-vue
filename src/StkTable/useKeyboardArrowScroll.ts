@@ -1,6 +1,7 @@
 import { ComputedRef, Ref, ShallowRef, onBeforeUnmount, onMounted, watch } from 'vue';
 import { AreaSelectionConfig, StkTableColumn } from './types';
 import { VirtualScrollStore, VirtualScrollXStore } from './useVirtualScroll';
+import { getActiveElement } from './utils';
 
 /** 翻页按键 */
 const ScrollCodes = {
@@ -106,14 +107,16 @@ export function useKeyboardArrowScroll<DT extends Record<string, any>>(
 
     /**
      * 键盘可访问性判定：焦点是否落在表格容器内部（含容器自身）。
-     * 通过 document.activeElement 即时读取，无需额外 focus 监听与状态维护，
+     * 通过即时读取活动元素实现，无需额外 focus 监听与状态维护，
      * 也不会在容器外元素聚焦时误吞按键。
+     * 取容器所在具体根的 activeElement：Web Component 形态下容器在 shadow root 内，
+     * document.activeElement 只会返回宿主元素。
      */
     function isTableEngaged(): boolean {
         if (isMouseOver) return true;
         const el = targetElement.value;
         if (!el) return false;
-        const active = document.activeElement;
+        const active = getActiveElement(el);
         return !!active && (active === el || el.contains(active));
     }
 

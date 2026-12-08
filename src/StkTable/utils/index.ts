@@ -329,3 +329,59 @@ export function debounce<T extends (...args: any[]) => any>(fn: T, delay: number
         }, delay);
     };
 }
+
+/**
+ * 取当前聚焦元素，兼容 Shadow DOM。
+ *
+ * WHY: 元素在 shadow root 内聚焦时，`document.activeElement` 只会返回宿主元素（事件/焦点在边界被 retarget），
+ * 以 `container.contains(document.activeElement)` 判定归属的写法会恒为 false。
+ * 改为从元素所在的具体根（Document | ShadowRoot）读取：light DOM 下 `getRootNode()` 即 document，与原写法等价。
+ */
+export function getActiveElement(from?: Element | null): Element | null {
+    if (from) {
+        const active = (from.getRootNode() as Document | ShadowRoot).activeElement;
+        if (active) return active;
+    }
+    return document.activeElement;
+}
+
+/**
+ * 取事件的真实来源元素，兼容 Shadow DOM。
+ *
+ * WHY: 绑定在 document/window 上的监听收到的事件跨 shadow 边界后 `e.target` 被重定向为宿主元素，
+ * 无法再 `closest()` 到表格内部的 td/tr。`composedPath()[0]` 始终是原始目标；
+ * light DOM 下它与 `e.target` 相同，故不改变既有行为。
+ */
+export function getEventTarget(e: Event): HTMLElement | null {
+    const path = typeof e.composedPath === 'function' ? e.composedPath() : null;
+    const t = path && path.length ? path[0] : e.target;
+    return t instanceof HTMLElement ? t : null;
+}
+
+/**
+ * 在元素所属的具体根内按 id 查找，兼容 Shadow DOM。
+ *
+ * WHY: 行 id 写在 shadow root 内部的 `<tr>` 上，`document.getElementById` 看不见 shadow 内节点。
+ */
+export function getElementByIdIn<T extends Element = HTMLElement>(from: Element | null | undefined, id: string): T | null {
+    const root = from?.getRootNode() as Document | ShadowRoot | undefined;
+    const found = root?.getElementById?.(id);
+    return (found ?? document.getElementById(id)) as T | null;
+}
+
+/**
+ * 取坐标处、且属于 container 子树的最深层元素，兼容 Shadow DOM。
+ *
+ * WHY: `document.elementFromPoint` 命中 shadow 边界时返回宿主而非内部单元格，
+ * 需要逐层下钻 shadowRoot；下钻后用 `contains` 收敛，避免拿到页面上其他组件的元素。
+ */
+export function elementFromPointIn<T extends Element = HTMLElement>(container: Element | null | undefined, x: number, y: number): T | null {
+    if (!container) return null;
+    let el = document.elementFromPoint(x, y);
+    while (el && (el as HTMLElement).shadowRoot) {
+        const inner = (el as HTMLElement).shadowRoot!.elementFromPoint(x, y);
+        if (!inner || inner === el) break;
+        el = inner;
+    }
+    return el && container.contains(el) ? (el as T) : null;
+}

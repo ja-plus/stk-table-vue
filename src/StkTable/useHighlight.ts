@@ -2,6 +2,7 @@ import { Ref, computed } from 'vue';
 import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_COLOR, HIGHLIGHT_DURATION, HIGHLIGHT_ROW_CLASS } from './const';
 import { HighlightConfig, UniqKey } from './types';
 import { HighlightDimCellOption, HighlightDimRowOption } from './types/highlightDimOptions';
+import { getElementByIdIn } from './utils';
 
 /** 存放高亮行信息 */
 type HighlightDimRowStore = {
@@ -161,7 +162,7 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
             } else {
                 // -------- use Element.animate
                 for (let i = 0; i < rowKeyValues.length; i++) {
-                    const rowEl = document.getElementById(stkTableId + '-' + String(rowKeyValues[i])) as HTMLTableRowElement | null;
+                    const rowEl = getElementByIdIn<HTMLTableRowElement>(tableContainerRef.value, stkTableId + '-' + String(rowKeyValues[i]));
                     if (!rowEl) continue;
                     rowEl.animate(keyframe, duration);
                 }
@@ -182,7 +183,7 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
         const rowElTemp: HTMLTableRowElement[] = [];
         for (let i = 0; i < rowKeyValues.length; i++) {
             const rowKeyValue = rowKeyValues[i];
-            const rowEl = document.getElementById(stkTableId + '-' + String(rowKeyValue)) as HTMLTableRowElement | null;
+            const rowEl = getElementByIdIn<HTMLTableRowElement>(tableContainerRef.value, stkTableId + '-' + String(rowKeyValue));
             if (!rowEl) continue;
             if (rowEl.classList.contains(className)) {
                 rowEl.classList.remove(className);
@@ -237,7 +238,7 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
      * @returns 是否应该从store中删除（ignoreInvisible为true且DOM不存在时返回true）
      */
     function updateRowAnimation(rowKeyValue: UniqKey, store: HighlightDimRowStore, timeOffset: number): boolean {
-        const rowEl = document.getElementById(stkTableId + '-' + String(rowKeyValue));
+        const rowEl = getElementByIdIn(tableContainerRef.value, stkTableId + '-' + String(rowKeyValue));
         const { visible, ignoreInvisible } = store;
         if (!rowEl) {
             // ignoreInvisible: 获取不到dom则直接丢弃，不再循环计算
