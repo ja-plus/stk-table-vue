@@ -13,66 +13,66 @@
 }
 
 .stk-table {
-    --row-height: 28px;
+    --row-height: var(--stk-row-height, 28px);
     --header-row-height: var(--row-height);
     --footer-row-height: var(--row-height);
-    --cell-padding-y: 0;
-    --cell-padding-x: 8px;
-    --resize-handle-width: 4px;
-    --border-color: #e8e8f4;
-    --border-width: 1px;
-    --td-bgc: #fff;
-    --td-hover-color: hsl(207, 90%, 70%);
-    --td-active-color: hsl(207, 90%, 54%);
-    --th-bgc: #f1f1f9;
-    --tf-bgc: #f1f1f9;
-    --th-color: #272841;
-    --tr-active-bgc: rgb(230, 247, 255);
-    --tr-hover-bgc: #e6f7ff;
+    --cell-padding-y: var(--stk-cell-padding-y, 0);
+    --cell-padding-x: var(--stk-cell-padding-x, 8px);
+    --resize-handle-width: var(--stk-resize-handle-width, 4px);
+    --border-color: var(--stk-border-color, #e8e8f4);
+    --border-width: var(--stk-border-width, 1px);
+    --td-bgc: var(--stk-td-bgc, #fff);
+    --td-hover-color: var(--stk-td-hover-color, hsl(207, 90%, 70%));
+    --td-active-color: var(--stk-td-active-color, hsl(207, 90%, 54%));
+    --th-bgc: var(--stk-th-bgc, #f1f1f9);
+    --tf-bgc: var(--stk-tf-bgc, #f1f1f9);
+    --th-color: var(--stk-th-color, #272841);
+    --tr-active-bgc: var(--stk-tr-active-bgc, rgb(230, 247, 255));
+    --tr-hover-bgc: var(--stk-tr-hover-bgc, #e6f7ff);
     --bg-border-top: linear-gradient(180deg, var(--border-color) var(--border-width), transparent var(--border-width));
     --bg-border-right: linear-gradient(270deg, var(--border-color) var(--border-width), transparent var(--border-width));
     --bg-border-bottom: linear-gradient(0deg, var(--border-color) var(--border-width), transparent var(--border-width));
     --bg-border-left: linear-gradient(90deg, var(--border-color) var(--border-width), transparent var(--border-width));
-    --highlight-color: #71a2fd;
-    --highlight-duration: 2s;
-    --highlight-timing-function: linear;
+    --highlight-color: var(--stk-highlight-color, #71a2fd);
+    --highlight-duration: var(--stk-highlight-duration, 2s);
+    --highlight-timing-function: var(--stk-highlight-timing-function, linear);
     /* 斑马纹颜色*/
-    --stripe-bgc: #fafafc;
+    --stripe-bgc: var(--stk-stripe-bgc, #fafafc);
 
-    --sort-arrow-color: #757699;
-    --sort-arrow-hover-color: #8f90b5;
-    --sort-arrow-active-color: #1b63d9;
-    --sort-arrow-active-sub-color: #cbcbe1;
+    --sort-arrow-color: var(--stk-sort-arrow-color, #757699);
+    --sort-arrow-hover-color: var(--stk-sort-arrow-hover-color, #8f90b5);
+    --sort-arrow-active-color: var(--stk-sort-arrow-active-color, #1b63d9);
+    --sort-arrow-active-sub-color: var(--stk-sort-arrow-active-sub-color, #cbcbe1);
 
-    --fold-icon-color: #757699;
-    --fold-icon-hover-color: #8f90b5;
+    --fold-icon-color: var(--stk-fold-icon-color, #757699);
+    --fold-icon-hover-color: var(--stk-fold-icon-hover-color, #8f90b5);
     /** 树形懒加载 loading 图标颜色 */
-    --tree-loading-color: #757699;
+    --tree-loading-color: var(--stk-tree-loading-color, #757699);
     /** 树形层级引导线颜色 / 线宽 */
-    --tree-guide-color: #d0d1e0;
-    --tree-guide-width: 1px;
+    --tree-guide-color: var(--stk-tree-guide-color, #d0d1e0);
+    --tree-guide-width: var(--stk-tree-guide-width, 1px);
     /** 树形缩进的一格宽度：缩进、箭头/占位、引导线步长共用此值，换更宽箭头时整体同步 */
-    --tree-indent-width: 16px;
+    --tree-indent-width: var(--stk-tree-indent-width, 16px);
     /** 列宽拖动指示器颜色 */
-    --col-resize-indicator-color: #87879c;
+    --col-resize-indicator-color: var(--stk-col-resize-indicator-color, #87879c);
 
     /** 固定列阴影颜色 */
-    --fixed-col-shadow-color-from: rgba(0, 0, 0, 0.1);
-    --fixed-col-shadow-color-to: rgba(0, 0, 0, 0);
+    --fixed-col-shadow-color-from: var(--stk-fixed-col-shadow-color-from, rgba(0, 0, 0, 0.1));
+    --fixed-col-shadow-color-to: var(--stk-fixed-col-shadow-color-to, rgba(0, 0, 0, 0));
 
     /** 拖动行hover背景 */
-    --drag-handle-hover-color: #d0d1e0;
+    --drag-handle-hover-color: var(--stk-drag-handle-hover-color, #d0d1e0);
 
     /** 自定义滚动条颜色 */
-    --sb-thumb-color: #c1c1d7;
-    --sb-thumb-hover-color: #a8a8c1;
+    --sb-thumb-color: var(--stk-sb-thumb-color, #c1c1d7);
+    --sb-thumb-hover-color: var(--stk-sb-thumb-hover-color, #a8a8c1);
 
     /** 单元格选区 */
-    --cs-bgc: #d3eafd;
-    --cs-bc: #2196f3;
+    --cs-bgc: var(--stk-cs-bgc, #d3eafd);
+    --cs-bc: var(--stk-cs-bc, #2196f3);
     /** 行拖拽选区 */
-    --rs-bgc: #e8f3ff;
-    --rs-bc: #2a7ee4;
+    --rs-bgc: var(--stk-rs-bgc, #e8f3ff);
+    --rs-bc: var(--stk-rs-bc, #2a7ee4);
 
 
     // contain: layout paint size;
@@ -95,45 +95,45 @@
 
     /**深色模式 */
     &.dark {
-        --th-bgc: #202029;
-        --tf-bgc: #202029;
-        --th-color: #c0c0d1;
-        --td-bgc: #1b1b24;
-        --td-hover-color: hsl(219, 59%, 60%);
-        --td-active-color: hsl(219, 59%, 51%);
-        --border-color: #292933;
-        --tr-active-bgc: #283f63;
-        --tr-hover-bgc: #1a2b46;
-        --table-bgc: #1b1b24;
+        --th-bgc: var(--stk-th-bgc, #202029);
+        --tf-bgc: var(--stk-tf-bgc, #202029);
+        --th-color: var(--stk-th-color, #c0c0d1);
+        --td-bgc: var(--stk-td-bgc, #1b1b24);
+        --td-hover-color: var(--stk-td-hover-color, hsl(219, 59%, 60%));
+        --td-active-color: var(--stk-td-active-color, hsl(219, 59%, 51%));
+        --border-color: var(--stk-border-color, #292933);
+        --tr-active-bgc: var(--stk-tr-active-bgc, #283f63);
+        --tr-hover-bgc: var(--stk-tr-hover-bgc, #1a2b46);
+        --table-bgc: var(--stk-table-bgc, #1b1b24);
         /* 不能用rgba，因为固定列时，会变成半透明*/
-        --highlight-color: #1e4c99;
+        --highlight-color: var(--stk-highlight-color, #1e4c99);
 
-        --stripe-bgc: #202029;
+        --stripe-bgc: var(--stk-stripe-bgc, #202029);
 
-        --sort-arrow-color: #5d6064;
-        --sort-arrow-hover-color: #727782;
-        --sort-arrow-active-color: #d0d1d2;
-        --sort-arrow-active-sub-color: #5d6064;
+        --sort-arrow-color: var(--stk-sort-arrow-color, #5d6064);
+        --sort-arrow-hover-color: var(--stk-sort-arrow-hover-color, #727782);
+        --sort-arrow-active-color: var(--stk-sort-arrow-active-color, #d0d1d2);
+        --sort-arrow-active-sub-color: var(--stk-sort-arrow-active-sub-color, #5d6064);
 
-        --fold-icon-color: #5d6064;
-        --fold-icon-hover-color: #727782;
-        --tree-loading-color: #5d6064;
-        --tree-guide-color: #3a3a48;
+        --fold-icon-color: var(--stk-fold-icon-color, #5d6064);
+        --fold-icon-hover-color: var(--stk-fold-icon-hover-color, #727782);
+        --tree-loading-color: var(--stk-tree-loading-color, #5d6064);
+        --tree-guide-color: var(--stk-tree-guide-color, #3a3a48);
 
-        --col-resize-indicator-color: #5d6064;
+        --col-resize-indicator-color: var(--stk-col-resize-indicator-color, #5d6064);
 
-        --fixed-col-shadow-color-from: rgba(135, 135, 156, 0.1);
-        --fixed-col-shadow-color-to: rgba(135, 135, 156, 0);
+        --fixed-col-shadow-color-from: var(--stk-fixed-col-shadow-color-from, rgba(135, 135, 156, 0.1));
+        --fixed-col-shadow-color-to: var(--stk-fixed-col-shadow-color-to, rgba(135, 135, 156, 0));
 
-        --drag-handle-hover-color: #5d6064;
+        --drag-handle-hover-color: var(--stk-drag-handle-hover-color, #5d6064);
 
-        --sb-thumb-color: rgba(93, 96, 100, 0.9);
-        --sb-thumb-hover-color: rgb(114, 119, 130);
+        --sb-thumb-color: var(--stk-sb-thumb-color, rgba(93, 96, 100, 0.9));
+        --sb-thumb-hover-color: var(--stk-sb-thumb-hover-color, rgb(114, 119, 130));
 
-        --cs-bgc: #2a3f6b;
-        --cs-bc: #386ccc;
-        --rs-bgc: #223555;
-        --rs-bc: #4b8ef0;
+        --cs-bgc: var(--stk-cs-bgc, #2a3f6b);
+        --cs-bc: var(--stk-cs-bc, #386ccc);
+        --rs-bgc: var(--stk-rs-bgc, #223555);
+        --rs-bc: var(--stk-rs-bc, #4b8ef0);
 
         /* background-color: var(--table-bgc); */
         /* ⭐这里加background-color会导致表格出滚动白屏*/
