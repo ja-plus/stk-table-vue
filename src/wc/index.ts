@@ -55,86 +55,134 @@ const RENAMED_TARGETS = new Set<string>(Object.values(RENAMED_EVENTS));
  *
  * attribute 同步与 expose 代理由 Vue CE 运行时负责，无需在此重复实现。
  */
-class StkTableElement extends StkTableCE {
-    /** 改名转发器；未连接时为 undefined */
-    private __RENAME__?: (e: Event) => void;
-    /**
-     * 各改名事件的宿主监听数。
-     * 实测每个滚动帧都要新建 + 派发一次 CustomEvent，是 WC 相对光 DOM 的主要脚本开销来源，
-     * 因此只在确实有人监听 `stk-*` 时才真正派发（拦截本身必须常驻，否则宿主会收到带组件载荷的 `scroll`）。
-     */
-    private __RENAME_REFS__: Record<string, number> = {};
+function createElementClass(): CustomElementConstructor {
+    return class extends StkTableCE {
+        /** 改名转发器；未连接时为 undefined */
+        private __RENAME__?: (e: Event) => void;
+        /**
+         * 各改名事件的宿主监听数。
+         * 实测每个滚动帧都要新建 + 派发一次 CustomEvent，是 WC 相对光 DOM 的主要脚本开销来源，
+         * 因此只在确实有人监听 `stk-*` 时才真正派发（拦截本身必须常驻，否则宿主会收到带组件载荷的 `scroll`）。
+         */
+        private __RENAME_REFS__: Record<string, number> = {};
 
-    /** 记录宿主对改名事件的订阅数，用于决定是否需要真的派发 */
-    addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void {
-        if (RENAMED_TARGETS.has(type)) {
-            this.__RENAME_REFS__[type] = (this.__RENAME_REFS__[type] || 0) + 1;
-        }
-        super.addEventListener(type, listener, options);
-    }
-
-    removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void {
-        if (RENAMED_TARGETS.has(type) && this.__RENAME_REFS__[type]) {
-            this.__RENAME_REFS__[type] -= 1;
-        }
-        super.removeEventListener(type, listener, options);
-    }
-
-    connectedCallback(): void {
-        for (const child of Array.from(this.children)) {
-            const slotName = child.getAttribute('slot');
-            if (!slotName || !SCOPED_SLOT_NAMES.includes(slotName)) continue;
-            child.removeAttribute('slot');
-            if (!warnedScopedSlots.has(slotName)) {
-                warnedScopedSlots.add(slotName);
-                console.warn(`[stk-table] 具名作用域插槽 "${slotName}" 在 Web Component 形态下不可用（light DOM 无法传递 slot props），已忽略该节点以保持内置渲染。替代方案见文档「非 Vue 集成」能力差异表。`);
+        /** 记录宿主对改名事件的订阅数，用于决定是否需要真的派发 */
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void {
+            if (RENAMED_TARGETS.has(type)) {
+                this.__RENAME_REFS__[type] = (this.__RENAME_REFS__[type] || 0) + 1;
             }
+            super.addEventListener(type, listener, options);
         }
-        if (!this.__RENAME__) {
-            // 只转译组件自己发出的事件：原生 scroll 是普通 Event，没有数组 detail
-            this.__RENAME__ = (e: Event) => {
-                const to = RENAMED_EVENTS[e.type];
-                if (!to) return;
-                const detail = (e as CustomEvent).detail;
-                if (!(e instanceof CustomEvent) || !Array.isArray(detail)) return;
-                // 无条件拦下原始事件：宿主监听 `scroll` 时只应看到原生滚动
-                e.stopImmediatePropagation();
-                // 无人订阅改名事件时不再新建 CustomEvent，避免每帧无谓的分配与派发
-                if (this.__RENAME_REFS__[to]) {
-                    this.dispatchEvent(new CustomEvent(to, { detail }));
+
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void {
+            if (RENAMED_TARGETS.has(type) && this.__RENAME_REFS__[type]) {
+                this.__RENAME_REFS__[type] -= 1;
+            }
+            super.removeEventListener(type, listener, options);
+        }
+
+        connectedCallback(): void {
+            for (const child of Array.from(this.children)) {
+                const slotName = child.getAttribute('slot');
+                if (!slotName || !SCOPED_SLOT_NAMES.includes(slotName)) continue;
+                child.removeAttribute('slot');
+                if (!warnedScopedSlots.has(slotName)) {
+                    warnedScopedSlots.add(slotName);
+                    console.warn(
+                        `[stk-table] 具名作用域插槽 "${slotName}" 在 Web Component 形态下不可用（light DOM 无法传递 slot props），已忽略该节点以保持内置渲染。替代方案见文档「非 Vue 集成」能力差异表。`,
+                    );
                 }
-            };
-            for (const from of Object.keys(RENAMED_EVENTS)) {
-                this.addEventListener(from, this.__RENAME__);
             }
+            if (!this.__RENAME__) {
+                // 只转译组件自己发出的事件：原生 scroll 是普通 Event，没有数组 detail
+                this.__RENAME__ = (e: Event) => {
+                    const to = RENAMED_EVENTS[e.type];
+                    if (!to) return;
+                    const detail = (e as CustomEvent).detail;
+                    if (!(e instanceof CustomEvent) || !Array.isArray(detail)) return;
+                    // 无条件拦下原始事件：宿主监听 `scroll` 时只应看到原生滚动
+                    e.stopImmediatePropagation();
+                    // 无人订阅改名事件时不再新建 CustomEvent，避免每帧无谓的分配与派发
+                    if (this.__RENAME_REFS__[to]) {
+                        this.dispatchEvent(new CustomEvent(to, { detail }));
+                    }
+                };
+                for (const from of Object.keys(RENAMED_EVENTS)) {
+                    this.addEventListener(from, this.__RENAME__);
+                }
+            }
+            super.connectedCallback();
         }
-        super.connectedCallback();
-    }
 
-    disconnectedCallback(): void {
-        if (this.__RENAME__) {
-            for (const from of Object.keys(RENAMED_EVENTS)) {
-                this.removeEventListener(from, this.__RENAME__);
+        disconnectedCallback(): void {
+            if (this.__RENAME__) {
+                for (const from of Object.keys(RENAMED_EVENTS)) {
+                    this.removeEventListener(from, this.__RENAME__);
+                }
+                this.__RENAME__ = void 0;
             }
-            this.__RENAME__ = void 0;
+            super.disconnectedCallback();
         }
-        super.disconnectedCallback();
-    }
+    };
 }
 
-const TAG = 'stk-table';
+/** 默认标签使用的元素类 */
+const StkTableElement = createElementClass();
+
+/** 默认标签名 */
+export const DEFAULT_TAG = 'stk-table';
+
+/** 已提示过"名字被他人占用"的标签，避免多实例重复刷屏 */
+const warnedTags = new Set<string>();
+
+/** 本模块真正 define 过的类——自定义元素规范要求一个构造器只能 define 一次 */
+const usedClasses = new Set<CustomElementConstructor>();
+
+/** 本模块注册的 标签 → 类 */
+const ourRegistrations = new Map<string, CustomElementConstructor>();
 
 /**
- * 幂等地注册 `<stk-table>`。模块加载时自动调用一次；
- * 导出以便宿主在自定义构建流程中显式调用，也让重复注册可被单测覆盖。
+ * 注册自定义元素，幂等，且**对版本错位可见**。
  *
- * @returns 已注册的自定义元素类（重复调用返回同一个类，不抛错）
+ * 三种情况：
+ * - 该名字已由本产物注册 → 静默返回，不影响已挂载元素；
+ * - 该名字被**别的构建**占着（页面同时引了旧版与新版产物）→ 本次不生效并告警。
+ *   此前这里是静默返回，宿主只会遇到"赋了 columns 却什么都不渲染"且零报错；
+ * - 名字空闲 → 注册。
+ *
+ * 另起标签名（`defineStkTable('stk-table-v2')`）可与已存在的版本并行。注意**不能复用同一个
+ * 构造器**——`CustomElementRegistry.define` 对已用过的构造器会抛 DOMException，
+ * 因此每次新标签都会生成一个新的元素类。手写 d.ts 的 `HTMLElementTagNameMap` 只增强默认名，
+ * 别名需自行断言类型。
+ *
+ * @param tag 标签名，按自定义元素规范必须含连字符
+ * @returns 该标签当前实际对应的元素类
  */
-export function defineStkTable(): typeof StkTableElement {
+export function defineStkTable(tag: string = DEFAULT_TAG): CustomElementConstructor {
     if (typeof customElements === 'undefined') return StkTableElement;
-    const registered = customElements.get(TAG) as typeof StkTableElement | undefined;
-    if (!registered) customElements.define(TAG, StkTableElement);
-    return registered || StkTableElement;
+    // 名称不合法时 define 会抛 SyntaxError；这里拦下来变成可读提示
+    if (!tag.includes('-')) {
+        console.warn(`[stk-table] 标签名 "${tag}" 不符合自定义元素规范（必须含连字符），已跳过注册。`);
+        return StkTableElement;
+    }
+    const ours = ourRegistrations.get(tag);
+    if (ours) return ours;
+    const taken = customElements.get(tag);
+    if (taken) {
+        if (!warnedTags.has(tag)) {
+            warnedTags.add(tag);
+            console.warn(
+                `[stk-table] 标签 <${tag}> 已被其他实现（${taken.name || 'anonymous'}）注册，本次加载的产物未生效。若需并存，请用 defineStkTable('其它含连字符的名字') 为本版本另起标签。`,
+            );
+        }
+        return taken;
+    }
+    // 默认类只允许被 define 一次，后续标签各用一个新类
+    const ctor = usedClasses.size ? createElementClass() : StkTableElement;
+    customElements.define(tag, ctor);
+    usedClasses.add(ctor);
+    ourRegistrations.set(tag, ctor);
+    return ctor;
 }
 
 defineStkTable();

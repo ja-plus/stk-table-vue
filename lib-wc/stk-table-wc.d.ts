@@ -214,7 +214,10 @@ export interface StkTableMethodsLike<DT extends AnyRow = AnyRow> {
     /** 清除所有自适应行高缓存 */
     clearAllAutoHeight(): void;
     /** 设置树节点展开（懒加载时为 async） */
-    setTreeExpand(row: UniqKey | DT | (UniqKey | DT)[], option?: { expand?: boolean; all?: boolean; level?: number; parents?: boolean }): void | Promise<void>;
+    setTreeExpand(
+        row: UniqKey | DT | (UniqKey | DT)[],
+        option?: { expand?: boolean; all?: boolean; level?: number; parents?: boolean },
+    ): void | Promise<void>;
     /** 强制重载树节点子节点（treeConfig.lazy） */
     reloadTreeNode(rowKeyOrRow: UniqKey | DT): Promise<void>;
     /** 获取区域选取结果 */
@@ -248,10 +251,7 @@ type StkTableEventApi<DT extends AnyRow> = {
  * 若 `HTMLElement` 排在前面，DOM 自带的 `scrollTo(options: ScrollToOptions)`（number 型 top/left）
  * 与 `addEventListener(type: string, ...)` 会先命中，导致本库的重载与具名事件 detail 类型失效。
  */
-export type StkTableElementLike<DT extends AnyRow = AnyRow> = StkTableEventApi<DT> &
-    StkTableMethodsLike<DT> &
-    StkTablePropsLike<DT> &
-    HTMLElement;
+export type StkTableElementLike<DT extends AnyRow = AnyRow> = StkTableEventApi<DT> & StkTableMethodsLike<DT> & StkTablePropsLike<DT> & HTMLElement;
 
 /** `<stk-table>` 元素 */
 export type StkTableElement = StkTableElementLike<AnyRow>;
@@ -265,7 +265,21 @@ declare global {
 /** `defineCustomElement` 产出的基础自定义元素类 */
 export declare const StkTableCE: CustomElementConstructor;
 
-/** 实际注册的元素类（承担作用域插槽防护） */
+/** 实际注册的元素类（承担作用域插槽防护与事件改名） */
 export declare const StkTableElement: new () => StkTableElement;
+
+/** 默认标签名 */
+export declare const DEFAULT_TAG = 'stk-table';
+
+/**
+ * 注册自定义元素；模块加载时已按默认名自动调用一次。
+ *
+ * 幂等：同一份产物重复加载静默跳过。若标签名已被**其它构建**占用（页面同时引入两个版本），
+ * 本次不生效并输出一条告警——不会抛错，也不会影响已挂载元素。
+ * 传入其它含连字符的名字可与已存在的版本并行注册（类型增强只覆盖默认名，别名需自行断言）。
+ *
+ * @returns 该标签当前实际对应的元素类
+ */
+export declare function defineStkTable(tag?: string): CustomElementConstructor;
 
 export default StkTableElement;

@@ -9,7 +9,7 @@
  * Shadow DOM 下的样式隔离 / ::part / 插槽等行为断言在真实浏览器里覆盖（见同目录 wc-browser.mjs）。
  */
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { defineStkTable, StkTableElement } from '../../src/wc/index';
+import { DEFAULT_TAG, defineStkTable, StkTableElement } from '../../src/wc/index';
 
 type AnyEl = any;
 
@@ -141,5 +141,70 @@ describe('defineExpose 代理', () => {
         expect(el.getTableData()).toHaveLength(2);
         // sortCol 为 ComputedRef，运行时 unref 后是值而非 ref 对象
         expect(el.sortCol && typeof el.sortCol === 'object' && 'value' in el.sortCol ? 'ref' : 'unref').toBe('unref');
+    });
+});
+
+describe('注册守卫：幂等、版本错位可见、别名并行', () => {
+    /** 用一个与产物无关的类占住某个标签名，模拟"页面已存在另一个版本" */
+    class ForeignTable extends HTMLElement {
+        connectedCallback(): void {
+            this.innerHTML = '<b>foreign</b>';
+        }
+    }
+
+    it('同名字被其它构建占用时不生效但会告警（此前是静默失败）', () => {
+        const tag = 'stk-table-taken';
+        customElements.define(tag, ForeignTable);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const active = defineStkTable(tag);
+
+        // 返回的是占用者，而不是本产物；且没有覆盖注册
+        expect(active).toBe(ForeignTable);
+        expect(customElements.get(tag)).toBe(ForeignTable);
+        // 每个标签名只提示一次
+        expect(warn).toHaveBeenCalledTimes(1);
+        defineStkTable(tag);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain('已被其他实现');
+        warn.mockRestore();
+    });
+
+    it('非法标签名（无连字符）跳过注册且不抛错', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(() => defineStkTable('stktable')).not.toThrow();
+        expect(customElements.get('stktable')).toBeUndefined();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('必须含连字符'));
+        warn.mockRestore();
+    });
+
+    it('另起标签名可与已有版本并行注册并正常渲染', async () => {
+        const tag = 'stk-table-alt';
+        expect(customElements.get(tag)).toBeUndefined();
+        const alt = defineStkTable(tag);
+        // 规范限制：一个构造器只能 define 一次，所以别名必须用新建的类
+        expect(alt).toBeDefined();
+        expect(alt).not.toBe(StkTableElement);
+        // 默认标签不受影响
+        expect(customElements.get('stk-table')).toBe(StkTableElement);
+
+        const el: AnyEl = document.createElement(tag);
+        el.rowKey = 'id';
+        el.columns = [{ title: 'Name', dataIndex: 'name', width: 100 }];
+        el.dataSource = [{ id: 1, name: 'a' }];
+        document.body.appendChild(el);
+        await settle();
+
+        expect(el.shadowRoot?.querySelector('table')).toBeTruthy();
+        expect(el.getTableData()).toHaveLength(1);
+        el.remove();
+    });
+
+    it('默认名由本产物持有，重复调用静默幂等', () => {
+        expect(customElements.get(DEFAULT_TAG)).toBe(StkTableElement);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(defineStkTable()).toBe(StkTableElement);
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
     });
 });
