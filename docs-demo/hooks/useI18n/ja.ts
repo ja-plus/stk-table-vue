@@ -246,6 +246,7 @@ export const ja = {
     'viewTransition.colOrderChange': '列入れ替えアニメーション',
     'viewTransition.rowOrderChange': '行入れ替えアニメーション',
     'viewTransition.rowExpand': '展開/折りたたみアニメーション',
+    'viewTransition.colResize': '列幅調整アニメーション',
     'viewTransition.theme': 'テーマ切替アニメーション',
     'viewTransition.duration': 'アニメーション時間',
     'viewTransition.virtualX': '横方向の仮想スクロール',

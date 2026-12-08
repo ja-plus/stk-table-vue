@@ -11,6 +11,8 @@
 
 <demo vue="advanced/row-drag/RowDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/row-drag/RowDrag.vue"></demo>
 
+ドラッグ影像はその行の表示領域内のセルです。列数が多い場合も、行全体を掴むことはありません。
+
 ネイティブ draggable API を使用して自分で実装することもできます。参照してください：
 
 <demo vue="advanced/row-drag/RowDragCustom.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/row-drag/RowDragCustom.vue"></demo>

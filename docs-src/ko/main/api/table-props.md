@@ -544,17 +544,23 @@ treeConfig?: {
 
 ### viewTransition
 
-표 상호작용 전환 애니메이션(옵트인, 기본 비활성화). 활성화하면 열/행 드래그 교체와 펼침·접기는 FLIP 변위 애니메이션으로 새 위치로 슬라이드하고, 테마 전환은 네이티브 View Transitions API의 크로스페이드로 표시됩니다. 미지원 환경이나 `prefers-reduced-motion`에서는 애니메이션 없이 즉시 전환됩니다. `true`는 모두 활성화합니다.
+표 상호작용 전환 애니메이션(기본 활성화). 열/행 드래그 교체와 펼침·접기는 FLIP 변위 애니메이션으로 새 위치로 슬라이드합니다. 미지원 환경이나 `prefers-reduced-motion`에서는 애니메이션 없이 즉시 전환됩니다. `false`를 전달하면 모두 비활성화되고, 설정 객체는 화이트리스트라 명시적으로 `true`로 지정한 항목만 재생됩니다.
+
+`colResize`(열 너비 조정)는 기본 비활성화이며 명시적으로 켜야 합니다. 테마 전환은 CSS로 처리되며 기본으로 켜지고 `theme: false`로 끌 수 있습니다.
+
+테마 전환은 CSS(`@property`로 등록한 색상 변수 + `transition`)로 처리되며 이 prop의 대상이 아닙니다. 시간과 이징은 `--stk-theme-duration` / `--stk-theme-easing`으로 조정합니다.
 
 ```ts
 viewTransition?: boolean | {
-  /** 헤더 드래그 열 교체 시 전환 default: false */
+  /** 헤더 드래그 열 교체 시 전환 default: true */
   colOrderChange?: boolean;
-  /** 행 드래그 교체 시 전환 default: false */
+  /** 행 드래그 교체 시 전환 default: true */
   rowOrderChange?: boolean;
-  /** 행 펼침/접기, 트리 노드 토글 전환 default: false */
+  /** 행 펼침/접기, 트리 노드 토글 전환 default: true */
   rowExpand?: boolean;
-  /** props.theme 전환 시 애니메이션 default: false */
+  /** 열 너비 조정 후 밀려난 열이 새 위치로 슬라이드 default: false */
+  colResize?: boolean;
+  /** props.theme 전환 시 애니메이션(CSS 구현) default: true */
   theme?: boolean;
   /** 전환 시간(ms). 양의 유한수가 아니면 비활성화 default: 250 */
   duration?: number;

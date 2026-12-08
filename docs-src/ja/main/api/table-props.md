@@ -544,17 +544,23 @@ treeConfig?: {
 
 ### viewTransition
 
-テーブル操作の遷移動画（オプトイン・デフォルト無効）。有効にすると、列入れ替え / 行入れ替え / 展開折りたたみは FLIP 変位アニメーションで新しい位置へスライドし、テーマ切替はネイティブ View Transitions API によるクロスフェードで表示されます。非対応環境や「視差効果を減らす」設定ではアニメーションなしで即時切り替わります。`true` ですべて有効になります。
+テーブル操作の遷移動画（デフォルト有効）。列入れ替え / 行入れ替え / 展開折りたたみは FLIP 変位アニメーションで新しい位置へスライドします。非対応環境や「視差効果を減らす」設定ではアニメーションなしで即時切り替わります。`false` ですべて無効。設定オブジェクトはホワイトリストで、明示的に `true` にした項目のみ再生されます。
+
+`colResize`（列幅調整）はデフォルト無効で、明示的に有効化する必要があります。テーマ切替の遷移は CSS で実現しており、デフォルト有効で、`theme: false` で無効化できます。
+
+テーマ切替の遷移は CSS（`@property` で登録した色変数 + `transition`）で実現しており、この prop の対象外です。時間とイージングは `--stk-theme-duration` / `--stk-theme-easing` で調整します。
 
 ```ts
 viewTransition?: boolean | {
-  /** ヘッダードラッグでの列入れ替え時の遷移 default: false */
+  /** ヘッダードラッグでの列入れ替え時の遷移 default: true */
   colOrderChange?: boolean;
-  /** 行ドラッグでの入れ替え時の遷移 default: false */
+  /** 行ドラッグでの入れ替え時の遷移 default: true */
   rowOrderChange?: boolean;
-  /** 行展開/折りたたみ・ツリー開閉の遷移 default: false */
+  /** 行展開/折りたたみ・ツリー開閉の遷移 default: true */
   rowExpand?: boolean;
-  /** props.theme 切替時の遷移 default: false */
+  /** 列幅調整後、押し出された列が新しい位置へスライド default: false */
+  colResize?: boolean;
+  /** props.theme 切替時の遷移（CSS 実装） default: true */
   theme?: boolean;
   /** 遷移時間（ms）。正の有限値以外は無効化 default: 250 */
   duration?: number;
