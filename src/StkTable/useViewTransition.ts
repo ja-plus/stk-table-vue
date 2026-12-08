@@ -8,6 +8,12 @@ const DURATION = '--stk-vt-duration';
 const EASING = '--stk-vt-easing';
 /** 同一文档只有一个当前过渡，由最新过渡管理根元素上的动画参数。 */
 let timingOwner: symbol | undefined;
+/**
+ * 带类型的 View Transition 支持情况缓存。键为探测时的 CSS 对象引用——
+ * 测试桩（vi.stubGlobal）会替换该引用，引用变化时自动失效并重测，
+ * 生产环境中引用稳定，选择器只解析一次。
+ */
+let vtSupportCache: { cssRef: unknown; value: boolean } | undefined;
 
 type StartTypedTransition = (options: { update: () => Promise<void>; types: string[] }) => ViewTransition;
 
@@ -27,14 +33,18 @@ export function useViewTransition(
         if (theme === appliedTheme.value) return;
 
         const el = rootRef.value;
-        if (
-            !el ||
-            !options ||
-            typeof document === 'undefined' ||
-            typeof document.startViewTransition !== 'function' ||
-            typeof CSS === 'undefined' ||
-            !CSS.supports?.(`selector(:active-view-transition-type(${TYPE}))`)
-        ) {
+        const cssNow = typeof CSS !== 'undefined' ? CSS : null;
+        if (!vtSupportCache || vtSupportCache.cssRef !== cssNow) {
+            vtSupportCache = {
+                cssRef: cssNow,
+                value:
+                    cssNow !== null &&
+                    typeof document !== 'undefined' &&
+                    typeof document.startViewTransition === 'function' &&
+                    !!cssNow.supports?.(`selector(:active-view-transition-type(${TYPE}))`),
+            };
+        }
+        if (!el || !options || !vtSupportCache.value) {
             appliedTheme.value = theme;
             return;
         }

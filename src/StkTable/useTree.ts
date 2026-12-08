@@ -1,5 +1,6 @@
 import { ShallowRef } from 'vue';
 import { FlipRunner, PrivateRowDT, RowKeyGen, TreeConfig, UniqKey } from './types';
+import { runFlipDirect } from './utils/transition';
 
 type DT = PrivateRowDT & { children?: DT[] };
 
@@ -40,7 +41,7 @@ export function useTree(
     rowKeyGen: RowKeyGen,
     emits: any,
     onDataSourceChange: () => void,
-    runFlip: FlipRunner = (_, fn) => fn(),
+    runFlip: FlipRunner = runFlipDirect,
 ) {
     const { defaultExpandAll, defaultExpandKeys, defaultExpandLevel }: TreeConfig = props.treeConfig;
     /** It used to check if it is first load. To execute defaultExpandXXX */
@@ -156,10 +157,10 @@ export function useTree(
      * @param option.silent if set true, not emit `toggle-tree-expand`, default:false
      */
     function privateSetTreeExpand(row: (UniqKey | DT) | (UniqKey | DT)[], option: SetTreeExpandOption & { col?: any; isClick: boolean }) {
-        // 树形开合走 FLIP 位移动画（开关关闭/不支持环境时直接执行；批量多行共用一次过渡）
+        const rowKeyOrRowArr: (UniqKey | DT)[] = Array.isArray(row) ? row : [row];
+        // 树形开合走 FLIP 位移动画（开关关闭/不支持环境时直接执行；批量多行共用一次过渡）。
+        // 逐行 findIndex 依赖前一行 splice 后的 tempData，查找与变更须留在同一 mutate 内。
         runFlip('rowExpand', () => {
-            const rowKeyOrRowArr: (UniqKey | DT)[] = Array.isArray(row) ? row : [row];
-
             const tempData = dataSourceCopy.value.slice();
             for (let i = 0; i < rowKeyOrRowArr.length; i++) {
                 const rowKeyOrRow = rowKeyOrRowArr[i];

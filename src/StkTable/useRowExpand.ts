@@ -1,6 +1,7 @@
 import { ShallowRef } from 'vue';
 import { EXPANDED_ROW_KEY_PREFIX } from './const';
 import { FlipRunner, PrivateRowDT, RowKeyGen, StkTableColumn, UniqKey } from './types';
+import { runFlipDirect } from './utils/transition';
 type DT = PrivateRowDT;
 
 export function useRowExpand(
@@ -8,7 +9,7 @@ export function useRowExpand(
     dataSourceCopy: ShallowRef<DT[]>,
     rowKeyGen: RowKeyGen,
     onDataSourceChange: () => void,
-    runFlip: FlipRunner = (_, fn) => fn(),
+    runFlip: FlipRunner = runFlipDirect,
 ) {
     const expandedKey = '__EXP__';
 
@@ -29,41 +30,41 @@ export function useRowExpand(
      * @param data.silent if set true, not emit `toggle-row-expand`, default:false
      */
     function setRowExpand(rowKeyOrRow: string | undefined | DT, expand?: boolean | null, data?: { col?: StkTableColumn<DT>; silent?: boolean }) {
+        let rowKey: UniqKey;
+        if (typeof rowKeyOrRow === 'string' || typeof rowKeyOrRow === 'number') {
+            rowKey = rowKeyOrRow;
+        } else {
+            rowKey = rowKeyGen(rowKeyOrRow);
+        }
+
+        const tempData = dataSourceCopy.value.slice();
+        const index = tempData.findIndex(it => rowKeyGen(it) === rowKey);
+        if (index === -1) {
+            console.warn('expandRow failed.rowKey:', rowKey);
+            return;
+        }
+
+        // delete other expanded row below the target row
+        for (let i = index + 1; i < tempData.length; i++) {
+            const item: PrivateRowDT = tempData[i];
+            const rowKey = item.__R_K__;
+            if (rowKey?.startsWith(EXPANDED_ROW_KEY_PREFIX)) {
+                tempData.splice(i, 1);
+                i--;
+            } else {
+                break;
+            }
+        }
+
+        const row = tempData[index];
+        const col = data?.col;
+
+        if (expand == null) {
+            expand = isExpanded(row, col);
+        }
+
         // 展开/收起走 FLIP 位移动画（下方行推移 + 新行淡入；开关关闭/不支持环境时直接执行）
         runFlip('rowExpand', () => {
-            let rowKey: UniqKey;
-            if (typeof rowKeyOrRow === 'string' || typeof rowKeyOrRow === 'number') {
-                rowKey = rowKeyOrRow;
-            } else {
-                rowKey = rowKeyGen(rowKeyOrRow);
-            }
-
-            const tempData = dataSourceCopy.value.slice();
-            const index = tempData.findIndex(it => rowKeyGen(it) === rowKey);
-            if (index === -1) {
-                console.warn('expandRow failed.rowKey:', rowKey);
-                return;
-            }
-
-            // delete other expanded row below the target row
-            for (let i = index + 1; i < tempData.length; i++) {
-                const item: PrivateRowDT = tempData[i];
-                const rowKey = item.__R_K__;
-                if (rowKey?.startsWith(EXPANDED_ROW_KEY_PREFIX)) {
-                    tempData.splice(i, 1);
-                    i--;
-                } else {
-                    break;
-                }
-            }
-
-            const row = tempData[index];
-            const col = data?.col;
-
-            if (expand == null) {
-                expand = isExpanded(row, col);
-            }
-
             if (expand) {
                 // insert new expanded row
                 const newExpandRow: PrivateRowDT = {

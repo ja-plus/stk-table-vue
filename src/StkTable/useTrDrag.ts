@@ -1,6 +1,7 @@
 import { computed, ShallowRef } from 'vue';
 import { DragRowConfig, FlipRunner } from './types';
 import { getClosestTr } from './utils';
+import { runFlipDirect } from './utils/transition';
 
 const TR_DRAGGING_CLASS = 'tr-dragging';
 const TR_DRAG_OVER_CLASS = 'tr-dragging-over';
@@ -10,7 +11,7 @@ const DATA_TRANSFER_FORMAT = 'text/plain';
  * 拖拽行
  * TODO: 不在虚拟滚动的情况下，从上面拖拽到下面，跨页的时候，滚动条会自适应位置。没有顶上去
  */
-export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>, runFlip: FlipRunner = (_, fn) => fn()) {
+export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>, runFlip: FlipRunner = runFlipDirect) {
     let draggedRow: HTMLElement | null = null;
 
     const dragRowConfig = computed<DragRowConfig>(() => {

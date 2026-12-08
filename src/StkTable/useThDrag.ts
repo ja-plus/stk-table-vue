@@ -1,12 +1,13 @@
 import { computed } from 'vue';
 import { ColKeyGen, FlipRunner, StkTableColumn } from './types';
 import { getClosestTh } from './utils';
+import { runFlipDirect } from './utils/transition';
 
 /**
  * 列顺序拖动
  * @returns
  */
-export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runFlip: FlipRunner = (_, fn) => fn()) {
+export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runFlip: FlipRunner = runFlipDirect) {
     const dragConfig = computed(() => {
         const headerDrag = props.headerDrag;
         const draggable = headerDrag !== false; // true or object
