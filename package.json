@@ -42,6 +42,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:wc": "vite build --config vite.config.wc.ts",
+    "prepublishOnly": "npm run build && npm run build:wc",
     "test": "vitest",
     "test:types": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p type-tests",
     "docs:dev": "vitepress dev docs-src",
