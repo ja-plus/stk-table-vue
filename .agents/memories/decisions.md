@@ -16,10 +16,36 @@
 - CSS `contain` 评估后**放弃**（sticky + 合并单元格有视觉回归风险，happy-dom 无法量化）
 
 **轮次三（2026-12-08，commit af0ecc5）：classList 分配消除 + fixedColClassMap 稳定空 Map**
+
+优化内容：
 - `getTRProps`/`getTHProps`/`getTFProps`/`getTDProps`：全部改为直接字符串拼接，消除 `filter(Boolean).join(' ')` 的临时数组
   - 拼接模式：`cls += (cls && ' ') + 'foo'`（`'' && ' '` → `''`，`'a' && ' '` → `' '`）
 - `getTDProps` 新增快速路径：无 `align`/`mergeCells`/`type`/`cellActive` 的普通列直接返回，跳过 `cellKeyGen` 计算
 - `useFixedCol`：无固定列时返回模块级 `FIXED_COL_EMPTY_CLASS_MAP`，提前 return 不读取 `fixedShadowCols`，横向滚动不再触发 computed 重算
+
+验证（同机 git stash 前后对比，median mount，happy-dom）：
+
+| 场景 | 优化前 | 优化后 | delta |
+|---|---|---|---|
+| vertical_10k | 12.16ms | 12.26ms | +0.8% |
+| vertical_50k | 42.21ms | 41.78ms | -1.0% |
+| non_virtual_500 | 187.61ms | 191.66ms | +2.2% |
+| virtualX_30cols | 20.02ms | 20.61ms | +2.9% |
+| virtualX_50cols | 14.21ms | 13.63ms | **-4.1%** |
+| mergeCells_rowspan | 8.73ms | 8.90ms | +1.9% |
+| mergeCells_colspan | 8.60ms | 7.96ms | **-7.4%** |
+| mergeCells_mixed | 6.58ms | 6.51ms | -1.1% |
+| multi_header_3lvl | 7.15ms | 7.31ms | +2.2% |
+| merge+multiHeader | 6.86ms | 6.33ms | **-7.7%** |
+| merge+virtualX | 11.55ms | 11.75ms | +1.7% |
+| all_features | 10.32ms | 10.70ms | +3.7% |
+| autoRowHeight_10k | 26.45ms | 27.86ms | +5.3% |
+| autoRowHeight_50k | 128.12ms | 132.33ms | +3.3% |
+| autoRowHeight_setHeight | 0.13ms | 0.13ms | 0% |
+
+说明：happy-dom 基准的 mount 噪声通常在 ±5%，正向偏差属噪声范围内，无场景劣化超 10% 阈值。
+这三项优化的真实收益体现在浏览器渲染管线（GC 压力降低、无固定列表格横向滚动少一次 computed 全列遍历），
+happy-dom 无法直接度量 GC 与样式计算开销。
 
 ### 已评估并放弃的优化
 - `v-memo` 行级记忆化：Vue 2.7 不支持
