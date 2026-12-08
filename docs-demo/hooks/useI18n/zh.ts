@@ -255,7 +255,6 @@ export const zh = {
     'viewTransition.colOrderChange': '列交换动画',
     'viewTransition.rowOrderChange': '行交换动画',
     'viewTransition.rowExpand': '展开收起动画',
-    'viewTransition.theme': '主题切换动画',
     'viewTransition.duration': '动画时长',
     'viewTransition.virtualX': '横向虚拟滚动',
     'viewTransition.virtualY': '纵向虚拟滚动',

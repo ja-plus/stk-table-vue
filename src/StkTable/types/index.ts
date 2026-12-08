@@ -428,38 +428,35 @@ export type TreeConfig<T extends Record<string, any> = any> = {
 };
 
 /**
- * 表格过渡动画配置。重排和展开使用 Web Animations API，主题切换使用 View Transitions API。
- * - 所有开关默认关闭；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+ * 表格过渡动画配置。重排和展开使用 Web Animations API（FLIP 位移）。
+ * - 各开关默认开启（`viewTransition` 默认为 `true`）；浏览器不支持或系统开启「减少动态效果」时自动降级为无动画。
+ * - 主题切换的过渡由 CSS 完成（`@property` 注册颜色变量 + transition），不由此配置控制，
+ *   时长与缓动通过 CSS 变量 `--stk-theme-duration` / `--stk-theme-easing` 调整。
  * @version 1.3.0
  */
 export type ViewTransitionConfig = {
     /**
      * 表头拖动交换列时的过渡动画
-     * @default false
+     * @default true
      */
     colOrderChange?: boolean;
     /**
      * 拖动交换行时的过渡动画
-     * @default false
+     * @default true
      */
     rowOrderChange?: boolean;
     /**
      * 行展开/收起、树形节点开合时的过渡动画
-     * @default false
+     * @default true
      */
     rowExpand?: boolean;
-    /**
-     * props.theme 切换时的过渡动画
-     * @default false
-     */
-    theme?: boolean;
     /**
      * 过渡动画时长，单位 ms。非正数或非有限数禁用动画
      * @default 250
      */
     duration?: number;
     /**
-     * 动画缓动曲线（CSS timing function）。作用于 FLIP 位移与主题交叉淡化
+     * 动画缓动曲线（CSS timing function）。作用于 FLIP 位移
      * @default 'cubic-bezier(0.2, 0, 0.2, 1)'
      * @version 1.3.0
      */
@@ -467,7 +464,7 @@ export type ViewTransitionConfig = {
 };
 
 /**
- * 表格过渡动画属性。默认关闭，`true` 开启全部，可传入配置按操作启用。
+ * 表格过渡动画属性。默认 `true`（全部开启）；传 `false` 关闭全部，或传入配置按操作启用/禁用。
  * @see ViewTransitionConfig
  */
 export type ViewTransitionProps = { viewTransition?: boolean | ViewTransitionConfig };

@@ -247,7 +247,6 @@ fileTreeTip:
     'viewTransition.colOrderChange': 'Col swap animation',
     'viewTransition.rowOrderChange': 'Row swap animation',
     'viewTransition.rowExpand': 'Expand animation',
-    'viewTransition.theme': 'Theme animation',
     'viewTransition.duration': 'Duration',
     'viewTransition.virtualX': 'Horizontal virtual scroll',
     'viewTransition.virtualY': 'Vertical virtual scroll',

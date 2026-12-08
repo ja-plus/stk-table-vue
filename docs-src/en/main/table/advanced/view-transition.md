@@ -2,30 +2,32 @@
 
 Transition animations for discrete table state changes, replacing hard jumps:
 
-- **Column drag reorder / row drag reorder / expand-collapse**: FLIP position animations — affected rows and columns (including intermediate shifted columns and rows pushed down by an expansion) actually **slide** from their old positions to their new ones; newly appearing expanded rows additionally fade in. Built on the Web Animations API, with no View Transitions compatibility floor.
-- **Theme switch**: whole-table cross-fade based on the native [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API).
+- **Column drag reorder / row drag reorder / expand-collapse**: FLIP position animations — affected rows and columns (including intermediate shifted columns and rows pushed down by an expansion) actually **slide** from their old positions to their new ones; newly appearing expanded rows additionally fade in. Built on the Web Animations API.
+- **Theme switch**: pure CSS — the color custom properties are registered with [`@property`](https://developer.mozilla.org/en-US/docs/Web/CSS/@property) and interpolated by `transition`, with no JS involved.
 
-- **Opt-in**: disabled by default. When off, the component never calls `startViewTransition` nor creates animations — behavior is identical to previous versions.
+- **Enabled by default**: the FLIP position animations for column / row reorder and expand-collapse are active by default; pass `:view-transition="false"` or turn individual switches off to disable them. The theme transition is always active.
 - **Graceful fallback**: when the system prefers reduced motion (`prefers-reduced-motion`) or the environment lacks the APIs, updates apply instantly without animation. Functionality is unaffected.
 
 ## Compatibility
 
-| Browser | Element.animate (FLIP) | View Transitions (theme) |
+| Browser | Element.animate (FLIP) | `@property` (theme) |
 | --- | --- | --- |
-| Chrome / Edge | 60 | 125 |
-| Safari | 13.1 | 18.2 |
-| Firefox | 63 | 147 |
+| Chrome / Edge | 60 | 85 |
+| Safari | 13.1 | 16.4 |
+| Firefox | 63 | 128 |
+
+In browsers without `@property`, `transition` on an unregistered custom property silently does nothing, so the theme switches instantly — no feature detection required.
 
 ## Example
 
-Toggle the switches, then drag a header to reorder columns, drag the handle in the first column to reorder rows, click the expand icon, or switch the theme:
+Drag a header to reorder columns, drag the handle in the first column to reorder rows, or click the expand icon to see the position animations; uncheck a switch to compare with the instant switch. Use the theme toggle in the top-right corner of the docs site to see the theme transition:
 
 <demo vue="advanced/view-transition/ViewTransition.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/view-transition/ViewTransition.vue"></demo>
 
 ```js
 <StkTable
     header-drag
-    :view-transition="{ colOrderChange: true, rowOrderChange: true, rowExpand: true, theme: true, duration: 250 }"
+    :view-transition="{ colOrderChange: true, rowOrderChange: true, rowExpand: true, duration: 250 }"
     :columns="columns"
     :data-source="data"
 ></StkTable>
@@ -37,32 +39,43 @@ Toggle the switches, then drag a header to reorder columns, drag the handle in t
 
 ```ts
 type ViewTransitionConfig = {
-    /** Transition when columns are reordered by header drag. default: false */
+    /** Transition when columns are reordered by header drag. default: true */
     colOrderChange?: boolean;
-    /** Transition when rows are reordered by drag. default: false */
+    /** Transition when rows are reordered by drag. default: true */
     rowOrderChange?: boolean;
-    /** Transition on expand row / tree node toggle. default: false */
+    /** Transition on expand row / tree node toggle. default: true */
     rowExpand?: boolean;
-    /** Transition when props.theme changes. default: false */
-    theme?: boolean;
     /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
     duration?: number;
-    /** Easing curve (CSS timing function). default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
+    /** Easing curve (CSS timing function), applies to FLIP position tweens. default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
     easing?: string;
 };
 
 viewTransition?: boolean | ViewTransitionConfig;
 ```
 
-- `true` enables all four switches.
+- Defaults to `true`, which enables all three switches; pass `false` to disable all of them.
+- The theme transition is not controlled by this config; see the CSS variables below.
+
+### CSS variables for the theme transition
+
+```css
+.stk-table {
+    /* Theme transition duration; set to 0s to disable */
+    --stk-theme-duration: 250ms;
+    /* Theme transition easing */
+    --stk-theme-easing: ease;
+}
+```
 
 ## Implementation notes
 
 - **FLIP (reorder / expand)**: positions of `tr[data-row-key]` and `th/td[data-col-key]` elements are measured before the data change, re-measured after re-render, and `Element.animate` plays the `translateX` / `translateY` inverse tween. Elements settle at their new layout positions with no leftover styles. If the scroll position or vertical virtual spacers change during re-render, the animation is skipped. When a dragged row or column reappears after crossing the virtual window, it slides a short distance into place in the drag direction.
-- **View Transition (theme)**: the root container gets a unique temporary `view-transition-name` and `--stk-vt-duration` is set on `<html>` during the transition; both are cleaned up afterwards. The transition styles apply only while the `stk-vt` type is active.
-- Re-triggering mid-animation: FLIP continues from the current visual position; a new theme transition replaces the running one per native semantics.
+- **Theme (CSS)**: every light/dark difference comes from the color custom properties overridden by `.dark`, so what transitions is the variable itself — once registered as `<color>` it interpolates, and the `background-color`, gradient borders, shadows and `currentColor` that depend on it all follow smoothly. The transition only plays when a variable's own value changes; hover / selection / highlight states that merely switch to another variable are not slowed down.
+- Re-triggering mid-animation: FLIP continues from the current visual position.
 
 ## Limitations
 
 - FLIP creates one tween per affected cell (rows × shifted columns for a column reorder). Above 4000 animated elements the animation is skipped automatically.
-- The theme transition applies when `props.theme` is changed on the component. For site-level theme toggling, update the `theme` prop accordingly.
+- The theme transition only covers colors driven by CSS variables. Hard-coded color values inside custom cells do not transition and switch instantly with the theme.
+- Once registered as `<color>`, assigning a non-color value to one of these variables falls back to its `initial-value` (the light default).

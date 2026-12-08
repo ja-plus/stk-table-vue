@@ -544,18 +544,18 @@ See [Tree - Indent Guide Lines](/en/main/table/basic/tree.html#indent-guide-line
 
 ### viewTransition
 
-Table interaction transition animations (opt-in, disabled by default). When enabled, column/row drag reorder and expand/collapse slide into place with FLIP position animations, and theme switching cross-fades via the native View Transitions API. Falls back to instant updates on unsupported browsers or `prefers-reduced-motion`. `true` enables all switches.
+Table interaction transition animations (enabled by default). Column/row drag reorder and expand/collapse slide into place with FLIP position animations. Falls back to instant updates on unsupported browsers or `prefers-reduced-motion`. Pass `false` to disable all, or pass a config to toggle individual switches.
+
+The theme transition is done in CSS (`@property`-registered color variables + `transition`) and is not controlled by this prop; adjust it via `--stk-theme-duration` / `--stk-theme-easing`.
 
 ```ts
 viewTransition?: boolean | {
-  /** Transition when columns are reordered by header drag. default: false */
+  /** Transition when columns are reordered by header drag. default: true */
   colOrderChange?: boolean;
-  /** Transition when rows are reordered by drag. default: false */
+  /** Transition when rows are reordered by drag. default: true */
   rowOrderChange?: boolean;
-  /** Transition on expand row / tree node toggle. default: false */
+  /** Transition on expand row / tree node toggle. default: true */
   rowExpand?: boolean;
-  /** Transition when props.theme changes. default: false */
-  theme?: boolean;
   /** Transition duration in ms. Non-positive or non-finite values disable animation. default: 250 */
   duration?: number;
   /** Easing curve (CSS timing function). default: 'cubic-bezier(0.2, 0, 0.2, 1)' */

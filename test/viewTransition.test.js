@@ -107,97 +107,46 @@ afterEach(() => {
     else delete Element.prototype.animate;
 });
 
-describe('viewTransition 主题（View Transition 路径）', () => {
-    test('未配置 prop：不调用 startViewTransition', async () => {
+describe('主题切换（纯 CSS 路径）', () => {
+    test('props.theme 同步落到根节点 class，不调用 startViewTransition', async () => {
         const calls = installFakeVT();
-        const wrapper = mountTable();
-        await wrapper.setProps({ theme: 'dark' });
-        await flush();
-        expect(calls.length).toBe(0);
-        expect(wrapper.classes()).toContain('dark');
-        wrapper.unmount();
-    });
-
-    test('环境不支持：主题直接切换，无报错', async () => {
-        expect(document.startViewTransition).toBeUndefined();
-        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const wrapper = mountTable({ viewTransition: true });
-        await wrapper.setProps({ theme: 'dark' });
-        await flush();
-        expect(warnSpy).not.toHaveBeenCalled();
-        expect(wrapper.classes()).toContain('dark');
-        wrapper.unmount();
-    });
-
-    test('theme 开关开启：启动过渡（stk-vt 类型），过渡中主题才落地，结束后清理', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: { theme: true }, theme: 'light' });
-        await wrapper.setProps({ theme: 'dark' });
-        await flush();
-        expect(calls.length).toBe(1);
-        expect(calls[0].types).toContain('stk-vt');
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toMatch(/^stk-vt-/);
-        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('250ms');
-        calls[0].resolveFinished();
-        await flush();
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
-        expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('');
-        expect(wrapper.classes()).toContain('dark');
-        wrapper.unmount();
-    });
-
-    test('theme 开关关闭：即时切换且不走过渡', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: { rowExpand: true }, theme: 'light' });
-        await wrapper.setProps({ theme: 'dark' });
-        await flush();
-        expect(calls.length).toBe(0);
-        expect(wrapper.classes()).toContain('dark');
-        wrapper.unmount();
-    });
-
-    test('只有旧版 View Transition API，直接切换主题', async () => {
-        const calls = installFakeVT({ supportsTypes: false });
-        const wrapper = mountTable({ viewTransition: true });
-        await wrapper.setProps({ theme: 'dark' });
-        await nextTick();
-        expect(wrapper.classes()).toContain('dark');
-        expect(calls).toHaveLength(0);
-        wrapper.unmount();
-    });
-
-    test('关闭主题动画时，延迟的旧回调不能覆盖最新主题', async () => {
-        const calls = installFakeVT({ deferUpdate: true });
-        const wrapper = mountTable({ viewTransition: true });
-        await wrapper.setProps({ theme: 'dark' });
-        expect(calls).toHaveLength(1);
-        await wrapper.setProps({ viewTransition: false });
-        expect(wrapper.classes()).toContain('dark');
-        await wrapper.setProps({ theme: 'light' });
-        await calls[0].update();
+        const wrapper = mountTable({ theme: 'light' });
         expect(wrapper.classes()).toContain('light');
-        expect(calls[0].skipTransition).toHaveBeenCalledOnce();
-        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
+        await wrapper.setProps({ theme: 'dark' });
+        expect(wrapper.classes()).toContain('dark');
+        expect(wrapper.classes()).not.toContain('light');
+        await wrapper.setProps({ theme: 'light' });
+        expect(wrapper.classes()).toContain('light');
+        expect(calls.length).toBe(0);
         wrapper.unmount();
     });
 
-    test('卸载时 skip 在途过渡并清理', async () => {
-        const calls = installFakeVT();
-        const wrapper = mountTable({ viewTransition: true });
+    test('切换主题不写入 view-transition-name 与 <html> 动画参数', async () => {
+        installFakeVT();
+        const wrapper = mountTable({ viewTransition: true, theme: 'light' });
         await wrapper.setProps({ theme: 'dark' });
         await flush();
-        expect(calls.length).toBe(1);
-        wrapper.unmount();
-        await flush();
+        expect(wrapper.element.style.getPropertyValue('view-transition-name')).toBe('');
         expect(document.documentElement.style.getPropertyValue('--stk-vt-duration')).toBe('');
+        expect(document.documentElement.style.getPropertyValue('--stk-vt-easing')).toBe('');
+        wrapper.unmount();
+    });
+
+    test('stkTheme 提供的值跟随 props.theme', async () => {
+        const wrapper = mountTable({ theme: 'light' });
+        const provided = () => wrapper.vm.$.provides.stkTheme;
+        expect(provided().value).toBe('light');
+        await wrapper.setProps({ theme: 'dark' });
+        expect(provided().value).toBe('dark');
+        wrapper.unmount();
     });
 });
 
 describe('FLIP 位移路径（列/行交换、展开收起）', () => {
-    test.each([true, { rowExpand: true }])('viewTransition=%j：展开时新行淡入、下方行位移', async viewTransition => {
+    test.each([undefined, true, { rowExpand: true }])('viewTransition=%j：展开时新行淡入、下方行位移', async viewTransition => {
         const stubs = installFlipStubs();
         try {
-            const wrapper = mountTable({ viewTransition });
+            const wrapper = mountTable(viewTransition === undefined ? {} : { viewTransition });
             await flush();
             wrapper.vm.setRowExpand('r1', true);
             await flush();
@@ -215,11 +164,11 @@ describe('FLIP 位移路径（列/行交换、展开收起）', () => {
         }
     });
 
-    test('开关关闭 / 未配置：展开不调用 animate、也不调用 startViewTransition', async () => {
+    test('开关关闭（false / 仅开启其它操作）：展开不调用 animate、也不调用 startViewTransition', async () => {
         const stubs = installFlipStubs();
         const calls = installFakeVT();
         try {
-            const wrapper = mountTable({ viewTransition: { theme: true } });
+            const wrapper = mountTable({ viewTransition: { colOrderChange: true } });
             await flush();
             wrapper.vm.setRowExpand('r1', true);
             await flush();
@@ -240,7 +189,7 @@ describe('FLIP 位移路径（列/行交换、展开收起）', () => {
         wrapper.unmount();
     });
 
-    test('prefers-reduced-motion 命中：FLIP 与 VT 均跳过', async () => {
+    test('prefers-reduced-motion 命中：FLIP 与主题过渡均跳过', async () => {
         const stubs = installFlipStubs();
         const calls = installFakeVT();
         const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(q => ({

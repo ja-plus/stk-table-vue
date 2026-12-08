@@ -7,8 +7,8 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
-            light: appliedTheme === 'light',
-            dark: appliedTheme === 'dark',
+            light: props.theme === 'light',
+            dark: props.theme === 'dark',
             headless,
             'is-col-resizing': isColResizing,
             'col-resizable': props.colResizable,
@@ -404,7 +404,6 @@ import {
     UniqKeyProp,
     ViewTransitionConfig,
 } from './types/index';
-import { useViewTransition } from './useViewTransition';
 import { useFlip } from './useFlip';
 import { useAutoResize } from './useAutoResize';
 import { useColResize } from './useColResize';
@@ -569,7 +568,8 @@ const props = withDefaults(
         /** 树形配置 */
         treeConfig?: TreeConfig;
         /**
-         * 表格过渡动画。Vue 2.7 需要在此声明布尔类型以支持无值属性。
+         * 表格过渡动画。默认开启（`true`）；传 `false` 或按操作关闭可逐项禁用。
+         * Vue 2.7 需要在此声明布尔类型以支持无值属性。
          * @see ViewTransitionConfig
          */
         viewTransition?: boolean | ViewTransitionConfig;
@@ -664,6 +664,7 @@ const props = withDefaults(
         scrollbar: false,
         experimental: () => ({}),
         footerConfig: () => ({ position: 'bottom' }),
+        viewTransition: true,
     },
 );
 
@@ -830,10 +831,9 @@ const tableContainerRef = ref<HTMLDivElement>();
 const colResizeIndicatorRef = ref<HTMLDivElement>();
 const trRef = ref<HTMLTableRowElement[]>();
 
-const appliedTheme = useViewTransition(props, tableContainerRef, stkTableId);
 /** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
 const runFlip = useFlip(props, tableContainerRef);
-provide('stkTheme', appliedTheme);
+provide('stkTheme', computed(() => props.theme));
 
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');

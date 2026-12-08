@@ -27,7 +27,7 @@ function supportsEasing(easing: string) {
 }
 
 /** 返回当前操作的动画选项。关闭、参数无效或偏好减少动效时跳过动画。 */
-export function getTransitionOptions(config: ViewTransitionProps['viewTransition'], kind: FlipKind | 'theme') {
+export function getTransitionOptions(config: ViewTransitionProps['viewTransition'], kind: FlipKind) {
     const flags = typeof config === 'object' ? config : undefined;
     if (config !== true && !flags?.[kind]) return;
 

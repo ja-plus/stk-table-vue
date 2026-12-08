@@ -1,18 +1,23 @@
 # view-transition Specification
 
 ## Purpose
-定义表格离散交互（列交换、行交换、展开收起、主题切换）的过渡动画能力：交换/展开以 FLIP 真实位移呈现（旧位置滑动到新位置），主题切换以浏览器原生 View Transitions 交叉淡化呈现；含 opt-in 配置、细粒度开关、不支持环境的静默降级与可访问性要求。
+定义表格离散交互（列交换、行交换、展开收起）的过渡动画能力：交换/展开以 FLIP 真实位移呈现（旧位置滑动到新位置）；主题切换的过渡由 CSS 完成（`@property` 注册颜色变量 + `transition`），不由本 prop 控制；含 opt-in 配置、细粒度开关、不支持环境的静默降级与可访问性要求。
 
 ## Requirements
 
-### Requirement: viewTransition prop 为 opt-in 开关
+### Requirement: viewTransition prop 默认开启且可关闭
 
-组件 SHALL 提供 `viewTransition` prop，类型 `boolean | ViewTransitionConfig`，默认值为未配置（等价 `false`）。`ViewTransitionConfig` SHALL 支持独立开关 `colOrderChange`、`rowOrderChange`、`rowExpand`、`theme`，并 MAY 提供 `duration`（毫秒，`0` 视为禁用动画）与 `easing`（CSS 缓动曲线）。`viewTransition: true` 时 SHALL 等价于四个开关全部开启。
+组件 SHALL 提供 `viewTransition` prop，类型 `boolean | ViewTransitionConfig`，默认值为 `true`（三个开关全部开启）。`ViewTransitionConfig` SHALL 支持独立开关 `colOrderChange`、`rowOrderChange`、`rowExpand`，并 MAY 提供 `duration`（毫秒，`0` 视为禁用动画）与 `easing`（CSS 缓动曲线）。`viewTransition: false` 时 SHALL 关闭全部动画。
 
-#### Scenario: 默认关闭零影响
+#### Scenario: 显式关闭零影响
 
-- **WHEN** 用户未配置 `viewTransition` 或配置为 `false`
-- **THEN** 组件 MUST NOT 调用 `startViewTransition` 或为交换/展开类变更创建位移动画、MUST NOT 给任何元素设置 `view-transition-name` 或内联 transform，各交互行为与本能力引入前完全一致
+- **WHEN** 用户配置 `viewTransition: false`，或配置中三个开关均为 `false`
+- **THEN** 组件 MUST NOT 为交换/展开类变更创建位移动画、MUST NOT 给任何元素设置内联 transform，各交互行为与本能力引入前完全一致
+
+#### Scenario: 未配置时默认播放
+
+- **WHEN** 用户未配置 `viewTransition`
+- **THEN** 列交换、行交换与展开收起均播放 FLIP 位移动画
 
 #### Scenario: 细粒度独立开关
 
@@ -21,7 +26,7 @@
 
 ### Requirement: 交换与展开的位移动画形态
 
-开关开启时，列交换与行交换 SHALL 使受影响的元素从其旧视觉位置滑动到新位置（FLIP：变更前测量、变更后以 transform 反转补间，不逐帧布局计算）；行/树展开收起 SHALL 使因行增删而推移的行做纵向位移、新增出现的行附加淡入。主题切换 SHALL 以整表容器交叉淡化呈现。动画时长与缓动取 `duration` / `easing` 配置。
+开关开启时，列交换与行交换 SHALL 使受影响的元素从其旧视觉位置滑动到新位置（FLIP：变更前测量、变更后以 transform 反转补间，不逐帧布局计算）；行/树展开收起 SHALL 使因行增删而推移的行做纵向位移、新增出现的行附加淡入。动画时长与缓动取 `duration` / `easing` 配置。
 
 #### Scenario: 行交换位移动画
 
@@ -38,12 +43,26 @@
 - **WHEN** 拖动行或列在放手前已滚出虚拟窗口，重排后重新进入窗口，且放手前后滚动位置与纵向占位保持稳定
 - **THEN** 拖动行或列沿移动方向短距离滑入，保留的行或列仍按实测位移补间
 
+### Requirement: 主题切换的 CSS 过渡
+
+主题切换的过渡 SHALL 由 CSS 完成，不依赖 `document.startViewTransition` 或任何 JS 时序：明暗差异所涉的颜色自定义属性 SHALL 以 `@property` 注册为 `<color>`，并在根容器上以 `transition-property` 声明这些变量与 `color`，时长与缓动取 `--stk-theme-duration`（默认 `250ms`）与 `--stk-theme-easing`（默认 `ease`）。`prefers-reduced-motion: reduce` 时 MUST NOT 过渡。
+
+#### Scenario: 切换主题颜色平滑插值
+
+- **WHEN** `props.theme` 在 `light` 与 `dark` 之间切换
+- **THEN** 根容器 class 同步跟随 `props.theme`，颜色变量在 `--stk-theme-duration` 内逐步插值，依赖这些变量的背景色、gradient 边框、阴影与 `currentColor` 一并平滑变化
+
+#### Scenario: 过渡只由变量值变化触发
+
+- **WHEN** 主题未变化，仅发生 hover、区域选取或单元格高亮等切换到另一变量的状态变化
+- **THEN** 不产生主题过渡动画，这些交互保持原有的即时响应
+
 ### Requirement: 不支持环境静默降级
 
 动画路径在环境不具备能力时 MUST 跳过动画、直接同步完成数据更新，功能结果与无动画时完全一致，MUST NOT 报错或改变数据流：
 
 - 交换/展开（FLIP 路径）：无 `Element.animate`、`prefers-reduced-motion: reduce`，或动画所需位置映射不可信（见守卫要求）时；
-- 主题（View Transition 路径）：无 `document.startViewTransition` 或 `:active-view-transition-type()` 支持、`prefers-reduced-motion: reduce` 或过渡 `ready` 失败时。
+- 主题（CSS 路径）：浏览器不支持 `@property` 时，未注册的自定义属性无法插值，`transition` 静默失效，主题直接硬切；`prefers-reduced-motion: reduce` 时不过渡。
 
 #### Scenario: 浏览器不支持
 
@@ -52,7 +71,7 @@
 
 #### Scenario: 用户偏好减少动效
 
-- **WHEN** 系统开启"减少动态效果"且 `viewTransition: true`
+- **WHEN** 系统开启"减少动态效果"
 - **THEN** 所有交互动画均不播放，直接完成状态切换
 
 ### Requirement: 动画期间状态一致性守卫
@@ -66,7 +85,7 @@
 
 ### Requirement: 中断与并发处理
 
-动画进行中再次触发同类变更时，新一次动画 SHALL 取代进行中的上一次（取消旧补间、以元素当前画面位置为起点继续），最终数据结果与逐次操作一致；主题过渡进行中再次触发时，新过渡 SHALL 按浏览器原生语义取代旧过渡，旧过渡写入的临时命名 MUST 被清理且不误清新过渡的状态。
+动画进行中再次触发同类变更时，新一次动画 SHALL 取代进行中的上一次（取消旧补间、以元素当前画面位置为起点继续），最终数据结果与逐次操作一致。
 
 #### Scenario: 快速连续拖拽换行
 
@@ -75,14 +94,9 @@
 
 ### Requirement: 动画资源临时状态自清理
 
-FLIP 动画播放 MUST NOT 在元素上留下持久内联样式（transform 由补间临时持有，结束即落回布局位）。主题过渡使用合法且唯一的实例标识设置临时 `view-transition-name`。过渡结束或组件卸载时 MUST 恢复表格的原样式，且只有当前过渡可清理 `<html>` 上的临时动画参数。
-
-#### Scenario: 多实例命名隔离
-
-- **WHEN** 页面存在两个开启主题动画的 StkTable 实例，先后切换主题
-- **THEN** 两次过渡不出现因重名导致的失败；各自结束后 `<html>` 上无 `--stk-vt-duration` 残留
+FLIP 动画播放 MUST NOT 在元素上留下持久内联样式（transform 由补间临时持有，结束即落回布局位）。主题过渡 MUST NOT 依赖任何临时内联样式或页面级临时变量（由 CSS 变量 `--stk-theme-duration` / `--stk-theme-easing` 静态声明）。
 
 #### Scenario: 动画后无残留
 
 - **WHEN** 任意一种动画播放完毕或被中断取消
-- **THEN** 表格元素内联样式中无 `transform` / `view-transition-name` 残留，页面无进行中的本组件动画
+- **THEN** 表格元素内联样式中无 `transform` 残留，页面无进行中的本组件动画
