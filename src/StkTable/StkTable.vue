@@ -68,7 +68,7 @@
                 <colgroup v-if="props.fixedMode && !virtualX_on">
                     <col v-for="col in tableHeaderLast" :key="colKeyGen(col)" :style="getColGroupColStyle(col)" />
                 </colgroup>
-                <thead v-if="!headless" @dragleave="onThDragLeave">
+                <thead v-if="!headless" @dragleave="onThDragLeave" @dragover="onTrDragOver" @dragenter="onTrDragEnter" @drop="onHeadDrop">
                     <tr
                         v-for="(row, rowIndex) in virtualX_on ? virtualX_tableHeaders : tableHeaders"
                         :key="rowIndex"
@@ -1866,6 +1866,11 @@ function onTbodyMouseOut(e: MouseEvent) {
 function onBodyDrop(e: DragEvent) {
     const trIndex = getClosestTrIndex(e.target as HTMLElement);
     onTrDrop(e, trIndex);
+}
+
+/** 行拖拽落到表头：视为插入到首行之前。 */
+function onHeadDrop(e: DragEvent) {
+    onTrDrop(e, 0);
 }
 
 function onCellMouseDown(e: MouseEvent) {

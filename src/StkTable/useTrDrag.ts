@@ -62,12 +62,23 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
     }
 
     let oldTr: HTMLElement | null = null;
+    let oldThead: HTMLElement | null = null;
     function onTrDragEnter(e: DragEvent) {
         if (!draggedRow) return;
         e.preventDefault();
         const tr = getClosestTr(e.target as HTMLElement);
+        const thead = tr?.closest('thead') ?? null;
+        // 拖到表头区域：不高亮，只清除之前的数据行高亮
+        if (thead) {
+            if (oldTr) {
+                oldTr.classList.remove(TR_DRAG_OVER_CLASS);
+                oldTr = null;
+            }
+            oldThead = thead;
+            return;
+        }
+        oldThead = null;
         if (oldTr && oldTr !== tr) {
-            // 两个tr不一样说明移动到了另一个tr中
             oldTr.classList.remove(TR_DRAG_OVER_CLASS);
         }
         if (tr) {
@@ -82,6 +93,7 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         dragGhost?.remove();
         draggedRow = null;
         oldTr = null;
+        oldThead = null;
         dragGhost = null;
     }
 

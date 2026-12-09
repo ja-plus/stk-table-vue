@@ -152,6 +152,7 @@ export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runFlip:
     function onThDrop(e: DragEvent) {
         const th = getClosestTh(e.target as HTMLElement);
         if (!th) return;
+        if (!draggedTh) return; // 非列拖拽（如行拖拽落到表头）不处理
         const dragStartKey = e.dataTransfer?.getData('text');
         clearDragClasses();
         if (dragStartKey !== th.dataset.colKey) {
