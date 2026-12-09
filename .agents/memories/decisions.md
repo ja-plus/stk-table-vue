@@ -76,3 +76,18 @@ happy-dom perf 基准对优化 3 也量化不到，因为基准直接调 `initVi
 保留通过 `viewTransition` prop 配置过渡动画的方式。暂缓引入 `registerFeature(createViewTransition(options))`。
 
 Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册可节省约 1.31 KB gzip 的 JS，连同可选 CSS 共约 1.43 KB。考虑到还需要调整配置入口和文档，目前收益较小。
+
+---
+
+## 2026-12-09 Claude `/code-review` 会话评估（会话 15be8cea）
+
+该会话对 `fc151c8`（thead 拖拽高亮修复）做多 agent 审查。其中三条被标为「P0」的结论经实测均不成立，**不要**按原建议修改：
+
+- `useThDrag.ts` 的 `th.getAttribute('draggable') === 'true'`：Vue 3 对 `draggable` 走 `patchAttr`（`shouldSetAsProp` 明确排除该 key），渲染出的 attribute 就是字符串 `'true'/'false'`，原判断正确。改成 `th.draggable === true` 也等价，但 `onThDragStart` 需额外拒绝嵌套 draggable 的冒泡（`e.target !== th`），否则自定义表头内的 draggable 元素会误启动整列拖动。
+- `onHeadDrop` 提前 `return`：行拖到表头「插入到第 0 行」依赖 `onTrDrop(e, 0)`，提前返回会直接丢掉该功能。`onThDrop` 已有 `if (!draggedTh) return` 保护，不存在 double-emit `col-order-change`。
+- `onHeadDrop` 的 `if (e.target.closest('thead')) return`：同上，且条件恒真，等于把功能删掉。
+
+实际落地的小改动：
+- `useThDrag.onThDragStart`：拒绝嵌套 draggable 的 dragstart 冒泡，并在 `th` 不可拖拽时直接返回。
+- `useTrDrag`：删除只写不读的 `oldThead` 死状态。
+- 新增 `test/dragDrop.test.js` 覆盖：th draggable 属性、dragover 高亮/dragleave 清除/drop 单次事件、行拖入表头清高亮并插入首行、自定义表头嵌套 draggable 不误触发列拖动。

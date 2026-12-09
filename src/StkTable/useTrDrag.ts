@@ -62,7 +62,6 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
     }
 
     let oldTr: HTMLElement | null = null;
-    let oldThead: HTMLElement | null = null;
     function onTrDragEnter(e: DragEvent) {
         if (!draggedRow) return;
         e.preventDefault();
@@ -74,10 +73,8 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
                 oldTr.classList.remove(TR_DRAG_OVER_CLASS);
                 oldTr = null;
             }
-            oldThead = thead;
             return;
         }
-        oldThead = null;
         if (oldTr && oldTr !== tr) {
             oldTr.classList.remove(TR_DRAG_OVER_CLASS);
         }
@@ -93,7 +90,6 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         dragGhost?.remove();
         draggedRow = null;
         oldTr = null;
-        oldThead = null;
         dragGhost = null;
     }
 

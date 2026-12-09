@@ -79,6 +79,10 @@ export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runFlip:
     function onThDragStart(e: DragEvent) {
         const th = getClosestTh(e.target as HTMLElement);
         if (!th) return;
+        // dragstart 会从自定义表头内的嵌套 draggable 元素冒泡上来，不能当作整列拖动
+        if (e.target !== th) return;
+        // 列不可拖拽时不启动列拖动
+        if (th.getAttribute('draggable') !== 'true') return;
         const dragStartKey = th.dataset.colKey || '';
         const dt = e.dataTransfer;
         if (dt) {
