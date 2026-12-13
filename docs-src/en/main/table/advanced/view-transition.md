@@ -22,6 +22,7 @@ Transition animations for discrete table state changes, replacing hard jumps:
 - A config object is a **whitelist**: only the switches explicitly set to `true` play, everything else counts as off. To turn off just column reorder: `{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`.
 - `duration` (default 250ms) and `easing` apply to FLIP position tweens only, not to the theme transition.
 - The theme transition is done in CSS and is on by default; turn it off with `viewTransition: false` or `{ theme: false }`, or by setting `--stk-theme-duration` to `0s`; it does not run when "reduce motion" is enabled in the system.
+- The theme transition is driven by CSS `transition`, so a global `transition: none !important` disables it too (e.g. VueUse `useDark` enables `disableTransition` by default, which VitePress's theme switch does). Pass `useDark({ disableTransition: false })` to keep the table's theme transition.
 
 ## Compatibility
 
