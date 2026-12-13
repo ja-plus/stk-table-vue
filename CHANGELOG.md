@@ -1,4 +1,8 @@
 
+## Unreleased
+* Docs (site)
+  - fix: the docs site's appearance switch suppressed the table theme transition. VitePress toggles appearance through VueUse `useDark`, which by default injects `* { transition: none !important }` while switching, so the table's CSS `@property` transition never ran. The site now passes `disableTransition: false` (the initial appearance stays dark); the view-transition pages (zh/en/ja/ko) also document that a global `transition: none !important` — the VueUse default — disables the table's theme transition as well.
+
 ## 1.3.0
 * Features
   - feat: new `viewTransition` prop (`boolean | ViewTransitionConfig`, enabled by default; pass `false` to turn everything off). Header drag column reorder (`colOrderChange`), row drag reorder (`rowOrderChange`) and expand-row / tree-node toggle (`rowExpand`) now animate with FLIP position tweens — affected rows/columns visibly slide from their old positions to the new ones (newly expanded rows also fade in) — built on the Web Animations API with a virtual-window/scroll-drift guard. Each switch is independent, with configurable `duration` (default 250ms) and `easing`. Silently falls back to instant updates on unsupported browsers and when `prefers-reduced-motion` is set. Enabled by default; pass `false` (or turn individual switches off) to restore the previous instant behavior.
@@ -18,8 +22,6 @@
   - fix: a nested draggable element inside a custom header no longer starts a whole-column drag; a column drag now only starts when the `dragstart` target is the `<th>` itself, and non-draggable columns are skipped.
 * Docs (demo)
   - fix: in the Pretext precomputed-height demo, `setAutoHeight` wrote heights based on a hard-coded `14px system-ui`, `line-height: 20px` and a `+16px` cell padding, while the actual table uses the page font and `--cell-padding-y: 0`. Those rows are authoritative (never re-measured), so the total height drifted above the real content height and the last row(s) could not be scrolled into view (the scrollbar reached the end while the content did not). The demo now reads font / line height / vertical padding via `getComputedStyle` (style-level values, no layout) and takes the real text width from a `ResizeObserver` `contentRect` — the table's auto layout stretches the 200px column well beyond its configured width, so deriving it from the column config overestimated row heights and left a gap below the viewport. It also sets `--cell-padding-y: 8px` to keep its intended look. These reads run once on init/resize, not in a scroll frame.
-* Docs (site)
-  - fix: the docs site's appearance switch suppressed the table theme transition. VitePress toggles appearance through VueUse `useDark`, which by default injects `* { transition: none !important }` while switching, so the table's CSS `@property` transition never ran. The site now passes `disableTransition: false` (the initial appearance stays dark); the view-transition pages (zh/en/ja/ko) also document that a global `transition: none !important` — the VueUse default — disables the table's theme transition as well.
 * Optimize
   - perf: `getTRProps` / `getTHProps` / `getTFProps` / `getTDProps` build class strings by concatenation instead of array `filter` / `join`, with a fast path for plain cells; tables without fixed columns reuse a stable empty `fixedColClassMap`, so horizontal scrolling no longer recomputes it every frame.
 
