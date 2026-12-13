@@ -22,6 +22,7 @@
 - 설정 객체는 **화이트리스트**입니다. 명시적으로 `true`로 지정한 항목만 재생되고, 적지 않은 항목은 꺼진 것으로 처리됩니다. 열 교체만 끄려면: `{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`.
 - `duration`(기본 250ms)과 `easing`은 FLIP 변위에만 적용되고 테마 전환에는 영향을 주지 않습니다.
 - 테마 전환은 CSS로 처리되며 기본으로 켜집니다. 끄려면 `viewTransition: false` 또는 `{ theme: false }`를 사용하거나 `--stk-theme-duration`을 `0s`로 설정하세요. 시스템의 "동작 줄이기"가 켜져 있으면 전환되지 않습니다.
+- 테마 전환은 CSS `transition`으로 동작하므로 전역 `transition: none !important`도 함께 비활성화됩니다(예: VueUse `useDark`는 기본으로 `disableTransition`을 켜며, VitePress의 테마 전환이 이에 해당합니다). 테이블의 테마 전환을 유지하려면 `useDark({ disableTransition: false })`를 전달하세요.
 
 ## 호환성
 

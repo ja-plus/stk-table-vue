@@ -1044,8 +1044,10 @@ export const fileTreeData: FileTreeNode[] = [
                                 name: 'utils',
                                 children: [
                                     { name: 'constRefUtils.d.ts' },
+                                    { name: 'dragGhost.d.ts' },
                                     { name: 'index.d.ts' },
                                     { name: 'rowHeightFenwickTree.d.ts' },
+                                    { name: 'transition.d.ts' },
                                     { name: 'useTriggerRef.d.ts' },
                                 ],
                             },
@@ -1058,6 +1060,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'useColResize.d.ts' },
                             { name: 'useFixedCol.d.ts' },
                             { name: 'useFixedStyle.d.ts' },
+                            { name: 'useFlip.d.ts' },
                             { name: 'useGetFixedColPosition.d.ts' },
                             { name: 'useHighlight.d.ts' },
                             { name: 'useIndexResolver.d.ts' },

@@ -22,6 +22,7 @@
 - 传配置对象时是**白名单**：只有显式写 `true` 的项会播放，未列出的项视为关闭。例如只想关掉列交换：`{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`。
 - `duration`（默认 250ms）与 `easing` 只作用于 FLIP 位移，不影响主题过渡。
 - 主题过渡由 CSS 完成，默认开启；关闭用 `viewTransition: false` 或 `{ theme: false }`，也可把 `--stk-theme-duration` 设为 `0s`；系统开启「减少动态效果」时不过渡。
+- 主题过渡由 CSS `transition` 驱动，因此全局的 `transition: none !important` 也会连同它一起禁用（例如 VueUse `useDark` 默认启用 `disableTransition`，VitePress 的主题切换即如此）。需要保留表格主题过渡时，传入 `useDark({ disableTransition: false })`。
 
 ## 兼容性
 

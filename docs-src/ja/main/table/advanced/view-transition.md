@@ -22,6 +22,7 @@
 - 設定オブジェクトは**ホワイトリスト**です。明示的に `true` にした項目のみ再生され、記載のない項目は無効扱いになります。列入れ替えだけ無効にする場合：`{ colOrderChange: false, rowOrderChange: true, rowExpand: true }`。
 - `duration`（既定 250ms）と `easing` は FLIP 変位のみに適用され、テーマ遷移には影響しません。
 - テーマ遷移は CSS で実現しており、デフォルトで有効です。無効にするには `viewTransition: false` か `{ theme: false }`、または `--stk-theme-duration` を `0s` にします。OS の「視差効果を減らす」有効時は遷移しません。
+- テーマ遷移は CSS `transition` で動作するため、グローバルな `transition: none !important` も一緒に無効化されます（例：VueUse `useDark` は既定で `disableTransition` を有効にしており、VitePress のテーマ切替がこれに該当します）。テーブルのテーマ遷移を残すには `useDark({ disableTransition: false })` を渡してください。
 
 ## 対応状況
 

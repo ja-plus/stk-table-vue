@@ -12,7 +12,11 @@ export default defineConfig({
     base: '/stk-table-vue',
     title: 'StkTableVue',
     lastUpdated: true,
-    appearance: 'dark',
+    // 关闭 useDark 默认的全局 transition:none 注入，否则会一并禁用表格主题过渡
+    appearance: {
+        initialValue: 'dark',
+        disableTransition: false,
+    },
     vite: {
         plugins: [llmstxt()],
         server: {
