@@ -1,8 +1,4 @@
 
-## Unreleased
-* Docs (site)
-  - fix: the docs site's appearance switch suppressed the table theme transition. VitePress toggles appearance through VueUse `useDark`, which by default injects `* { transition: none !important }` while switching, so the table's CSS `@property` transition never ran. The site now passes `disableTransition: false` (the initial appearance stays dark); the view-transition pages (zh/en/ja/ko) also document that a global `transition: none !important` — the VueUse default — disables the table's theme transition as well.
-
 ## 1.3.0
 * Features
   - feat: new `viewTransition` prop (`boolean | ViewTransitionConfig`, enabled by default; pass `false` to turn everything off). Header drag column reorder (`colOrderChange`), row drag reorder (`rowOrderChange`) and expand-row / tree-node toggle (`rowExpand`) now animate with FLIP position tweens — affected rows/columns visibly slide from their old positions to the new ones (newly expanded rows also fade in) — built on the Web Animations API with a virtual-window/scroll-drift guard. Each switch is independent, with configurable `duration` (default 250ms) and `easing`. Silently falls back to instant updates on unsupported browsers and when `prefers-reduced-motion` is set. Enabled by default; pass `false` (or turn individual switches off) to restore the previous instant behavior.
