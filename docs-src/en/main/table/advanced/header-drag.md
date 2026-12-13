@@ -13,6 +13,10 @@
 
 Try dragging the headers
 
+While dragging, the whole dragged column (header and cells) becomes semi-transparent; hovering over another header highlights the whole target column, and the highlight goes away once the pointer leaves the header (into the body or outside the table).
+
+The drag image is the whole column (header plus the cells inside the visible area), so it looks like picking up the entire column.
+
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 
 ## Change Order via Event

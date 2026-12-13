@@ -117,6 +117,10 @@ export const fileTreeData: FileTreeNode[] = [
                         children: [{ name: 'RowDrag.vue' }, { name: 'RowDragCustom.vue' }],
                     },
                     {
+                        name: 'view-transition',
+                        children: [{ name: 'ViewTransition.vue' }],
+                    },
+                    {
                         name: 'virtual',
                         children: [{ name: 'VirtualX.vue' }, { name: 'VirtualY.vue' }],
                     },
@@ -540,6 +544,7 @@ export const fileTreeData: FileTreeNode[] = [
                                             { name: 'header-drag.md' },
                                             { name: 'highlight.md' },
                                             { name: 'row-drag.md' },
+                                            { name: 'view-transition.md' },
                                             { name: 'virtual.md' },
                                             { name: 'vue2-scroll-optimize.md' },
                                         ],
@@ -656,6 +661,7 @@ export const fileTreeData: FileTreeNode[] = [
                                             { name: 'header-drag.md' },
                                             { name: 'highlight.md' },
                                             { name: 'row-drag.md' },
+                                            { name: 'view-transition.md' },
                                             { name: 'virtual.md' },
                                             { name: 'vue2-scroll-optimize.md' },
                                         ],
@@ -772,6 +778,7 @@ export const fileTreeData: FileTreeNode[] = [
                                             { name: 'header-drag.md' },
                                             { name: 'highlight.md' },
                                             { name: 'row-drag.md' },
+                                            { name: 'view-transition.md' },
                                             { name: 'virtual.md' },
                                             { name: 'vue2-scroll-optimize.md' },
                                         ],
@@ -871,6 +878,7 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'header-drag.md' },
                                     { name: 'highlight.md' },
                                     { name: 'row-drag.md' },
+                                    { name: 'view-transition.md' },
                                     { name: 'virtual.md' },
                                     { name: 'vue2-scroll-optimize.md' },
                                 ],
@@ -1338,6 +1346,36 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'tasks.md' },
                                 ],
                             },
+                            {
+                                name: '2026-12-08-view-transition-animations',
+                                children: [
+                                    {
+                                        name: 'specs',
+                                        children: [
+                                            {
+                                                name: 'column-management',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                            {
+                                                name: 'row-drag',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                            {
+                                                name: 'tree-table',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                            {
+                                                name: 'view-transition',
+                                                children: [{ name: 'spec.md' }],
+                                            },
+                                        ],
+                                    },
+                                    { name: '.openspec.yaml' },
+                                    { name: 'design.md' },
+                                    { name: 'proposal.md' },
+                                    { name: 'tasks.md' },
+                                ],
+                            },
                         ],
                     },
                     {
@@ -1417,6 +1455,10 @@ export const fileTreeData: FileTreeNode[] = [
                     },
                     {
                         name: 'tree-table',
+                        children: [{ name: 'spec.md' }],
+                    },
+                    {
+                        name: 'view-transition',
                         children: [{ name: 'spec.md' }],
                     },
                     {
@@ -1517,8 +1559,10 @@ export const fileTreeData: FileTreeNode[] = [
                         name: 'utils',
                         children: [
                             { name: 'constRefUtils.ts' },
+                            { name: 'dragGhost.ts' },
                             { name: 'index.ts' },
                             { name: 'rowHeightFenwickTree.ts' },
+                            { name: 'transition.ts' },
                             { name: 'useTriggerRef.ts' },
                         ],
                     },
@@ -1532,6 +1576,7 @@ export const fileTreeData: FileTreeNode[] = [
                     { name: 'useColResize.ts' },
                     { name: 'useFixedCol.ts' },
                     { name: 'useFixedStyle.ts' },
+                    { name: 'useFlip.ts' },
                     { name: 'useGetFixedColPosition.ts' },
                     { name: 'useHighlight.ts' },
                     { name: 'useIndexResolver.ts' },
@@ -1565,6 +1610,13 @@ export const fileTreeData: FileTreeNode[] = [
             {
                 name: 'perf',
                 children: [
+                    {
+                        name: 'browser-app',
+                        children: [{ name: 'index.html' }, { name: 'main.ts' }],
+                    },
+                    { name: 'browserPerf.mjs' },
+                    { name: 'measure_fixedcol.mjs' },
+                    { name: 'measure_render.mjs' },
                     { name: 'README.md' },
                     { name: 'run-perf-benchmark.mjs' },
                     { name: 'scrollPerf.test.js' },
@@ -1584,6 +1636,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'checkboxCellCascade.test.ts' },
             { name: 'defaultSort.test.js' },
             { name: 'DocTable.vue' },
+            { name: 'dragDrop.test.js' },
             { name: 'DragRow.vue' },
             { name: 'EditableCellDemo.vue' },
             { name: 'ExpandRow.vue' },
@@ -1592,6 +1645,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'fileTreeStore.test.ts' },
             { name: 'filterSortVirtualScroll.repro.test.js' },
             { name: 'fixedColClass.test.js' },
+            { name: 'fixedColClassMapRender.test.js' },
             { name: 'fixedColConstantSticky.repro.test.js' },
             { name: 'FixedMode.vue' },
             { name: 'FlyInAnimation.vue' },
@@ -1618,6 +1672,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'treeGuideLine.test.ts' },
             { name: 'treeLazyLoad.test.ts' },
             { name: 'trReuse.repro.test.js' },
+            { name: 'viewTransition.test.js' },
             { name: 'VirtualTree.vue' },
             { name: 'VirtualTreeSelect.vue' },
             { name: 'virtualXMerge.test.js' },

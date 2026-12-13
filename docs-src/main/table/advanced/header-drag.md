@@ -13,6 +13,10 @@
 
 尝试拖动表头
 
+拖动时，被拖动的整列（表头与单元格）半透明；悬停到其他表头上时，落点整列高亮，指针离开表头（移入表体或移出表格）后高亮消失。
+
+拖拽影像为整列（表头 + 可视区内的单元格），拖动时看起来是抓起整列。
+
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 
 ## 通过事件更改顺序

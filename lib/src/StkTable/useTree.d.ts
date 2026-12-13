@@ -1,5 +1,5 @@
 import { ShallowRef } from 'vue';
-import { PrivateRowDT, RowKeyGen, UniqKey } from './types';
+import { FlipRunner, PrivateRowDT, RowKeyGen, UniqKey } from './types';
 
 type DT = PrivateRowDT & {
     children?: DT[];
@@ -31,5 +31,5 @@ type SetTreeExpandOption = {
      */
     parents?: boolean;
 };
-export declare function useTree(props: any, dataSourceCopy: ShallowRef<DT[]>, rowKeyGen: RowKeyGen, emits: any, onDataSourceChange: () => void): readonly [(row: DT, col: any) => Promise<void>, (row: (UniqKey | DT) | (UniqKey | DT)[], option?: SetTreeExpandOption) => void | Promise<void>, (data: DT[]) => DT[], (row: DT) => boolean, (rowKeyOrRow: UniqKey | DT) => Promise<void>];
+export declare function useTree(props: any, dataSourceCopy: ShallowRef<DT[]>, rowKeyGen: RowKeyGen, emits: any, onDataSourceChange: () => void, runFlip?: FlipRunner): readonly [(row: DT, col: any) => Promise<void>, (row: (UniqKey | DT) | (UniqKey | DT)[], option?: SetTreeExpandOption) => void | Promise<void>, (data: DT[]) => DT[], (row: DT) => boolean, (rowKeyOrRow: UniqKey | DT) => Promise<void>];
 export {};

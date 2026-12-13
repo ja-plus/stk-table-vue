@@ -11,6 +11,8 @@
 
 <demo vue="advanced/row-drag/RowDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/row-drag/RowDrag.vue"></demo>
 
+드래그 이미지는 해당 행의 표시 영역 안의 셀입니다. 열이 많아도 행 전체를 들어 올리지 않습니다.
+
 또한 네이티브 draggable API 를 사용하여 구현할 수도 있으며, 아래는 참고입니다:
 
 <demo vue="advanced/row-drag/RowDragCustom.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/row-drag/RowDragCustom.vue"></demo>

@@ -13,6 +13,10 @@
 
 ヘッダーをドラッグしてみてください
 
+ドラッグ中、ドラッグ元の列全体（ヘッダーとセル）が半透明になります。別のヘッダーにホバーするとドロップ先の列全体がハイライトされ、ポインタがヘッダーから離れる（本体に入る、またはテーブルの外に出る）とハイライトは消えます。
+
+ドラッグ影像は列全体（ヘッダー + 表示領域内のセル）なので、列を丸ごと掴んで運ぶように見えます。
+
 <demo vue="advanced/header-drag/HeaderDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/header-drag/HeaderDrag.vue"></demo>
 
 ## イベントで順序を変更

@@ -7,8 +7,8 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
-            light: theme === 'light',
-            dark: theme === 'dark',
+            light: props.theme === 'light',
+            dark: props.theme === 'dark',
             headless,
             'is-col-resizing': isColResizing,
             'col-resizable': props.colResizable,
@@ -38,6 +38,8 @@
             '--highlight-timing-function': highlightSteps ? `steps(${highlightSteps})` : void 0,
             '--sb-width': `${scrollbarOptions.width}px`,
             '--sb-height': `${scrollbarOptions.height}px`,
+            // 主题过渡关闭时把时长置 0；开启时不写，保留用户通过 CSS 变量自定义的时长
+            '--stk-theme-duration': isThemeTransitionOn(props.viewTransition) ? void 0 : '0s',
         }"
         @scroll="onTableScroll"
         @wheel="onTableWheel"
@@ -66,7 +68,7 @@
                 <colgroup v-if="props.fixedMode && !virtualX_on">
                     <col v-for="col in tableHeaderLast" :key="colKeyGen(col)" :style="getColGroupColStyle(col)" />
                 </colgroup>
-                <thead v-if="!headless">
+                <thead v-if="!headless" @dragleave="onThDragLeave" @dragover="onTrDragOver" @dragenter="onTrDragEnter" @drop="onHeadDrop">
                     <tr
                         v-for="(row, rowIndex) in virtualX_on ? virtualX_tableHeaders : tableHeaders"
                         :key="rowIndex"
@@ -87,6 +89,7 @@
                             @dragstart="onThDragStart"
                             @drop="onThDrop"
                             @dragover="onThDragOver"
+                            @dragend="onThDragEnd"
                         >
                             <div
                                 v-if="colResizeOn(col) && colIndex > 0"
@@ -360,7 +363,7 @@ export default {
  *
  * @author japlus
  */
-import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, toRef, watch } from 'vue';
+import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import SortIcon from './components/SortIcon.vue';
 import TreeNodeCell from './components/TreeNodeCell.vue';
@@ -402,7 +405,10 @@ import {
     TreeConfig,
     UniqKey,
     UniqKeyProp,
+    ViewTransitionConfig,
 } from './types/index';
+import { useFlip } from './useFlip';
+import { isThemeTransitionOn } from './utils/transition';
 import { useAutoResize } from './useAutoResize';
 import { useColResize } from './useColResize';
 import { useFixedCol } from './useFixedCol';
@@ -566,6 +572,12 @@ const props = withDefaults(
         /** 树形配置 */
         treeConfig?: TreeConfig;
         /**
+         * 表格过渡动画。默认开启（`true`）；传 `false` 或按操作关闭可逐项禁用。
+         * Vue 2.7 需要在此声明布尔类型以支持无值属性。
+         * @see ViewTransitionConfig
+         */
+        viewTransition?: boolean | ViewTransitionConfig;
+        /**
          * 固定头，固定列实现方式。(非响应式)
          *
          * relative：固定列只会放在props.columns的两侧。
@@ -656,10 +668,9 @@ const props = withDefaults(
         scrollbar: false,
         experimental: () => ({}),
         footerConfig: () => ({ position: 'bottom' }),
+        viewTransition: true,
     },
 );
-
-provide('stkTheme', toRef(props, 'theme'));
 
 const emits = defineEmits<{
     /**
@@ -824,6 +835,10 @@ const tableContainerRef = ref<HTMLDivElement>();
 const colResizeIndicatorRef = ref<HTMLDivElement>();
 const trRef = ref<HTMLTableRowElement[]>();
 
+/** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
+const runFlip = useFlip(props, tableContainerRef);
+provide('stkTheme', computed(() => props.theme));
+
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
 
@@ -951,9 +966,9 @@ const [sortStates, sortCol, onColumnSort, setSorter, resetSorter, getSortColumns
 
 const [isSRBRActive] = useScrollRowByRow(props, tableContainerRef);
 
-const [onThDragStart, onThDragOver, onThDrop, isHeaderDraggable] = useThDrag(props, emits, colKeyGen);
+const [onThDragStart, onThDragOver, onThDrop, onThDragEnd, onThDragLeave, isHeaderDraggable] = useThDrag(props, emits, colKeyGen, runFlip);
 
-const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy);
+const [onTrDragStart, onTrDragEnter, onTrDragOver, onTrDrop, onTrDragEnd] = useTrDrag(props, emits, dataSourceCopy, runFlip);
 
 const [maxRowSpan, updateMaxRowSpan, getMaxRowSpanValue] = useMaxRowSpan(props, tableHeaderLast, rowKeyGen, dataSourceCopy);
 
@@ -1159,9 +1174,10 @@ const [colResizeOn, isColResizing, onThResizeMouseDown] = useColResize(
     colKeyGen,
     fixedCols,
     clearColWidthCache,
+    runFlip,
 );
 
-const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange);
+const [toggleExpandRow, setRowExpand] = useRowExpand(emits, dataSourceCopy, rowKeyGen, onDataSourceChange, runFlip);
 
 const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTreeNode] = useTree(
     props,
@@ -1169,6 +1185,7 @@ const [toggleTreeNode, setTreeExpand, flatTreeData, isTreeExpandable, reloadTree
     rowKeyGen,
     emits,
     onDataSourceChange,
+    runFlip,
 );
 
 /** style cache */
@@ -1579,25 +1596,24 @@ function getTRProps(row: PrivateRowDT | null | undefined, index: number) {
     const rowIndex = getAbsoluteRowIndex(index);
     const rowKey = rowKeyGen(row);
 
-    const classList = [props.rowClassName(row, rowIndex), row?.__EXP__ ? 'expanded' : '', row?.__EXP_R__ ? 'expanded-row' : ''];
+    // 直接拼接字符串，避免 classList 临时数组分配与 filter(Boolean).join(' ') 开销
+    let cls = props.rowClassName(row, rowIndex) || '';
+    if (row?.__EXP__) cls += (cls && ' ') + 'expanded';
+    if (row?.__EXP_R__) cls += (cls && ' ') + 'expanded-row';
     // 懒加载：加载中整行追加 is-tree-loading 类名（样式可覆盖）
-    if (row?.__T_LOADING__) classList.push('is-tree-loading');
+    if (row?.__T_LOADING__) cls += (cls && ' ') + 'is-tree-loading';
     // area selection row highlight
     // if (areaSelectionConfig.value.enabled) {
-    //     classList.push(...getAreaSelectionRowClass(rowIndex));
+    //     cls += (cls && ' ') + getAreaSelectionRowClass(rowIndex).join(' ');
     // }
-    if (currentRowKey.value === rowKey || row === currentRow.value) {
-        classList.push('active');
-    }
-    if (props.showTrHoverClass && (rowKey === currentHoverRowKey.value || row === currentHoverRow)) {
-        classList.push('hover');
-    }
+    if (currentRowKey.value === rowKey || row === currentRow.value) cls += (cls && ' ') + 'active';
+    if (props.showTrHoverClass && (rowKey === currentHoverRowKey.value || row === currentHoverRow)) cls += (cls && ' ') + 'hover';
 
     const result: Record<string, number | string | null> = {
         id: stkTableId + '-' + rowKey,
         'data-row-key': rowKey,
         'data-row-i': rowIndex,
-        class: classList.filter(Boolean).join(' '),
+        class: cls,
         style: null,
     };
 
@@ -1624,31 +1640,33 @@ function getTHProps(col: PrivateStkTableColumn<DT>) {
         // 键盘可访问性：可排序列的表头可被 Tab 聚焦，Enter/Space 触发排序（与 .sortable class 同条件）
         tabindex: col.sorter ? 0 : void 0,
         // class 用预拼接字符串（而非数组），降低每格 vnode diff 与 GC 开销
-        class: [
-            col.sorter ? 'sortable' : '',
-            isSorted ? 'sorter-' + sortState?.order : '',
-            col.headerClassName,
-            fixedColClassMap.value.get(colKey),
-            col.headerAlign === 'left' ? 'text-l' : col.headerAlign === 'right' ? 'text-r' : col.headerAlign === 'center' ? 'text-c' : '',
-        ]
-            .filter(Boolean)
-            .join(' '),
+        class: (() => {
+            let c = col.sorter ? 'sortable' : '';
+            if (isSorted) c += (c && ' ') + ('sorter-' + sortState?.order);
+            if (col.headerClassName) c += (c && ' ') + col.headerClassName;
+            const fixedCls = fixedColClassMap.value.get(colKey);
+            if (fixedCls) c += (c && ' ') + fixedCls;
+            if (col.headerAlign === 'left') c += (c && ' ') + 'text-l';
+            else if (col.headerAlign === 'right') c += (c && ' ') + 'text-r';
+            else if (col.headerAlign === 'center') c += (c && ' ') + 'text-c';
+            return c;
+        })(),
     };
 }
 
 function getTFProps(col: StkTableColumn<DT>) {
     const colKey = colKeyGen.value(col);
+    // 直接拼接字符串，避免 classList 临时数组分配与 filter(Boolean).join(' ') 开销
+    let cls = col.className || '';
+    const fixedCls = fixedColClassMap.value.get(colKey);
+    if (fixedCls) cls += (cls && ' ') + fixedCls;
+    if (col.type === 'seq') cls += (cls && ' ') + 'seq-column';
+    if (col.align === 'center') cls += (cls && ' ') + 'text-c';
+    else if (col.align === 'right') cls += (cls && ' ') + 'text-r';
     return {
         'data-col-key': colKey,
         style: cellStyleMap.value[TagType.TF].get(colKey),
-        class: [
-            col.className,
-            fixedColClassMap.value.get(colKey),
-            col.type === 'seq' ? 'seq-column' : '',
-            col.align === 'center' ? 'text-c' : col.align === 'right' ? 'text-r' : '',
-        ]
-            .filter(Boolean)
-            .join(' '),
+        class: cls,
     };
 }
 
@@ -1661,44 +1679,46 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
     }
 
     const cellKey = cellKeyGen(row, col);
-    const classList = [col.className, fixedColClassMap.value.get(colKey)];
+    const style = cellStyleMap.value[TagType.TD].get(colKey);
+    const fixedCls = fixedColClassMap.value.get(colKey);
 
-    if (col.align === 'center') {
-        classList.push('text-c');
-    } else if (col.align === 'right') {
-        classList.push('text-r');
+    // 快速路径：无对齐/无合并/无类型/未开启格选中的普通列（大多数列走此路径），
+    // 避免 classList 临时数组分配与 filter(Boolean).join(' ') 开销
+    if (!col.align && !col.mergeCells && !col.type && !props.cellActive) {
+        const cls = col.className && fixedCls ? col.className + ' ' + fixedCls : col.className || fixedCls || '';
+        return { 'data-col-key': colKey, style, class: cls };
     }
+
+    // 完整路径：直接拼接字符串
+    let cls = col.className || '';
+    if (fixedCls) cls += (cls && ' ') + fixedCls;
+
+    if (col.align === 'center') cls += (cls && ' ') + 'text-c';
+    else if (col.align === 'right') cls += (cls && ' ') + 'text-r';
+
     if (col.mergeCells) {
-        if (hoverMergedCells.value.has(cellKey)) {
-            classList.push('cell-hover');
-        }
-        if (activeMergedCells.value.has(cellKey)) {
-            classList.push('cell-active');
-        }
+        if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
+        if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
     }
 
-    if (props.cellActive && currentSelectedCellKey.value === cellKey) {
-        classList.push('active');
-    }
+    if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
+
     // // area selection style
     // if (areaSelectionConfig.value.enabled) {
     //     const absRowIndex = getAbsoluteRowIndex(rowIndex);
     //     classList.push(...getAreaSelectionClasses(cellKey, absRowIndex, colKey));
     // }
-    if (col.type === 'seq') {
-        classList.push('seq-column');
-    } else if (col.type === 'expand' && (row.__EXP__ ? colKeyGen.value(row.__EXP__) === colKey : false)) {
-        classList.push('expanded');
-    } else if (col.type === 'tree-node') {
-        if (row.__T_EXP__) classList.push('tree-expanded');
-    } else if (col.type === 'dragRow') {
-        classList.push('drag-row-cell');
-    }
+
+    if (col.type === 'seq') cls += (cls && ' ') + 'seq-column';
+    else if (col.type === 'expand' && (row.__EXP__ ? colKeyGen.value(row.__EXP__) === colKey : false)) cls += (cls && ' ') + 'expanded';
+    else if (col.type === 'tree-node') {
+        if (row.__T_EXP__) cls += (cls && ' ') + 'tree-expanded';
+    } else if (col.type === 'dragRow') cls += (cls && ' ') + 'drag-row-cell';
 
     return {
         'data-col-key': colKey,
-        style: cellStyleMap.value[TagType.TD].get(colKey),
-        class: classList.filter(Boolean).join(' '),
+        style,
+        class: cls,
         ...mergeCellsWrapper(row, col, rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0),
     };
 }
@@ -1842,11 +1862,15 @@ function onTbodyMouseOut(e: MouseEvent) {
     }
 }
 
-/** Delegated drop on tbody: extracts rowIndex from the closest tr and calls onTrDrop. */
+/** data-row-i 已经是绝对索引，放手时直接使用。 */
 function onBodyDrop(e: DragEvent) {
     const trIndex = getClosestTrIndex(e.target as HTMLElement);
-    if (trIndex < 0) return;
-    onTrDrop(e, getAbsoluteRowIndex(trIndex));
+    onTrDrop(e, trIndex);
+}
+
+/** 行拖拽落到表头：视为插入到首行之前。 */
+function onHeadDrop(e: DragEvent) {
+    onTrDrop(e, 0);
 }
 
 function onCellMouseDown(e: MouseEvent) {

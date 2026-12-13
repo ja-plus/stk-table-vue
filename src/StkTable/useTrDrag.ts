@@ -1,6 +1,8 @@
 import { computed, ShallowRef } from 'vue';
-import { DragRowConfig } from './types';
+import { DragRowConfig, FlipRunner } from './types';
 import { getClosestTr } from './utils';
+import { createDragGhost, getVisibleRect, isRectVisible } from './utils/dragGhost';
+import { runFlipDirect } from './utils/transition';
 
 const TR_DRAGGING_CLASS = 'tr-dragging';
 const TR_DRAG_OVER_CLASS = 'tr-dragging-over';
@@ -10,31 +12,47 @@ const DATA_TRANSFER_FORMAT = 'text/plain';
  * 拖拽行
  * TODO: 不在虚拟滚动的情况下，从上面拖拽到下面，跨页的时候，滚动条会自适应位置。没有顶上去
  */
-export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>) {
-    let trDragFlag = false;
+export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>, runFlip: FlipRunner = runFlipDirect) {
+    let draggedRow: HTMLElement | null = null;
+    /** 整行拖拽影像，拖动结束即移除 */
+    let dragGhost: HTMLElement | null = null;
 
     const dragRowConfig = computed<DragRowConfig>(() => {
         return { mode: 'insert', ...props.dragRowConfig };
     });
 
+    /**
+     * 以整行（可视区内的单元格）为拖拽影像。列数多时整行会很宽，故按可视区裁剪。
+     */
+    function setRowDragImage(dt: DataTransfer, tr: HTMLElement, e: DragEvent) {
+        const root = tr.closest<HTMLElement>('.stk-table');
+        if (!root) return;
+        const clip = getVisibleRect(root);
+        const cells: HTMLElement[] = [];
+        tr.querySelectorAll<HTMLElement>('td').forEach(td => {
+            if (isRectVisible(td.getBoundingClientRect(), clip)) cells.push(td);
+        });
+        const created = createDragGhost(cells, root);
+        if (!created) return;
+        dragGhost = created.ghost;
+        // 抓取点保持在指针所在的横向位置，行高方向取影像中线
+        dt.setDragImage(created.ghost, e.clientX - created.left, created.height / 2);
+    }
+
     function onTrDragStart(e: DragEvent, rowIndex: number) {
         const tr = getClosestTr(e.target as HTMLElement);
-        if (tr) {
-            const trRect = tr.getBoundingClientRect();
-            const x = e.clientX - (trRect.left ?? 0);
-            e.dataTransfer?.setDragImage(tr, x, trRect.height / 2);
-            tr.classList.add(TR_DRAGGING_CLASS);
-        }
         const dt = e.dataTransfer;
-        if (dt) {
-            dt.effectAllowed = 'move';
-            dt.setData(DATA_TRANSFER_FORMAT, String(rowIndex));
-        }
-        trDragFlag = true;
+        if (!tr || !dt) return;
+        onTrDragEnd();
+        dt.effectAllowed = 'move';
+        dt.setData(DATA_TRANSFER_FORMAT, String(rowIndex));
+        tr.classList.add(TR_DRAGGING_CLASS);
+        draggedRow = tr;
+        setRowDragImage(dt, tr, e);
     }
 
     function onTrDragOver(e: DragEvent) {
-        if (!trDragFlag) return;
+        if (!draggedRow) return;
         e.preventDefault(); // 阻止默认行为，否则不会触发 drop 事件
 
         const dt = e.dataTransfer;
@@ -45,11 +63,19 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
 
     let oldTr: HTMLElement | null = null;
     function onTrDragEnter(e: DragEvent) {
-        if (!trDragFlag) return;
+        if (!draggedRow) return;
         e.preventDefault();
         const tr = getClosestTr(e.target as HTMLElement);
+        const thead = tr?.closest('thead') ?? null;
+        // 拖到表头区域：不高亮，只清除之前的数据行高亮
+        if (thead) {
+            if (oldTr) {
+                oldTr.classList.remove(TR_DRAG_OVER_CLASS);
+                oldTr = null;
+            }
+            return;
+        }
         if (oldTr && oldTr !== tr) {
-            // 两个tr不一样说明移动到了另一个tr中
             oldTr.classList.remove(TR_DRAG_OVER_CLASS);
         }
         if (tr) {
@@ -58,40 +84,44 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         }
     }
 
-    function onTrDragEnd(e: DragEvent) {
-        if (!trDragFlag) return;
-        const tr = getClosestTr(e.target as HTMLElement);
-        if (tr) {
-            tr.classList.remove(TR_DRAGGING_CLASS);
-        }
-        if (oldTr) {
-            oldTr.classList.remove(TR_DRAG_OVER_CLASS);
-            oldTr = null;
-        }
-        trDragFlag = false;
+    function onTrDragEnd() {
+        draggedRow?.classList.remove(TR_DRAGGING_CLASS);
+        oldTr?.classList.remove(TR_DRAG_OVER_CLASS);
+        dragGhost?.remove();
+        draggedRow = null;
+        oldTr = null;
+        dragGhost = null;
     }
 
     function onTrDrop(e: DragEvent, rowIndex: number) {
-        if (!trDragFlag) return;
-        const dt = e.dataTransfer;
-        if (!dt) return;
+        if (!draggedRow) return;
+        const key = draggedRow.dataset.rowKey;
+        onTrDragEnd();
+        const source = e.dataTransfer?.getData(DATA_TRANSFER_FORMAT);
+        if (!source) return;
         const mode = dragRowConfig.value.mode;
-        const sourceIndex = Number(dt.getData(DATA_TRANSFER_FORMAT));
-        // dt.clearData(DATA_TRANSFER_FORMAT); // firefox not work
+        const sourceIndex = Number(source);
         const endIndex = rowIndex;
         if (sourceIndex === endIndex) return;
+        const rowCount = dataSourceCopy.value.length;
+        if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= rowCount) return;
+        if (!Number.isInteger(endIndex) || endIndex < 0 || endIndex >= rowCount) return;
 
         if (mode !== 'none') {
-            const dataSourceTemp = dataSourceCopy.value.slice();
-            const sourceRow = dataSourceTemp[sourceIndex];
-            if (mode === 'swap') {
-                dataSourceTemp[sourceIndex] = dataSourceTemp[endIndex];
-                dataSourceTemp[endIndex] = sourceRow;
-            } else {
-                dataSourceTemp.splice(sourceIndex, 1);
-                dataSourceTemp.splice(endIndex, 0, sourceRow);
-            }
-            dataSourceCopy.value = dataSourceTemp;
+            // 行顺序变更走 FLIP 位移动画（开关关闭/不支持环境时直接执行）
+            const reorder = () => {
+                const dataSourceTemp = dataSourceCopy.value.slice();
+                const sourceRow = dataSourceTemp[sourceIndex];
+                if (mode === 'swap') {
+                    dataSourceTemp[sourceIndex] = dataSourceTemp[endIndex];
+                    dataSourceTemp[endIndex] = sourceRow;
+                } else {
+                    dataSourceTemp.splice(sourceIndex, 1);
+                    dataSourceTemp.splice(endIndex, 0, sourceRow);
+                }
+                dataSourceCopy.value = dataSourceTemp;
+            };
+            runFlip('rowOrderChange', reorder, key === undefined ? undefined : { key, direction: sourceIndex < endIndex ? 1 : -1 });
         }
         emits('row-order-change', sourceIndex, endIndex);
     }

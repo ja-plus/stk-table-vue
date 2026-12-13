@@ -11,6 +11,8 @@
 
 <demo vue="advanced/row-drag/RowDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/row-drag/RowDrag.vue"></demo>
 
+拖拽影像为该行在可视区内的单元格，列数多时不会把整行都抓起来。
+
 也可以自己通过原生 draggable API 来实现，下面是参考：
 
 <demo vue="advanced/row-drag/RowDragCustom.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/row-drag/RowDragCustom.vue"></demo>

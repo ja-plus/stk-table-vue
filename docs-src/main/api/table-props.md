@@ -537,6 +537,37 @@ treeConfig?: {
 详见[树形 - 层级引导线](/main/table/basic/tree.html#层级引导线)。
 :::
 
+### viewTransition
+
+表格交互过渡动画（默认开启）。拖动换列 / 拖动换行 / 展开收起以 FLIP 位移动画滑向新位置；环境不支持或系统开启「减少动态效果」时自动降级为无动画。传 `false` 关闭全部；传入配置对象时为白名单，只有显式 `true` 的项会播放。
+
+`colResize`（列宽调整）默认关闭，需显式开启。主题切换的过渡由 CSS 完成，默认开启，可用 `theme: false` 关闭。
+
+主题切换的过渡由 CSS 完成（`@property` 注册颜色变量 + `transition`），不受此 prop 控制，时长与缓动通过 `--stk-theme-duration` / `--stk-theme-easing` 调整。
+
+```ts
+viewTransition?: boolean | {
+  /** 表头拖动交换列时的过渡动画 default: true */
+  colOrderChange?: boolean;
+  /** 拖动交换行时的过渡动画 default: true */
+  rowOrderChange?: boolean;
+  /** 行展开/收起、树形节点开合时的过渡动画 default: true */
+  rowExpand?: boolean;
+  /** 列宽调整松手后被推移的列滑向新位置 default: false */
+  colResize?: boolean;
+  /** props.theme 切换时的过渡动画（CSS 实现） default: true */
+  theme?: boolean;
+  /** 过渡动画时长（ms），非正数或非有限数禁用 default: 250 */
+  duration?: number;
+  /** 缓动曲线（CSS timing function） default: 'cubic-bezier(0.2, 0, 0.2, 1)' */
+  easing?: string;
+};
+```
+
+::: tip
+详见 [过渡动画](/main/table/advanced/view-transition)
+:::
+
 ### experimental
 
 实验性功能配置
