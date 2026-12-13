@@ -1,5 +1,5 @@
 import { FilterStatus } from './custom-cells/FilterCell/types';
-import { AreaSelectionConfig, AreaSelectionRange, AutoRowHeightConfig, ColResizableConfig, DragRowConfig, ExpandConfig, ExperimentalConfig, FooterConfig, HeaderDragConfig, HighlightConfig, Order, PrivateRowDT, PrivateStkTableColumn, RowActiveOption, ScrollToOptions, SeqConfig, SortConfig, StkTableColumn, TreeConfig, UniqKey, UniqKeyProp } from './types/index';
+import { AreaSelectionConfig, AreaSelectionRange, AutoRowHeightConfig, ColResizableConfig, DragRowConfig, ExpandConfig, ExperimentalConfig, FooterConfig, HeaderDragConfig, HighlightConfig, Order, PrivateRowDT, PrivateStkTableColumn, RowActiveOption, ScrollToOptions, SeqConfig, SortConfig, StkTableColumn, TreeConfig, UniqKey, UniqKeyProp, ViewTransitionConfig } from './types/index';
 import { ScrollbarOptions } from './useScrollbar';
 
 declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<import('vue').ExtractPropTypes<__VLS_WithDefaults<__VLS_TypePropsToRuntimeProps<{
@@ -132,6 +132,12 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     /** 树形配置 */
     treeConfig?: TreeConfig;
     /**
+     * 表格过渡动画。默认开启（`true`）；传 `false` 或按操作关闭可逐项禁用。
+     * Vue 2.7 需要在此声明布尔类型以支持无值属性。
+     * @see ViewTransitionConfig
+     */
+    viewTransition?: boolean | ViewTransitionConfig;
+    /**
      * 固定头，固定列实现方式。(非响应式)
      *
      * relative：固定列只会放在props.columns的两侧。
@@ -227,6 +233,7 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     footerConfig: () => {
         position: string;
     };
+    viewTransition: boolean;
 }>>, {
     /**
      * 重新计算虚拟列表宽高
@@ -638,6 +645,12 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     /** 树形配置 */
     treeConfig?: TreeConfig;
     /**
+     * 表格过渡动画。默认开启（`true`）；传 `false` 或按操作关闭可逐项禁用。
+     * Vue 2.7 需要在此声明布尔类型以支持无值属性。
+     * @see ViewTransitionConfig
+     */
+    viewTransition?: boolean | ViewTransitionConfig;
+    /**
      * 固定头，固定列实现方式。(非响应式)
      *
      * relative：固定列只会放在props.columns的两侧。
@@ -733,14 +746,15 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     footerConfig: () => {
         position: string;
     };
+    viewTransition: boolean;
 }>>> & Readonly<{
     onScroll?: ((ev: Event, data: {
         startIndex: number;
         endIndex: number;
     }) => any) | undefined;
     "onArea-selection-change"?: ((ranges: AreaSelectionRange[]) => any) | undefined;
-    "onUpdate:columns"?: ((cols: StkTableColumn<any>[]) => any) | undefined;
     "onCol-resize"?: ((col: StkTableColumn<any>) => any) | undefined;
+    "onUpdate:columns"?: ((cols: StkTableColumn<any>[]) => any) | undefined;
     "onToggle-row-expand"?: ((data: {
         expanded: boolean;
         row: any;
@@ -798,6 +812,7 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     stripe: boolean;
     optimizeVue2Scroll: boolean;
     rowKey: UniqKeyProp;
+    viewTransition: boolean | ViewTransitionConfig;
     headerRowHeight: number | string;
     scrollbar: boolean | ScrollbarOptions;
     fixedMode: boolean;

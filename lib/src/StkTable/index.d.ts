@@ -4,7 +4,7 @@ export { default as StkTable } from './StkTable.vue';
 export { default as StkTreeCell } from './components/TreeNodeCell.vue';
 export { default as StkTreeIndent } from './components/TreeIndent.vue';
 export { default as StkTreeFoldIcon } from './components/TreeFoldIcon.vue';
-export type { AreaSelectionRange, Order, ScrollAxisTarget, ScrollToFn, ScrollToOptions, SortConfig, SortOption, SortState, StkTableColumn } from './types/index';
+export type { AreaSelectionRange, Order, ScrollAxisTarget, ScrollToFn, ScrollToOptions, SortConfig, SortOption, SortState, StkTableColumn, ViewTransitionConfig } from './types/index';
 export { binarySearch, insertToOrderedArray, strCompare, tableSort } from './utils';
 export { createFilterCell } from './custom-cells/FilterCell/index';
 export type { CreateFilterCellOption, FilterStatus } from './custom-cells/FilterCell/index';

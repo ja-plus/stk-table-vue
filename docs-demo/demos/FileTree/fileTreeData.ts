@@ -1636,6 +1636,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'checkboxCellCascade.test.ts' },
             { name: 'defaultSort.test.js' },
             { name: 'DocTable.vue' },
+            { name: 'dragDrop.test.js' },
             { name: 'DragRow.vue' },
             { name: 'EditableCellDemo.vue' },
             { name: 'ExpandRow.vue' },
