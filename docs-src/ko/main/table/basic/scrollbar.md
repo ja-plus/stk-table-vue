@@ -2,12 +2,12 @@
 
 ## 스크롤바 스타일 설정
 
-컴포넌트는 기본적으로 브라우저의 **네이티브 스크롤바**를 표시합니다 (`mode: 'native-proxy'`). 모양은 브라우저와 운영체제를 따릅니다.
+컴포넌트는 기본적으로 **네이티브 스크롤바**를 사용하며, 브라우저의 스크롤바 스타일에 완전히 의존합니다.
 
-CSS로 테이블 스크롤바와 오른쪽 아래 모서리를 꾸미려면 `mode: 'native'`를 지정하고 `StkTable`에 클래스를 추가하세요.
+스크롤바 스타일을 커스터마이징하려면 CSS 를 통해 구현할 수 있습니다. `StkTable` 노드에 `class` 를 추가하면 됩니다.
 
 ```vue
-<StkTable class="scrollbar" :scrollbar="{ mode: 'native' }" />
+<StkTable class="scrollbar"></StkTable>
 ```
 ```css
 .scrollbar::-webkit-scrollbar {
@@ -49,7 +49,7 @@ DOM 기반의 내장 스크롤바는 `props.scrollbar` 를 통해 활성화할 �
 
 ### 네이티브 스크롤바 프록시 <Badge type="tip" text="^1.3.1" />
 
-<span style="color: #ff9800;">1.3.1부터 `scrollbar`를 생략하면 이 모드가 기본값입니다.</span>
+<span style="color: #ff9800;">명시적으로 켜야 하며, 기본 모드가 아닙니다.</span>
 
 ```vue
 <StkTable virtual virtual-x :scrollbar="{ mode: 'native-proxy' }" />
@@ -84,9 +84,9 @@ interface ScrollbarOptions {
 
 | 값 | 설명 |
 | --- | --- |
-| `'native'` | 테이블 본체의 네이티브 스크롤바 (`scrollbar: false` 일 때의 기본값) |
+| `'native'` | 테이블 본체의 네이티브 스크롤바 (기본값, `scrollbar: false`) |
 | `'dom'` | 내장 DOM 섬. `scrollbar: true` 또는 객체 형식에서 `mode`를 생략했을 때의 기본값 |
-| `'native-proxy'` | 별도의 네이티브 스크롤 영역. 테이블과 양방향으로 동기화되고 브라우저 기본 모양을 유지합니다 (기본값) |
+| `'native-proxy'` | 별도의 네이티브 스크롤 영역. 테이블과 양방향으로 동기화되고 브라우저 기본 모양을 유지합니다 |
 
 ### 스타일 커스터마이징
 

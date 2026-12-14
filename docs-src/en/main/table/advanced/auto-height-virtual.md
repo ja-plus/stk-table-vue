@@ -21,8 +21,8 @@ Estimated height of a row, used to calculate how many rows can fit within the cu
 `props.autoRowHeight.expectedHeight` > `props.rowHeight`
 :::
 
-::: tip Keep the built-in scrollbar enabled in variable-height mode
-In variable-height mode every row height is measured at runtime, so the content's total height (scrollHeight) keeps changing while scrolling. The native scrollbar (`mode: 'native'`) therefore loses its pointer mapping while dragging — **the thumb stops following the cursor**. The built-in scrollbar is on by default (`mode: 'native-proxy'`); pass `scrollbar` explicitly if you prefer the DOM thumb:
+::: tip Recommended: enable the built-in scrollbar (`props.scrollbar`)
+In variable-height mode every row height is measured at runtime, so the content's total height (scrollHeight) keeps changing while scrolling. The native scrollbar therefore loses its pointer mapping while dragging — **the thumb stops following the cursor**. Enable the built-in scrollbar instead:
 
 ```vue
 <StkTable virtual auto-row-height scrollbar></StkTable>

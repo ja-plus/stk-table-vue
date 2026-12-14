@@ -85,7 +85,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32, address: 'NY' }];
 | `autoRowHeight` | `boolean\|{expectedHeight?: number\|fn(row)}` | `false` | 可变行高 |
 | `scrollRowByRow` | `boolean\|'scrollbar'` | `false` | 按整数行纵向滚动；`'scrollbar'` 仅拖滚动条时生效 |
 | `smoothScroll` | `boolean` | `chrome<85 ? true : false` | `false` 时用 `onwheel` 抢占滚动，防止滚太快白屏 |
-| `scrollbar` | `boolean\|ScrollbarOptions` | 不传: `'native-proxy'` | 不传时默认 `mode: 'native-proxy'`（独立原生滚动区，与主表双向同步，保留浏览器与系统外观）；`false` / `mode: 'native'` 使用主表原生滚动条；`true` / `mode: 'dom'` 使用 DOM 滑块；`width` / `height` / `minWidth` / `minHeight` 仅用于 DOM 模式。 |
+| `scrollbar` | `boolean\|ScrollbarOptions` | `false` | `false` / 不传 / `mode: 'native'` 使用主表原生滚动条；`true` / `mode: 'dom'` 使用 DOM 滑块（`width` / `height` / `minWidth` / `minHeight` 仅对此模式生效）；`mode: 'native-proxy'` 启用独立原生滚动区，与主表双向同步，保留浏览器与系统外观。 |
 | `optimizeVue2Scroll` | `boolean` | `false` | Vue2.7 滚动优化 |
 | `experimental` | `{scrollY?: boolean}` | `{}` | `scrollY`：用 transform 模拟滚动（实验） |
 

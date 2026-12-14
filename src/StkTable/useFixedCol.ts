@@ -136,15 +136,6 @@ export function useFixedCol<DT extends Record<string, any>>(
         for (let level = 0; level < len; level++) {
             const row = tableHeadersForCalc.value[level];
             /**
-             * 最右侧连续 fixed:right 列的起始下标。
-             * 这些列的固定偏移只由其右侧固定列宽度决定，不依赖中间列的声明宽度，
-             * 且 sticky/relative 在无横向溢出时偏移为0无副作用，因此无需判断滚动位置，始终固定。
-             */
-            let rightSuffixStart = row.length;
-            while (rightSuffixStart > 0 && row[rightSuffixStart - 1].fixed === 'right') {
-                rightSuffixStart--;
-            }
-            /**
              * 左侧第n个fixed:left 计算要加上前面所有left 的列宽。
              */
             let left = 0;
@@ -162,9 +153,13 @@ export function useFixedCol<DT extends Record<string, any>>(
                 left += getCalculatedColWidth(col);
 
                 if (isFixedRight) {
-                    /** 是否需要固定。依赖列声明宽度累加，声明宽度与实际渲染宽度不一致时会失真 */
+                    /**
+                     * 是否需要固定。依赖列声明宽度累加，声明宽度与实际渲染宽度不一致时会失真。
+                     * 不可无条件把右侧固定列视为“正在固定”：无横向溢出时 sticky 不生效，该列仍在自然位置，
+                     * 列宽拖动需按普通列处理（左侧拖动条调整上一列），fixedCols 会影响该语义。
+                     */
                     const needFix = scrollLeft + clientWidth - left < position;
-                    if (i >= rightSuffixStart || needFix) {
+                    if (needFix) {
                         fixedColsTemp.push(col);
                     }
                     // 右固定列阴影，只要第一列。阴影仍按滚动位置判断，避免未遮挡时也显示阴影

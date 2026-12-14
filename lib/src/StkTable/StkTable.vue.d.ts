@@ -1,6 +1,5 @@
 import { FilterStatus } from './custom-cells/FilterCell/types';
-import { AreaSelectionConfig, AreaSelectionRange, AutoRowHeightConfig, ColResizableConfig, DragRowConfig, ExpandConfig, ExperimentalConfig, FooterConfig, HeaderDragConfig, HighlightConfig, Order, PrivateRowDT, PrivateStkTableColumn, RowActiveOption, ScrollToOptions, SeqConfig, SortConfig, StkTableColumn, TreeConfig, UniqKey, UniqKeyProp, ViewTransitionConfig } from './types/index';
-import { ScrollbarOptions } from './useScrollbar';
+import { AreaSelectionConfig, AreaSelectionRange, AutoRowHeightConfig, ColResizableConfig, DragRowConfig, ExpandConfig, ExperimentalConfig, FooterConfig, HeaderDragConfig, HighlightConfig, Order, PrivateRowDT, PrivateStkTableColumn, RowActiveOption, ScrollbarOptions, ScrollToOptions, SeqConfig, SortConfig, StkTableColumn, TreeConfig, UniqKey, UniqKeyProp, ViewTransitionConfig } from './types/index';
 
 declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<import('vue').ExtractPropTypes<__VLS_WithDefaults<__VLS_TypePropsToRuntimeProps<{
     /** 表格宽度*/
@@ -160,8 +159,8 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     scrollRowByRow?: boolean | "scrollbar";
     /**
      * 自定义滚动条配置
-     * - false: 禁用自定义滚动条
-     * - true: 启用默认配置的自定义滚动条
+     * - false: 使用主表原生滚动条（默认）
+     * - true: 使用内置 DOM 滑块（mode: 'dom'）
      * - ScrollbarOptions: 启用并配置自定义滚动条
      */
     scrollbar?: boolean | ScrollbarOptions;
@@ -673,8 +672,8 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     scrollRowByRow?: boolean | "scrollbar";
     /**
      * 自定义滚动条配置
-     * - false: 禁用自定义滚动条
-     * - true: 启用默认配置的自定义滚动条
+     * - false: 使用主表原生滚动条（默认）
+     * - true: 使用内置 DOM 滑块（mode: 'dom'）
      * - ScrollbarOptions: 启用并配置自定义滚动条
      */
     scrollbar?: boolean | ScrollbarOptions;

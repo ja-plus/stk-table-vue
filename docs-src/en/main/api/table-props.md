@@ -481,8 +481,7 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 Custom scrollbar configuration
-- Not passed: Use the native scrollbar proxy (`mode: 'native-proxy'`)
-- false: Use the table's own native scrollbar
+- false: Use the table's own native scrollbar (default)
 - true: Use the built-in DOM thumb (`mode: 'dom'`)
 - ScrollbarOptions: Enable and configure the custom scrollbar (DOM thumb when `mode` is omitted)
 

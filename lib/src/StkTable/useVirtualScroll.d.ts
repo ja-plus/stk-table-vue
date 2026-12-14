@@ -1,7 +1,6 @@
 import { Ref, ShallowRef } from 'vue';
 import { MergeCellsCache } from './mergeCellsCache';
-import { PrivateRowDT, PrivateStkTableColumn, RowKeyGen, UniqKey } from './types';
-import { ScrollbarOptions } from './useScrollbar';
+import { PrivateRowDT, PrivateStkTableColumn, RowKeyGen, ScrollbarOptions, UniqKey } from './types';
 
 /** 暂存纵向虚拟滚动的数据 */
 export type VirtualScrollStore = {

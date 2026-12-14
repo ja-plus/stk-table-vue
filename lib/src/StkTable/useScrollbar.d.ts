@@ -1,17 +1,7 @@
 import { Ref } from 'vue';
+import { ScrollbarOptions } from './types';
 import { VirtualScrollStore, VirtualScrollXStore } from './useVirtualScroll';
 
-export type ScrollbarOptions = {
-    enabled?: boolean;
-    /** scroll-y width */
-    width?: number;
-    /** scroll-x height */
-    height?: number;
-    /** min scroll-y width */
-    minWidth?: number;
-    /** min scroll-x height */
-    minHeight?: number;
-};
 /**
  * 自定义滚动条hooks
  * @param containerRef 滚动容器的ref
@@ -42,4 +32,22 @@ export declare function useScrollbar(props: any, containerRef: Ref<HTMLDivElemen
 } | {
     x: boolean;
     y: boolean;
-}>, (e: MouseEvent | TouchEvent) => void, (e: MouseEvent | TouchEvent) => void, () => void];
+}>, (e: MouseEvent | TouchEvent) => void, (e: MouseEvent | TouchEvent) => void, () => void, Ref<HTMLDivElement | undefined, HTMLDivElement | undefined>, Ref<HTMLDivElement | undefined, HTMLDivElement | undefined>, Ref<{
+    x: number;
+    y: number;
+    height: number;
+    verticalSize: number;
+    horizontalSize: number;
+}, {
+    x: number;
+    y: number;
+    height: number;
+    verticalSize: number;
+    horizontalSize: number;
+} | {
+    x: number;
+    y: number;
+    height: number;
+    verticalSize: number;
+    horizontalSize: number;
+}>, (e: Event, axis: "x" | "y") => void];
