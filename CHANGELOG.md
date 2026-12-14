@@ -1,4 +1,8 @@
 
+## Unreleased
+* Features (scrollbar)
+  - feat: `scrollbar: { mode: 'native' }` adds separate browser-native scrollbars that synchronize with the table. The existing DOM thumbs remain the default when enabling `scrollbar`.
+
 ## 1.3.0
 * Features
   - feat: new `viewTransition` prop (`boolean | ViewTransitionConfig`, enabled by default; pass `false` to turn everything off). Header drag column reorder (`colOrderChange`), row drag reorder (`rowOrderChange`) and expand-row / tree-node toggle (`rowExpand`) now animate with FLIP position tweens — affected rows/columns visibly slide from their old positions to the new ones (newly expanded rows also fade in) — built on the Web Animations API with a virtual-window/scroll-drift guard. Each switch is independent, with configurable `duration` (default 250ms) and `easing`. Silently falls back to instant updates on unsupported browsers and when `prefers-reduced-motion` is set. Enabled by default; pass `false` (or turn individual switches off) to restore the previous instant behavior.

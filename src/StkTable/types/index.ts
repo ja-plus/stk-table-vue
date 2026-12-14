@@ -3,6 +3,24 @@ import { Component, ComputedRef, ConcreteComponent } from 'vue';
 /** 排序方式，asc-正序，desc-倒序，null-默认顺序 */
 export type Order = null | 'asc' | 'desc';
 
+/** 内置滚动条模式：DOM 滑块或原生滚动条代理。 */
+export type ScrollbarMode = 'dom' | 'native';
+
+export type ScrollbarOptions = {
+    /** 是否启用内置滚动条，默认开启。 */
+    enabled?: boolean;
+    /** 滚动条实现，默认为 DOM 滑块。 */
+    mode?: ScrollbarMode;
+    /** DOM 模式的垂直滚动条宽度，默认 8px。 */
+    width?: number;
+    /** DOM 模式的水平滚动条高度，默认 8px。 */
+    height?: number;
+    /** DOM 模式下水平滑块的最小宽度，默认 20px。 */
+    minWidth?: number;
+    /** DOM 模式下垂直滑块的最小高度，默认 20px。 */
+    minHeight?: number;
+};
+
 type Sorter<T> = boolean | ((data: T[], option: { order: Order; column: any }) => T[]);
 
 export type CustomCellProps<T extends Record<string, any>> = {

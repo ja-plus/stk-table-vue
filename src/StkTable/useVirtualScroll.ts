@@ -1,8 +1,7 @@
 import { Ref, ShallowRef, computed, shallowRef, triggerRef } from 'vue';
 import { DEFAULT_ROW_HEIGHT, DEFAULT_TABLE_HEIGHT, DEFAULT_TABLE_WIDTH } from './const';
 import { MergeCellsCache } from './mergeCellsCache';
-import { AutoRowHeightConfig, PrivateRowDT, PrivateStkTableColumn, RowKeyGen, StkTableColumn, UniqKey } from './types';
-import { ScrollbarOptions } from './useScrollbar';
+import { AutoRowHeightConfig, PrivateRowDT, PrivateStkTableColumn, RowKeyGen, ScrollbarOptions, StkTableColumn, UniqKey } from './types';
 import { binarySearch } from './utils';
 import { getCalculatedColWidth } from './utils/constRefUtils';
 import { RowHeightFenwickTree } from './utils/rowHeightFenwickTree';

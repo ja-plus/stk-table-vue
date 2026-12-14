@@ -489,6 +489,8 @@ scrollRowByRow?: boolean | 'scrollbar';
 scrollbar?: boolean | {
   /** 스크롤바 활성화 여부 */
   enabled?: boolean;
+  /** DOM 방식(기본값) 또는 네이티브 스크롤바 프록시 */
+  mode?: 'dom' | 'native';
   /** 세로 스크롤바 너비 기본값: 8 */
   width?: number;
   /** 가로 스크롤바 높이 기본값: 8 */

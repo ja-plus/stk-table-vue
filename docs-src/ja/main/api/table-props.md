@@ -489,6 +489,8 @@ scrollRowByRow?: boolean | 'scrollbar';
 scrollbar?: boolean | {
   /** スクロールバーを有効にするか */
   enabled?: boolean;
+  /** DOM つまみ（デフォルト）またはネイティブプロキシ */
+  mode?: 'dom' | 'native';
   /** 垂直スクロールバー幅 default: 8 */
   width?: number;
   /** 水平スクロールバー高さ default: 8 */

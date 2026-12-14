@@ -489,6 +489,8 @@ Custom scrollbar configuration
 scrollbar?: boolean | {
   /** Whether to enable scrollbar */
   enabled?: boolean;
+  /** DOM thumb (default) or native scrollbar proxy */
+  mode?: 'dom' | 'native';
   /** Vertical scrollbar width default: 8 */
   width?: number;
   /** Horizontal scrollbar height default: 8 */

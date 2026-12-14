@@ -1,4 +1,5 @@
-import { nextTick, onMounted, onBeforeUnmount, ref, Ref } from 'vue';
+import { nextTick, onMounted, onBeforeUnmount, ref, Ref, watch } from 'vue';
+import type { ScrollbarOptions } from './types';
 import type { VirtualScrollStore, VirtualScrollXStore } from './useVirtualScroll';
 import { rafThrottle, throttle } from './utils/index';
 
@@ -7,18 +8,6 @@ function isTouchPrimaryDevice(): boolean {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 }
-
-export type ScrollbarOptions = {
-    enabled?: boolean;
-    /** scroll-y width */
-    width?: number;
-    /** scroll-x height */
-    height?: number;
-    /** min scroll-y width */
-    minWidth?: number;
-    /** min scroll-x height */
-    minHeight?: number;
-};
 
 /**
  * 自定义滚动条hooks
@@ -37,6 +26,79 @@ export function useScrollbar(
 ) {
     const showScrollbar = ref({ x: false, y: false });
     const scrollbar = ref({ h: 0, w: 0, t: 0, l: 0 });
+    const nativeX = ref<HTMLDivElement>();
+    const nativeY = ref<HTMLDivElement>();
+    const nativeRange = ref({ x: 0, y: 0, height: 0, verticalSize: 0, horizontalSize: 0 });
+    let nativeSize: { verticalSize: number; horizontalSize: number } | undefined;
+    // 给代理写入位置也会触发 scroll，忽略这次回写但保留更新的用户输入。
+    const nativeOffsets = new WeakMap<HTMLDivElement, number>();
+    let nativeRefreshQueued = false;
+
+    function measureNativeSize(container: HTMLDivElement) {
+        const probe = container.ownerDocument.createElement('div');
+        probe.style.cssText = 'position:absolute;visibility:hidden;box-sizing:content-box;width:100px;height:100px;overflow:scroll;';
+        container.appendChild(probe);
+        // 覆盖型滚动条不占布局宽度，但仍需要一块区域承载原生滑块。
+        const size = {
+            verticalSize: probe.offsetWidth - probe.clientWidth || 16,
+            horizontalSize: probe.offsetHeight - probe.clientHeight || 16,
+        };
+        probe.remove();
+        return size;
+    }
+
+    function refreshNativeRange() {
+        nativeRefreshQueued = false;
+        const el = containerRef.value;
+        if (!el || !scrollbarOptions.value.enabled || scrollbarOptions.value.mode !== 'native') return;
+        const { scrollWidth, clientWidth, clientHeight } = el;
+        const scrollHeight = isExperimentalScrollY.value ? virtualScroll.value.scrollHeight : el.scrollHeight;
+        const x = Math.max(0, scrollWidth - clientWidth);
+        const y = Math.max(0, scrollHeight - clientHeight);
+        const size = (nativeSize ??= measureNativeSize(el));
+        const current = nativeRange.value;
+        if (
+            x !== current.x ||
+            y !== current.y ||
+            clientHeight !== current.height ||
+            size.verticalSize !== current.verticalSize ||
+            size.horizontalSize !== current.horizontalSize
+        ) {
+            nativeRange.value = { x, y, height: clientHeight, ...size };
+        } else {
+            syncNativeScrollbars();
+        }
+    }
+
+    function syncNativeScrollbars() {
+        const container = containerRef.value;
+        if (!container) return;
+        const x = nativeX.value;
+        const y = nativeY.value;
+        const top = isExperimentalScrollY.value ? virtualScroll.value.scrollTop : container.scrollTop;
+        if (x && Math.abs(x.scrollLeft - container.scrollLeft) > 0.5) {
+            x.scrollLeft = container.scrollLeft;
+            nativeOffsets.set(x, x.scrollLeft);
+        }
+        if (y && Math.abs(y.scrollTop - top) > 0.5) {
+            y.scrollTop = top;
+            nativeOffsets.set(y, y.scrollTop);
+        }
+    }
+
+    function onNativeScrollbarScroll(e: Event, axis: 'x' | 'y') {
+        const proxy = e.currentTarget as HTMLDivElement;
+        const offset = axis === 'x' ? proxy.scrollLeft : proxy.scrollTop;
+        const lastSync = nativeOffsets.get(proxy);
+        nativeOffsets.delete(proxy);
+        if (offset === lastSync) return;
+        const container = containerRef.value!;
+        if (axis === 'x') container.scrollLeft = offset;
+        else if (isExperimentalScrollY.value) rafUpdateVirtualScrollY(offset);
+        else container.scrollTop = offset;
+    }
+
+    watch([nativeX, nativeY, nativeRange], syncNativeScrollbars, { flush: 'post' });
 
     let isDraggingVertical = false;
     let isDraggingHorizontal = false;
@@ -59,7 +121,10 @@ export function useScrollbar(
     let currentDragHandler: ((e: MouseEvent | TouchEvent) => void) | undefined;
     let isMobileDevice = false;
 
-    const throttledUpdateScrollbar = throttle(() => updateCustomScrollbar(), 200);
+    const throttledUpdateScrollbar = throttle(() => {
+        nativeSize = undefined;
+        updateCustomScrollbar();
+    }, 200);
     // Use requestAnimationFrame for smoother scrollbar dragging performance
     const rafUpdateVirtualScrollY = rafThrottle((scrollTop: number) => {
         updateVirtualScrollY(scrollTop);
@@ -67,14 +132,31 @@ export function useScrollbar(
         updateCustomScrollbar();
     });
 
+    function observeScrollbarSize() {
+        resizeObserver?.disconnect();
+        if (scrollbarOptions.value.enabled && !isMobileDevice && containerRef.value) {
+            resizeObserver ??= new ResizeObserver(throttledUpdateScrollbar);
+            resizeObserver.observe(containerRef.value);
+        }
+        nextTick(updateCustomScrollbar);
+    }
+
     onMounted(() => {
         isMobileDevice = isTouchPrimaryDevice();
-        if (scrollbarOptions.value.enabled && !isMobileDevice) {
-            resizeObserver = new ResizeObserver(throttledUpdateScrollbar);
-            resizeObserver.observe(containerRef.value!);
-        }
-        initScrollbar();
+        observeScrollbarSize();
     });
+    watch(() => scrollbarOptions.value.enabled, observeScrollbarSize);
+    watch(
+        () => {
+            const { enabled, mode } = scrollbarOptions.value;
+            if (!enabled || mode !== 'native') return mode;
+            const { scrollHeight, containerHeight } = virtualScroll.value;
+            const { scrollWidth, containerWidth } = virtualScrollX.value;
+            return `${scrollHeight}:${containerHeight}:${scrollWidth}:${containerWidth}`;
+        },
+        updateCustomScrollbar,
+        { flush: 'post' },
+    );
 
     onBeforeUnmount(() => {
         // en: Clean up all event listeners to prevent memory leaks
@@ -88,6 +170,12 @@ export function useScrollbar(
 
     function updateCustomScrollbar() {
         if (!scrollbarOptions.value.enabled || isMobileDevice) return;
+        if (scrollbarOptions.value.mode === 'native') {
+            if (nativeRefreshQueued) return;
+            nativeRefreshQueued = true;
+            nextTick(refreshNativeRange);
+            return;
+        }
         const { scrollHeight, scrollTop, containerHeight } = virtualScroll.value;
         const { scrollWidth, scrollLeft, containerWidth } = virtualScrollX.value;
 
@@ -230,9 +318,15 @@ export function useScrollbar(
         }
     }
 
-    function initScrollbar() {
-        nextTick(updateCustomScrollbar);
-    }
-
-    return [scrollbar, showScrollbar, onVerticalScrollbarMouseDown, onHorizontalScrollbarMouseDown, updateCustomScrollbar] as const;
+    return [
+        scrollbar,
+        showScrollbar,
+        onVerticalScrollbarMouseDown,
+        onHorizontalScrollbarMouseDown,
+        updateCustomScrollbar,
+        nativeX,
+        nativeY,
+        nativeRange,
+        onNativeScrollbarScroll,
+    ] as const;
 }

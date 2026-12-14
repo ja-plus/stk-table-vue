@@ -22,6 +22,8 @@ Effective in browsers with `Blink` or `webkit` engines (Chrome, Safari, Opera) (
 
 ## Built-in Scrollbar (`^0.9.0`)
 
+### DOM Thumb
+
 Built-in DOM-implemented scrollbar, enabled via `props.scrollbar`.
 
 <span style="color: #ff9800;">Can solve scrolling white screen issues.</span>
@@ -44,6 +46,16 @@ Built-in DOM-implemented scrollbar, enabled via `props.scrollbar`.
 
 <demo vue="basic/scrollbar-style/CustomScrollbar.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/CustomScrollbar.vue"></demo>
 
+### Native Scrollbar Proxy
+
+```vue
+<StkTable virtual virtual-x :scrollbar="{ mode: 'native' }" />
+```
+
+The `native` mode uses separate browser-native scroll areas synchronized with the table in both directions. The browser and system control the scrollbar appearance, visibility, and dragging. Switching the virtual window does not replace the scroll areas. `scrollbar` or `mode: 'dom'` still uses the existing DOM thumbs; `width`, `height`, `minWidth`, and `minHeight` apply only to DOM mode. Touch devices continue to scroll the table itself.
+
+<demo vue="basic/scrollbar-style/NativeScrollbar.vue"></demo>
+
 ### API Reference
 
 #### ScrollbarOptions Type
@@ -52,6 +64,8 @@ Built-in DOM-implemented scrollbar, enabled via `props.scrollbar`.
 interface ScrollbarOptions {
   /** Whether to enable scrollbar */
   enabled?: boolean;
+  /** DOM thumb (default) or native scrollbar proxy */
+  mode?: 'dom' | 'native';
   /** Vertical scrollbar width default: 8 */
   width?: number;
   /** Horizontal scrollbar height default: 8 */

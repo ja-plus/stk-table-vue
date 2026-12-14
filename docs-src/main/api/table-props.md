@@ -483,6 +483,8 @@ scrollRowByRow?: boolean | 'scrollbar';
 scrollbar?: boolean | {
   /** 是否启用滚动条 */
   enabled?: boolean;
+  /** 'dom'（默认）或原生滚动条代理 */
+  mode?: 'dom' | 'native';
   /** 垂直滚动条宽度 default: 8 */
   width?: number;
   /** 水平滚动条高度 default: 8 */

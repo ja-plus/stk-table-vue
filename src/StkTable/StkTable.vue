@@ -25,6 +25,7 @@
             'auto-row-height': props.autoRowHeight,
             'scroll-row-by-row': isSRBRActive,
             'scrollbar-on': scrollbarOptions.enabled,
+            'scrollbar-native': scrollbarOptions.enabled && scrollbarOptions.mode === 'native',
             'area-selection': areaSelectionConfig.enabled,
             'is-area-selecting': isAreaSelecting,
             'exp-scroll-y': isExperimentalScrollY,
@@ -44,6 +45,39 @@
         @scroll="onTableScroll"
         @wheel="onTableWheel"
     >
+        <div
+            v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'native'"
+            class="stk-sb-native-layer"
+            :style="{
+                '--stk-sb-native-height': `${nativeRange.height}px`,
+                '--stk-sb-native-x-size': `${nativeRange.horizontalSize}px`,
+                '--stk-sb-native-y-size': `${nativeRange.verticalSize}px`,
+            }"
+            aria-hidden="true"
+        >
+            <div
+                v-if="nativeRange.x"
+                ref="nativeX"
+                class="stk-sb-native horizontal"
+                :class="{ 'has-corner': nativeRange.y }"
+                tabindex="-1"
+                @wheel.stop
+                @scroll="onNativeScrollbarScroll($event, 'x')"
+            >
+                <div :style="{ width: `calc(100% + ${nativeRange.x}px)`, height: '1px' }"></div>
+            </div>
+            <div
+                v-if="nativeRange.y"
+                ref="nativeY"
+                class="stk-sb-native vertical"
+                :class="{ 'has-corner': nativeRange.x }"
+                tabindex="-1"
+                @wheel.stop
+                @scroll="onNativeScrollbarScroll($event, 'y')"
+            >
+                <div :style="{ height: `calc(100% + ${nativeRange.y}px)`, width: '1px' }"></div>
+            </div>
+        </div>
         <div v-if="!isExperimentalScrollY && SRBRTotalHeight" class="row-by-row-table-height" :style="`height: ${SRBRTotalHeight}px`"></div>
 
         <div v-if="colResizable" ref="colResizeIndicatorRef" class="column-resize-indicator"></div>
@@ -301,7 +335,7 @@
                 </tbody>
             </table>
             <div
-                v-if="scrollbarOptions.enabled && showScrollbar.y"
+                v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'dom' && showScrollbar.y"
                 class="stk-sb-thumb vertical"
                 :style="`height:${scrollbar.h}px;transform:translateY(${scrollbar.t}px)`"
                 @mousedown="onVerticalScrollbarMouseDown"
@@ -313,7 +347,7 @@
         </div>
         <slot name="customBottom"></slot>
         <div
-            v-if="scrollbarOptions.enabled && showScrollbar.x"
+            v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'dom' && showScrollbar.x"
             class="stk-sb-thumb horizontal"
             :style="`width:${scrollbar.w}px;transform:translateX(${scrollbar.l}px)`"
             @mousedown="onHorizontalScrollbarMouseDown"
@@ -396,6 +430,7 @@ import {
     PrivateStkTableColumn,
     RowActiveOption,
     ScrollAxisTarget,
+    ScrollbarOptions,
     ScrollToFn,
     ScrollToOptions,
     SeqConfig,
@@ -420,7 +455,7 @@ import { useMaxRowSpan } from './useMaxRowSpan';
 import { createMergeCellsCache } from './mergeCellsCache';
 import { useMergeCells } from './useMergeCells';
 import { useRowExpand } from './useRowExpand';
-import { useScrollbar, type ScrollbarOptions } from './useScrollbar';
+import { useScrollbar } from './useScrollbar';
 import { useScrollRowByRow } from './useScrollRowByRow';
 import { useSorter } from './useSorter';
 import { useTableColumns } from './useTableColumns';
@@ -935,13 +970,14 @@ const SRBRBottomHeight = computed(() => {
     return (containerHeight - tableHeaderHeight.value) % rowHeight;
 });
 
-const scrollbarOptions = computed(() => ({
+const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => ({
     enabled: true,
     minHeight: 20,
     minWidth: 20,
     width: 8,
     height: 8,
     ...(typeof props.scrollbar === 'boolean' ? { enabled: props.scrollbar } : props.scrollbar),
+    mode: typeof props.scrollbar === 'object' ? (props.scrollbar?.mode ?? 'dom') : 'dom',
 }));
 
 const isExperimentalScrollY = computed(() => {
@@ -1023,7 +1059,17 @@ const [
 /** requestAnimationFrame throttled version of updateVirtualScrollY for smoother wheel scrolling */
 const rafUpdateVirtualScrollYForWheel = rafThrottle(updateVirtualScrollY);
 
-const [scrollbar, showScrollbar, onVerticalScrollbarMouseDown, onHorizontalScrollbarMouseDown, updateCustomScrollbar] = useScrollbar(
+const [
+    scrollbar,
+    showScrollbar,
+    onVerticalScrollbarMouseDown,
+    onHorizontalScrollbarMouseDown,
+    updateCustomScrollbar,
+    nativeX,
+    nativeY,
+    nativeRange,
+    onNativeScrollbarScroll,
+] = useScrollbar(
     props,
     tableContainerRef,
     virtualScroll,
@@ -1896,6 +1942,7 @@ function onTableWheel(e: WheelEvent) {
         e.stopPropagation();
         return;
     }
+    if (scrollbarOptions.value.enabled && scrollbarOptions.value.mode === 'native' && !isExperimentalScrollY.value) return;
     const dom = tableContainerRef.value as HTMLElement;
 
     const { deltaY, deltaX, shiftKey } = e;

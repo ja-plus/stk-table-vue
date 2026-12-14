@@ -56,6 +56,78 @@ function mouse(type, target, x, y) {
     target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
 }
 
+describe('原生滚动条代理', () => {
+    const wideColumns = [
+        { dataIndex: 'id', width: 300 },
+        { dataIndex: 'name', width: 300 },
+    ];
+
+    async function settle() {
+        await nextTick();
+        await nextTick();
+        await nextTick();
+        await nextTick();
+    }
+
+    test('双轴滚动双向同步，不重复派发主表滚动事件', async () => {
+        const wrapper = createWrapper(genData(100), { virtualX: true, scrollbar: { mode: 'native' } }, wideColumns);
+        const el = wrapper.element;
+        Object.defineProperties(el, {
+            scrollWidth: { configurable: true, value: 600 },
+            scrollHeight: { configurable: true, value: 2800 },
+        });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        expect(wrapper.find('.stk-sb-thumb').exists()).toBe(false);
+        const x = wrapper.get('.stk-sb-native.horizontal');
+        const y = wrapper.get('.stk-sb-native.vertical');
+        expect(x.get('div').element.style.width).toContain('200px');
+        expect(y.get('div').element.style.height).toContain('2500px');
+
+        x.element.scrollLeft = 125;
+        y.element.scrollTop = 700;
+        await Promise.all([x.trigger('scroll'), y.trigger('scroll')]);
+        expect(el.scrollLeft).toBe(125);
+        expect(el.scrollTop).toBe(700);
+
+        wrapper.vm.scrollTo({ left: 50, top: 400 });
+        el.dispatchEvent(new Event('scroll'));
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await settle();
+        expect(x.element.scrollLeft).toBe(50);
+        expect(y.element.scrollTop).toBe(400);
+        await x.trigger('scroll');
+        await y.trigger('scroll');
+        expect(wrapper.emitted('scroll-x')).toHaveLength(1);
+        expect(wrapper.emitted('scroll')).toHaveLength(1);
+
+        Object.defineProperty(el, 'scrollWidth', { configurable: true, value: CONTAINER_WIDTH });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        expect(wrapper.find('.stk-sb-native.horizontal').exists()).toBe(false);
+        expect(wrapper.find('.stk-sb-native.vertical').exists()).toBe(true);
+        await wrapper.setProps({ scrollbar: { mode: 'native', enabled: false } });
+        expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('实验纵滚使用虚拟位置而不是主表 DOM scrollTop', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: { mode: 'native' }, experimental: { scrollY: true } });
+        await settle();
+        const y = wrapper.get('.stk-sb-native.vertical');
+        y.element.scrollTop = 700;
+        await y.trigger('scroll');
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await settle();
+        expect(wrapper.element.scrollTop).toBe(0);
+        expect(getSetupState(wrapper, 'virtualScroll').scrollTop).toBe(700);
+        wrapper.vm.scrollTo({ top: 300 });
+        await settle();
+        expect(y.element.scrollTop).toBe(300);
+        wrapper.unmount();
+    });
+});
+
 describe('自定义滚动条拖拽跟手', () => {
     test('纵向：拖拽期间总高变化仍保持 thumb 与指针 1:1、内容按拇指比例映射', async () => {
         const data = genData(200);

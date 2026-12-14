@@ -23,6 +23,8 @@
 
 ## 내장 스크롤바 (`^0.9.0`)
 
+### DOM 방식
+
 DOM 기반의 내장 스크롤바는 `props.scrollbar` 를 통해 활성화할 수 있습니다.
 
 <span style="color: #ff9800;">스크롤 백색 화면 문제를 해결할 수 있습니다.</span>
@@ -45,6 +47,16 @@ DOM 기반의 내장 스크롤바는 `props.scrollbar` 를 통해 활성화할 �
 
 <demo vue="basic/scrollbar-style/CustomScrollbar.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/CustomScrollbar.vue"></demo>
 
+### 네이티브 스크롤바 프록시
+
+```vue
+<StkTable virtual virtual-x :scrollbar="{ mode: 'native' }" />
+```
+
+`native` 모드는 별도의 브라우저 기본 스크롤 영역과 테이블의 위치를 양방향으로 동기화합니다. 스크롤바의 모양, 표시 여부, 드래그는 브라우저와 운영체제를 따르며, 가상 스크롤 범위가 바뀌어도 스크롤 영역은 교체되지 않습니다. `scrollbar` 또는 `mode: 'dom'`은 기존 DOM 방식이며, `width`, `height`, `minWidth`, `minHeight`는 DOM 모드에서만 적용됩니다. 터치 기기에서는 테이블 자체를 스크롤합니다.
+
+<demo vue="basic/scrollbar-style/NativeScrollbar.vue"></demo>
+
 ### API 참조
 
 #### ScrollbarOptions 타입
@@ -53,6 +65,8 @@ DOM 기반의 내장 스크롤바는 `props.scrollbar` 를 통해 활성화할 �
 interface ScrollbarOptions {
   /** 스크롤바 활성화 여부 */
   enabled?: boolean;
+  /** DOM 방식(기본값) 또는 네이티브 스크롤바 프록시 */
+  mode?: 'dom' | 'native';
   /** 수직 스크롤바 너비 default: 8 */
   width?: number;
   /** 수평 스크롤바 높이 default: 8 */

@@ -22,6 +22,8 @@
 
 ## 内置的滚动条(`^0.9.0`)
 
+### DOM 滑块
+
 内置DOM实现的滚动条，通过 `props.scrollbar` 启用。
 
 <span style="color: #ff9800;">可以解决滚动白屏问题。</span>
@@ -44,6 +46,16 @@
 
 <demo vue="basic/scrollbar-style/CustomScrollbar.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/CustomScrollbar.vue"></demo>
 
+### 原生滚动条代理
+
+```vue
+<StkTable virtual virtual-x :scrollbar="{ mode: 'native' }" />
+```
+
+`native` 模式将横纵滚动条放在独立的原生滚动区，和主表双向同步。滑块的外观、显隐和拖动由浏览器与系统决定，表格换窗不会替换滑块所在的滚动区。`scrollbar` 或 `mode: 'dom'` 继续使用原有 DOM 滑块；`width`、`height`、`minWidth` 和 `minHeight` 只对 DOM 模式生效。触屏设备仍使用主表自带的滚动。
+
+<demo vue="basic/scrollbar-style/NativeScrollbar.vue"></demo>
+
 ### API 参考
 
 #### ScrollbarOptions 类型
@@ -52,6 +64,8 @@
 interface ScrollbarOptions {
   /** 是否启用滚动条 */
   enabled?: boolean;
+  /** DOM 滑块（默认）或原生滚动条代理 */
+  mode?: 'dom' | 'native';
   /** 垂直滚动条宽度 default: 8 */
   width?: number;
   /** 水平滚动条高度 default: 8 */

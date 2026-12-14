@@ -22,6 +22,8 @@
 
 ## 組み込みスクロールバー（`^0.9.0`）
 
+### DOM つまみ
+
 DOM実装の組み込みスクロールバー、`props.scrollbar` を介して有効にします。
 
 <span style="color: #ff9800;">スクロール時の白屏問題を解決できます。</span>
@@ -44,6 +46,16 @@ DOM実装の組み込みスクロールバー、`props.scrollbar` を介して�
 
 <demo vue="basic/scrollbar-style/CustomScrollbar.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/CustomScrollbar.vue"></demo>
 
+### ネイティブスクロールバーのプロキシ
+
+```vue
+<StkTable virtual virtual-x :scrollbar="{ mode: 'native' }" />
+```
+
+`native` モードでは、独立したブラウザー標準のスクロール領域とテーブルが双方向に同期します。スクロールバーの外観、表示・非表示、ドラッグはブラウザーと OS に従い、仮想表示範囲が切り替わってもスクロール領域は置き換わりません。`scrollbar` または `mode: 'dom'` は従来の DOM つまみを使い、`width`、`height`、`minWidth`、`minHeight` は DOM モードでのみ有効です。タッチ端末ではテーブル自体をスクロールします。
+
+<demo vue="basic/scrollbar-style/NativeScrollbar.vue"></demo>
+
 ### APIリファレンス
 
 #### ScrollbarOptions 型
@@ -52,6 +64,8 @@ DOM実装の組み込みスクロールバー、`props.scrollbar` を介して�
 interface ScrollbarOptions {
   /** スクロールバーを有効にするかどうか */
   enabled?: boolean;
+  /** DOM つまみ（デフォルト）またはネイティブプロキシ */
+  mode?: 'dom' | 'native';
   /** 垂直スクロールバーの幅 デフォルト: 8 */
   width?: number;
   /** 水平スクロールバーの高さ デフォルト: 8 */

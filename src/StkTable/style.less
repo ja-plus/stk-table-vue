@@ -152,13 +152,34 @@
         // }
     }
 
+    &.scrollbar-native:not(.exp-scroll-y) {
+        overflow: auto;
+    }
+
+    &.scrollbar-native {
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
     /** 移动端禁用自定义滚动条，恢复原生触摸滚动 */
     @media (hover: none) and (pointer: coarse) {
         &.scrollbar-on {
             overflow: auto;
         }
 
-        .stk-sb-thumb {
+        &.scrollbar-native {
+            scrollbar-width: auto;
+
+            &::-webkit-scrollbar {
+                display: revert;
+            }
+        }
+
+        .stk-sb-thumb,
+        .stk-sb-native-layer {
             display: none !important;
         }
     }
@@ -865,6 +886,53 @@
 
     td.cell-active {
         background-color: var(--tr-active-bgc);
+    }
+
+    .stk-sb-native-layer {
+        position: sticky;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 0;
+        flex: none;
+        z-index: 100;
+        pointer-events: none;
+    }
+
+    .stk-sb-native {
+        position: absolute;
+        pointer-events: auto;
+        overscroll-behavior: contain;
+        overflow-anchor: none;
+        scroll-behavior: auto;
+
+        // 轨道外保留 1px 内容区，避免 Chrome 不绘制滑块。
+        --stk-sb-native-x-box: calc(var(--stk-sb-native-x-size) + 1px);
+        --stk-sb-native-y-box: calc(var(--stk-sb-native-y-size) + 1px);
+
+        &.horizontal {
+            top: calc(var(--stk-sb-native-height) - var(--stk-sb-native-x-box));
+            left: 0;
+            right: 0;
+            height: var(--stk-sb-native-x-box);
+            overflow: scroll hidden;
+
+            &.has-corner {
+                right: var(--stk-sb-native-y-box);
+            }
+        }
+
+        &.vertical {
+            top: 0;
+            right: 0;
+            height: var(--stk-sb-native-height);
+            width: var(--stk-sb-native-y-box);
+            overflow: hidden scroll;
+
+            &.has-corner {
+                height: calc(var(--stk-sb-native-height) - var(--stk-sb-native-x-box));
+            }
+        }
     }
 
     .stk-sb-thumb {
