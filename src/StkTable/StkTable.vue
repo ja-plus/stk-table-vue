@@ -985,7 +985,8 @@ const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => {
 });
 
 const isExperimentalScrollY = computed(() => {
-    if (scrollbarOptions.value?.enabled && props.scrollRowByRow) {
+    // 仅显式配置 scrollbar 时才与 scrollRowByRow 联动升级；默认的原生代理维持原有纵向滚动路径
+    if (props.scrollbar !== undefined && scrollbarOptions.value?.enabled && props.scrollRowByRow) {
         return true;
     }
     return props.experimental?.scrollY;

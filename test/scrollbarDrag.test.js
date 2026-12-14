@@ -86,6 +86,20 @@ describe('原生滚动条代理', () => {
         wrapper.unmount();
     });
 
+    test('不传 scrollbar 时 scrollRowByRow 不升级为实验性纵滚', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: undefined, scrollRowByRow: true });
+        await settle();
+        expect(wrapper.classes()).not.toContain('exp-scroll-y');
+        wrapper.unmount();
+    });
+
+    test('显式配置 scrollbar 时 scrollRowByRow 保留实验性纵滚', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: true, scrollRowByRow: true });
+        await settle();
+        expect(wrapper.classes()).toContain('exp-scroll-y');
+        wrapper.unmount();
+    });
+
     test.each([true, {}, { mode: 'dom' }])('配置 %j 保留原来的 DOM 滑块', async scrollbar => {
         const wrapper = createWrapper(genData(100), { scrollbar });
         await settle();
