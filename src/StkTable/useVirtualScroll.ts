@@ -114,6 +114,9 @@ const SILENT_X_KEYS: ['scrollLeft'] = ['scrollLeft'];
  */
 const MAX_MERGE_RANGE_EXPAND_ITERATIONS = 8;
 
+const LEFT_X_PAD = { __VT_X_PAD__: 'left' } as PrivateStkTableColumn<PrivateRowDT>;
+const RIGHT_X_PAD = { __VT_X_PAD__: 'right' } as PrivateStkTableColumn<PrivateRowDT>;
+
 /**
  * virtual scroll
  * @returns
@@ -203,6 +206,66 @@ export function useVirtualScroll(
 
     /** 是否多级表头 */
     const isMultiLevelHeader = computed(() => tableHeaders.value.length > 1);
+
+    const fixedXPaddingBounds = computed(() => {
+        if (!virtualX_on.value || isRelativeMode.value) return null;
+        const leaves = tableHeaderLast.value;
+        let left = 0;
+        let right = leaves.length;
+        while (leaves[left]?.fixed === 'left') left++;
+        while (right > left && leaves[right - 1].fixed === 'right') right--;
+        if ((!left && right === leaves.length) || left === right) return null;
+        // 每层表头必须能在同一叶子槽位插入占位，不能拆分表头组。
+        for (const row of tableHeaders.value) {
+            for (const col of row) {
+                const start = col.__LF_S__!;
+                const end = col.__LF_E__!;
+                if ((start < left && end > left) || (start < right && end > right)) return null;
+                const fixed = end <= left ? 'left' : start >= right ? 'right' : undefined;
+                if ((col.fixed || undefined) !== fixed) return null;
+            }
+        }
+        const mergeCols = leaves.slice(0, right < leaves.length ? right : left).filter(col => col.mergeCells);
+        return { left, right, mergeCols };
+    });
+
+    const fixedXPadding = computed(() => {
+        const bounds = fixedXPaddingBounds.value;
+        if (!bounds?.mergeCols.length) return bounds;
+        const { left, right, mergeCols } = bounds;
+        const leafCount = tableHeaderLast.value.length;
+        const { startIndex, endIndex } = virtualX_colRange.value;
+        const rows = virtual_dataSourcePart.value;
+        const rowStart = virtual_on.value ? virtualScroll.value.startIndex : 0;
+        let leftSlot = left;
+        let rightSlot = right;
+        // 原生 colspan 不能跨越插入的占位槽。
+        for (const col of mergeCols) {
+            const index = col.__LF_S__!;
+            if (index >= left && (index < startIndex || index >= endIndex)) continue;
+            for (let i = 0; i < rows.length && (index < leftSlot || (index < rightSlot && rightSlot < leafCount)); i++) {
+                const { colspan } = mergeCellsCache.getMergeCellsResult(rows[i], col, rowStart + i, index);
+                if (index < leftSlot && index + colspan > leftSlot) leftSlot = 0;
+                if (index < rightSlot && index + colspan > rightSlot) rightSlot = leafCount;
+            }
+        }
+        return { left: leftSlot, right: rightSlot };
+    });
+
+    function addVirtualXPadding(cols: PrivateStkTableColumn<PrivateRowDT>[]) {
+        if (!virtualX_on.value) return cols;
+        const bounds = fixedXPadding.value;
+        let leftIndex = 0;
+        let rightIndex = cols.length;
+        if (bounds) {
+            while ((cols[leftIndex]?.__LF_S__ ?? bounds.left) < bounds.left) leftIndex++;
+            while (rightIndex > leftIndex && (cols[rightIndex - 1].__LF_S__ ?? -1) >= bounds.right) rightIndex--;
+        }
+        const result = cols.slice();
+        result.splice(rightIndex, 0, RIGHT_X_PAD);
+        result.splice(leftIndex, 0, LEFT_X_PAD);
+        return result;
+    }
 
     /**
      * 需要参与可视范围修正的合并列集合。仅依赖 tableHeaderLast（columns 变化），
@@ -415,7 +478,7 @@ export function useVirtualScroll(
                 }
                 result.push(...rightFixedCols);
 
-                return result;
+                return addVirtualXPadding(result);
             }
 
             // 单级表头：保持原有重排逻辑（向后兼容）
@@ -434,7 +497,7 @@ export function useVirtualScroll(
             }
 
             const mainColumns = tableHeaderLastValue.slice(validStartIndex, validEndIndex);
-            return leftCols.concat(mainColumns).concat(rightCols);
+            return addVirtualXPadding(leftCols.concat(mainColumns, rightCols));
         }
         return tableHeaderLastValue;
     });
@@ -444,7 +507,7 @@ export function useVirtualScroll(
      * 修正扩展出的区域都在原始可视视口之外，非锚点单元格无需真实渲染：
      * - leftExpand（原始视口左侧扩展区）：由调用方逐行处理——锚点/被覆盖单元格保留原行为，
      *   其余连续普通单元格合并为单个 colspan 占位 td（占位相同列槽位，保持对齐）；
-     * - 右侧扩展区：完全不渲染（不影响可视单元格对齐，区域在屏幕外）。
+     * - 右侧扩展区：通常省略；右占位内移时保留未覆盖的列槽位。
      * thead 仍保持完整修正范围（锚点 colspan 需要真实列槽位），仅 tbody 收缩。
      * 多级表头含 spacer/分组逻辑，暂不分段（返回 null 回退完整列列表）。
      */
@@ -471,45 +534,22 @@ export function useVirtualScroll(
         return {
             prefix,
             leftExpand: headers.slice(vs, Math.min(xStart, ve)),
-            // 可视区取原始视口范围；[xEnd, cEnd) 为右扩展区，不进入 tbody 行列表
             viewport: headers.slice(Math.min(xStart, ve), Math.min(xEnd, ve)),
+            rightExpand: (fixedXPadding.value?.right ?? maxIndex) < maxIndex ? headers.slice(xEnd, ve) : [],
             suffix,
-            /** leftExpand 起始的绝对叶子列索引（mergeCells 缓存键用） */
-            leftExpandStart: vs,
         };
     });
 
-    /**
-     * 表头横向虚拟滚动：
-     * - 单级表头：最后一行使用 virtualX_columnPart，其他行原样返回。
-     * - 多级表头：按顶层组粒度过滤（整个组滚出才移除），保持 colSpan 稳定。
-     */
     const virtualX_tableHeaders = computed(() => {
         if (!virtualX_on.value) return tableHeaders.value;
-        if (isMultiLevelHeader.value) {
-            const { startIndex, endIndex } = theadVirtualX.value;
-            return tableHeaders.value.map(row => {
-                return row.filter(col => {
-                    if (col.fixed === 'left' || col.fixed === 'right') return true;
-                    const leafStart = col.__LF_S__ ?? 0;
-                    const leafEnd = col.__LF_E__ ?? leafStart + 1;
-                    return leafEnd > startIndex && leafStart < endIndex;
-                });
-            });
-        }
-        // 单级：最后一行用 virtualX_columnPart
-        const headers = tableHeaders.value;
-        return headers.map((row, i) => (i === headers.length - 1 ? virtualX_columnPart.value : row));
+        if (!isMultiLevelHeader.value) return [virtualX_columnPart.value];
+        const { startIndex, endIndex } = theadVirtualX.value;
+        return tableHeaders.value.map(row =>
+            addVirtualXPadding(row.filter(col => col.fixed || (col.__LF_E__! > startIndex && col.__LF_S__! < endIndex))),
+        );
     });
 
-    /** 展开行 colspan：虚拟滚动时等于所有 td 元素数量（含 spacer）之和 */
-    const expandRowColspan = computed(() => {
-        if (!virtualX_on.value) return tableHeaderLast.value.length;
-        const spacers = virtualX_columnPart.value.filter(c => c.__VT_C_SP__);
-        // 2 = vt-x-left + vt-x-right
-        // 每个 spacer 项占 1 个位置，colspan > 1 时额外增加 (colspan - 1)
-        return 2 + virtualX_columnPart.value.length + spacers.reduce((sum, s) => sum + Math.max(0, (s.__VT_C_SP__ ?? 0) - 1), 0);
-    });
+    const expandRowColspan = computed(() => virtualX_columnPart.value.reduce((sum, col) => sum + (col.__VT_C_SP__ ?? 1), 0));
 
     const virtualX_offsetRight = computed(() => {
         if (!virtualX_on.value) return 0;
@@ -1028,5 +1068,6 @@ export function useVirtualScroll(
         virtualX_columnPart,
         virtualX_expandColSegments,
         getRowHeightCacheInfo,
+        addVirtualXPadding,
     ] as const;
 }

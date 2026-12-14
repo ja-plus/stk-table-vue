@@ -145,6 +145,106 @@ describe('阴影仍按滚动位置计算', () => {
     });
 });
 
+describe('横向虚拟滚动的固定列占位', () => {
+    const left = [
+        { dataIndex: 'seq', fixed: 'left', width: 50 },
+        { dataIndex: 'id', fixed: 'left', width: 50 },
+    ];
+    const middle = Array.from({ length: 12 }, (_, i) => ({ dataIndex: `c${i}`, width: 100 }));
+    const right = [
+        { dataIndex: 'action', fixed: 'right', width: 50 },
+        { dataIndex: 'op', fixed: 'right', width: 50 },
+    ];
+    const virtualProps = { virtualX: true, virtual: true, columns: [...left, ...middle, ...right] };
+    const getKeys = row => row.findAll('th, td').map(cell => cell.attributes('data-col-key') ?? cell.attributes('class'));
+
+    test.each(['top', 'bottom'])('表头、表体与 %s 汇总的占位均在固定列内侧', async position => {
+        const wrapper = createWrapper({ ...virtualProps, footerConfig: { position }, footerData: [{ id: '合计' }] });
+        for (const x of [0, 500, 1100, 0]) {
+            await scrollXTo(wrapper, x);
+            for (const selector of ['thead tr', '.stk-tbody-main tr[data-row-key]', '.stk-footer tr']) {
+                const keys = getKeys(wrapper.get(selector));
+                expect(keys.slice(0, 3)).toEqual(['seq', 'id', 'vt-x-left']);
+                expect(keys.slice(-3)).toEqual(['vt-x-right', 'action', 'op']);
+            }
+        }
+        wrapper.unmount();
+    });
+
+    test('多级表头的宽度占位与固定组和继承 rowspan 的固定格对齐', async () => {
+        const wrapper = createWrapper({
+            ...virtualProps,
+            columns: [left[0], { dataIndex: 'left-group', fixed: 'left', children: [left[1]] }, { dataIndex: 'middle', children: middle }, ...right],
+        });
+        await scrollXTo(wrapper, 500);
+        expect(getKeys(wrapper.get('thead tr:first-child'))).toEqual(['seq', 'left-group', 'vt-x-left', 'middle', 'vt-x-right', 'action', 'op']);
+        const second = getKeys(wrapper.get('thead tr:nth-child(2)'));
+        expect(second.slice(0, 2)).toEqual(['id', 'vt-x-left']);
+        expect(second[second.length - 1]).toBe('vt-x-right');
+        wrapper.unmount();
+    });
+
+    test('无表头固定布局的纵向占位首行与表体使用同样的列槽位', async () => {
+        const wrapper = createWrapper({
+            ...virtualProps,
+            headless: true,
+            fixedMode: true,
+            dataSource: Array.from({ length: 100 }, (_, id) => ({ id })),
+        });
+        await scrollXTo(wrapper, 500);
+        const firstRow = wrapper.get('.padding-top-tr').findAll('td');
+        const bodyRow = wrapper.get('.stk-tbody-main tr[data-row-key]').findAll('td');
+        expect(firstRow.length).toBe(bodyRow.length);
+        for (const cells of [firstRow, bodyRow]) {
+            expect(cells[2].classes()).toContain('vt-x-left');
+            expect(cells[cells.length - 3].classes()).toContain('vt-x-right');
+        }
+        expect(firstRow[2].attributes('style')).toContain('width: 500px');
+        wrapper.unmount();
+    });
+
+    test.each(['relative', 'middle sticky'])('%s 仍使用外侧占位，不改变原有吸附', async mode => {
+        const wrapper = createWrapper({
+            ...virtualProps,
+            ...(mode === 'relative' ? { cellFixedMode: 'relative' } : { columns: [middle[0], ...left, ...middle.slice(1), ...right] }),
+        });
+        await scrollXTo(wrapper, 0);
+        const keys = getKeys(wrapper.get('thead tr'));
+        expect(keys[0]).toBe('vt-x-left');
+        expect(keys[keys.length - 1]).toBe('vt-x-right');
+        if (mode === 'middle sticky') expect(keys.slice(1, 3)).toEqual(['c0', 'seq']);
+        wrapper.unmount();
+    });
+
+    test('长列合并保留右固定列之前未覆盖的槽位', async () => {
+        const columns = [...left, ...middle, ...right];
+        columns[4] = { ...columns[4], mergeCells: ({ row }) => (row.id === 1 ? { colspan: 8, rowspan: 2 } : undefined) };
+        const wrapper = createWrapper({ ...virtualProps, columns, dataSource: [...dataSource, { id: 3 }] });
+        await scrollXTo(wrapper, 400);
+        const header = wrapper.get('thead tr');
+        const rows = wrapper.findAll('.stk-tbody-main tr[data-row-key]');
+        const getSlots = row => row.findAll('th, td').reduce((sum, cell) => sum + cell.element.colSpan, 0);
+        expect(getSlots(rows[0])).toBe(getSlots(header));
+        expect(getSlots(rows[1]) + 8).toBe(getSlots(header));
+        expect(getSlots(rows[2])).toBe(getSlots(header));
+        expect(rows[2].findAll('td.vt-above-viewport-ph').map(td => td.element.colSpan)).toEqual([2, 4]);
+        for (const row of rows) expect(getKeys(row).slice(-3)).toEqual(['vt-x-right', 'action', 'op']);
+        wrapper.unmount();
+    });
+
+    test('跨固定区的 colspan 在该侧保留外置占位', async () => {
+        const columns = [left[0], { ...left[1], mergeCells: () => ({ colspan: 2 }) }, ...middle, ...right];
+        const wrapper = createWrapper({ ...virtualProps, columns });
+        await scrollXTo(wrapper, 0);
+        for (const row of [wrapper.get('thead tr'), wrapper.get('.stk-tbody-main tr[data-row-key]')]) {
+            const keys = getKeys(row);
+            expect(keys[0]).toBe('vt-x-left');
+            expect(keys.slice(-3)).toEqual(['vt-x-right', 'action', 'op']);
+        }
+        wrapper.unmount();
+    });
+});
+
 describe('样式契约：sticky/z-index 由 .fixed-cell 恒定承载', () => {
     test('编译产物中几何规则挂在 .fixed-cell 上，--active 不再承载几何，relative 模式覆盖保留', async () => {
         const { css } = await less.render(styleSource);

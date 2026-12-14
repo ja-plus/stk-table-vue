@@ -164,6 +164,7 @@ export function useMergeCells(
         [
             virtual_dataSourcePart,
             tableHeaderLast,
+            virtualX_columnPart,
             aboveEmptyBlocks,
             belowPhSegments,
             () => virtualScroll.value.viewportEndIndex,
@@ -186,7 +187,7 @@ export function useMergeCells(
         colIndexCache = null;
     });
 
-    watch([virtual_dataSourcePart, tableHeaderLast], () => {
+    watch([virtual_dataSourcePart, virtualX_columnPart], () => {
         buildHiddenCellMap();
     });
 
@@ -453,8 +454,8 @@ export function useMergeCells(
             for (let i = 0; i < columns.length; i++) {
                 const col = columns[i];
 
-                // virtual-x spacer 标记原样保留，保持与视口行一致的对齐结构
-                if (col.__VT_C_SP__) {
+                // virtual-x 占位原样保留，否则可能被前方的 rowspan 推到错误槽位。
+                if (col.__VT_X_PAD__ || col.__VT_C_SP__) {
                     rowCols.push(col);
                     continue;
                 }

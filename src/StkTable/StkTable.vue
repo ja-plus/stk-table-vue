@@ -69,51 +69,43 @@
                     <col v-for="col in tableHeaderLast" :key="colKeyGen(col)" :style="getColGroupColStyle(col)" />
                 </colgroup>
                 <thead v-if="!headless" @dragleave="onThDragLeave" @dragover="onTrDragOver" @dragenter="onTrDragEnter" @drop="onHeadDrop">
-                    <tr
-                        v-for="(row, rowIndex) in virtualX_on ? virtualX_tableHeaders : tableHeaders"
-                        :key="rowIndex"
-                        @contextmenu="onHeaderMenu($event)"
-                    >
-                        <th
-                            v-if="virtualX_on"
-                            class="vt-x-left"
-                            :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
-                        ></th>
-                        <th
-                            v-for="(col, colIndex) in row"
-                            :key="colKeyGen(col)"
-                            v-bind="getTHProps(col)"
-                            @click="e => onHeaderCellClick(e, col)"
-                            @keydown.enter.prevent="e => onHeaderCellKeydown(e, col)"
-                            @keydown.space.prevent="e => onHeaderCellKeydown(e, col)"
-                            @dragstart="onThDragStart"
-                            @drop="onThDrop"
-                            @dragover="onThDragOver"
-                            @dragend="onThDragEnd"
-                        >
-                            <div
-                                v-if="colResizeOn(col) && colIndex > 0"
-                                class="table-header-resizer left"
-                                @mousedown="onThResizeMouseDown($event, col, true)"
-                            ></div>
-                            <div class="table-header-cell-wrapper" :style="col.__R_SP__ ? `--row-span:${col.__R_SP__}` : null">
-                                <component
-                                    :is="col.customHeaderCell"
-                                    v-if="col.customHeaderCell"
-                                    :col="col"
-                                    :colIndex="colIndex"
-                                    :rowIndex="rowIndex"
-                                />
-                                <template v-else>
-                                    <slot name="tableHeader" :col="col">
-                                        <span class="table-header-title">{{ col.title }}</span>
-                                    </slot>
-                                </template>
-                                <SortIcon v-if="col.sorter" class="table-header-sorter" />
-                            </div>
-                            <div v-if="colResizeOn(col)" class="table-header-resizer right" @mousedown="onThResizeMouseDown($event, col)"></div>
-                        </th>
-                        <th v-if="virtualX_on" class="vt-x-right" :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"></th>
+                    <tr v-for="(row, rowIndex) in virtualX_tableHeaders" :key="rowIndex" @contextmenu="onHeaderMenu($event)">
+                        <template v-for="(col, colIndex) in row" :key="getRenderColumnKey(col, colIndex)">
+                            <th v-if="col.__VT_X_PAD__" :class="`vt-x-${col.__VT_X_PAD__}`" :style="virtualXPaddingStyles[col.__VT_X_PAD__]"></th>
+                            <th
+                                v-else
+                                v-bind="getTHProps(col)"
+                                @click="e => onHeaderCellClick(e, col)"
+                                @keydown.enter.prevent="e => onHeaderCellKeydown(e, col)"
+                                @keydown.space.prevent="e => onHeaderCellKeydown(e, col)"
+                                @dragstart="onThDragStart"
+                                @drop="onThDrop"
+                                @dragover="onThDragOver"
+                                @dragend="onThDragEnd"
+                            >
+                                <div
+                                    v-if="colResizeOn(col) && getHeaderColIndex(rowIndex, colIndex) > 0"
+                                    class="table-header-resizer left"
+                                    @mousedown="onThResizeMouseDown($event, col, true)"
+                                ></div>
+                                <div class="table-header-cell-wrapper" :style="col.__R_SP__ ? `--row-span:${col.__R_SP__}` : null">
+                                    <component
+                                        :is="col.customHeaderCell"
+                                        v-if="col.customHeaderCell"
+                                        :col="col"
+                                        :colIndex="getHeaderColIndex(rowIndex, colIndex)"
+                                        :rowIndex="rowIndex"
+                                    />
+                                    <template v-else>
+                                        <slot name="tableHeader" :col="col">
+                                            <span class="table-header-title">{{ col.title }}</span>
+                                        </slot>
+                                    </template>
+                                    <SortIcon v-if="col.sorter" class="table-header-sorter" />
+                                </div>
+                                <div v-if="colResizeOn(col)" class="table-header-resizer right" @mousedown="onThResizeMouseDown($event, col)"></div>
+                            </th>
+                        </template>
                     </tr>
                 </thead>
 
@@ -124,13 +116,9 @@
                     :style="isFooterTop ? `top:${tableHeaderHeight}px` : ''"
                 >
                     <tr v-for="(footRow, footRowIndex) in footerData" :key="footRowIndex">
-                        <td
-                            v-if="virtualX_on"
-                            class="vt-x-left"
-                            :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
-                        ></td>
-                        <template v-for="(col, _colIdx) in virtualX_columnPart" :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : colKeyGen(col)">
-                            <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
+                        <template v-for="(col, colIndex) in virtualX_columnPart" :key="getRenderColumnKey(col, colIndex)">
+                            <td v-if="col.__VT_X_PAD__" :class="`vt-x-${col.__VT_X_PAD__}`" :style="virtualXPaddingStyles[col.__VT_X_PAD__]"></td>
+                            <td v-else-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
                             <td v-else v-bind="getTFProps(col)">
                                 <component
                                     :is="col.customFooterCell"
@@ -147,7 +135,6 @@
                                 </div>
                             </td>
                         </template>
-                        <td v-if="virtualX_on" class="vt-x-right" :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"></td>
                     </tr>
                 </component>
 
@@ -162,20 +149,11 @@
                 >
                     <tr v-if="!isExperimentalScrollY && virtual_on && !isSRBRActive" :style="paddingTopStyle" class="padding-top-tr">
                         <template v-if="fixedMode && headless">
-                            <td
-                                v-if="virtualX_on"
-                                class="vt-x-left"
-                                :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
-                            ></td>
-                            <template v-for="(col, _colIdx) in virtualX_columnPart" :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : colKeyGen(col)">
-                                <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
+                            <template v-for="(col, colIndex) in virtualX_columnPart" :key="getRenderColumnKey(col, colIndex)">
+                                <td v-if="col.__VT_X_PAD__" :class="`vt-x-${col.__VT_X_PAD__}`" :style="virtualXPaddingStyles[col.__VT_X_PAD__]"></td>
+                                <td v-else-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
                                 <td v-else :style="cellStyleMap[TagType.TD].get(colKeyGen(col))"></td>
                             </template>
-                            <td
-                                v-if="virtualX_on"
-                                class="vt-x-right"
-                                :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"
-                            ></td>
                         </template>
                     </tr>
                     <!-- tbody 渲染列表（异构）：
@@ -196,12 +174,13 @@
                                 </div>
                             </td>
                             <template v-else>
-                                <td v-if="virtualX_on" class="vt-x-left"></td>
-                                <template
-                                    v-for="(col, _colIdx) in getBodyColumns(item.row, item.rowIndex)"
-                                    :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : col.__VT_PH__ ? `ph-${_colIdx}` : colKeyGen(col)"
-                                >
-                                    <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
+                                <template v-for="(col, colIndex) in getBodyColumns(item.row, item.rowIndex)" :key="getRenderColumnKey(col, colIndex)">
+                                    <td
+                                        v-if="col.__VT_X_PAD__"
+                                        :class="`vt-x-${col.__VT_X_PAD__}`"
+                                        :style="headless ? virtualXPaddingStyles[col.__VT_X_PAD__] : undefined"
+                                    ></td>
+                                    <td v-else-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
                                     <td v-else-if="col.__VT_PH__" class="vt-above-viewport-ph" :colspan="col.__VT_PH__"></td>
                                     <td
                                         v-else-if="!shouldHideCell(item.row, col)"
@@ -278,7 +257,6 @@
                                         </div>
                                     </td>
                                 </template>
-                                <td v-if="virtualX_on" class="vt-x-right"></td>
                             </template>
                         </tr>
                         <tr
@@ -1004,6 +982,7 @@ const [
     virtualX_expandColSegments,
     // 内部诊断用（测试通过 setupState 访问），不加入 defineExpose
     getRowHeightCacheInfo,
+    addVirtualXPadding,
 ] = useVirtualScroll(
     props,
     tableContainerRef,
@@ -1019,6 +998,32 @@ const [
     isRelativeMode,
     mergeCellsCache,
 );
+
+const virtualXPaddingStyles = computed(() => {
+    const left = theadVirtualX.value.offsetLeft;
+    const right = virtualX_offsetRight.value;
+    return {
+        left: `min-width:${left}px;width:${left}px`,
+        right: `min-width:${right}px;width:${right}px`,
+    };
+});
+
+const headerPaddingIndexes = computed(() =>
+    virtualX_tableHeaders.value.map(row => [row.findIndex(col => col.__VT_X_PAD__ === 'left'), row.findIndex(col => col.__VT_X_PAD__ === 'right')]),
+);
+
+function getHeaderColIndex(rowIndex: number, index: number) {
+    if (!virtualX_on.value) return index;
+    const [left, right] = headerPaddingIndexes.value[rowIndex];
+    return index - Number(index > left) - Number(index > right);
+}
+
+function getRenderColumnKey(col: PrivateStkTableColumn<DT>, index: number) {
+    if (col.__VT_X_PAD__) return `vt-x-${col.__VT_X_PAD__}`;
+    if (col.__VT_C_SP__) return `spacer-${index}`;
+    if (col.__VT_PH__) return `ph-${index}`;
+    return colKeyGen.value(col);
+}
 
 /** requestAnimationFrame throttled version of updateVirtualScrollY for smoother wheel scrolling */
 const rafUpdateVirtualScrollYForWheel = rafThrottle(updateVirtualScrollY);
@@ -1528,15 +1533,12 @@ function getBodyColumns(row: PrivateRowDT | null | undefined, rowIndex: number):
     }
     const segments = virtualX_expandColSegments.value;
     if (!segments) return virtualX_columnPart.value;
-    return buildExpandColumns(row, rowIndex, segments) as PrivateStkTableColumn<PrivateRowDT>[];
+    return buildExpandColumns(row, rowIndex, segments);
 }
 
 /**
  * 超长 colspan 优化：收缩修正扩展区域（virtualX_expandColSegments）内的行渲染列列表。
- * - 左扩展区：colspan/rowspan 锚点单元格保留真实渲染（否则行列占位断裂）；
- *   被覆盖单元格照旧不渲染（槽位由跨越它的单元格占用）；其余连续普通单元格
- *   合并为单个 colspan 占位 td（fixed 布局下恰好占用相同列槽位，保持对齐）；
- * - 右扩展区：完全不渲染（均在可视视口外，不影响可视单元格对齐）。
+ * 扩展区保留真实合并锚点，并将未覆盖的连续普通列压缩成 colspan 占位。
  */
 function buildExpandColumns(
     row: PrivateRowDT,
@@ -1545,25 +1547,22 @@ function buildExpandColumns(
         prefix: PrivateStkTableColumn<PrivateRowDT>[];
         leftExpand: PrivateStkTableColumn<PrivateRowDT>[];
         viewport: PrivateStkTableColumn<PrivateRowDT>[];
+        rightExpand: PrivateStkTableColumn<PrivateRowDT>[];
         suffix: PrivateStkTableColumn<PrivateRowDT>[];
-        leftExpandStart: number;
     },
 ) {
-    const { prefix, leftExpand, viewport, suffix, leftExpandStart } = segments;
-    const result: (PrivateStkTableColumn<PrivateRowDT> | { __VT_PH__: number })[] = prefix.slice();
+    const { prefix, leftExpand, viewport, rightExpand, suffix } = segments;
+    const result = prefix.slice();
+    const hiddenSet = hiddenCellMap.value?.[rowKeyGen(row)];
+    const colKeyGenValue = colKeyGen.value;
+    const absRowIndex = getAbsoluteRowIndex(rowIndex);
 
-    if (leftExpand.length) {
-        const hiddenSet = hiddenCellMap.value ? hiddenCellMap.value[rowKeyGen(row)] : void 0;
-        const colKeyGenValue = colKeyGen.value;
-        const absRowIndex = (virtual_on.value ? virtualScroll.value.startIndex : 0) + rowIndex;
+    function appendCompressed(cols: PrivateStkTableColumn<PrivateRowDT>[]) {
         let run = 0;
-        for (let i = 0; i < leftExpand.length; i++) {
-            const col = leftExpand[i];
-            // 被覆盖单元格：不渲染 td（槽位由上方/左侧的跨越单元格占用）
-            if (hiddenSet && hiddenSet.has(colKeyGenValue(col))) continue;
-            // 锚点单元格（colspan/rowspan > 1）必须真实渲染，不能占位替代
+        for (const col of cols) {
+            if (hiddenSet?.has(colKeyGenValue(col))) continue;
             if (col.mergeCells) {
-                const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, col.__LF_S__ ?? leftExpandStart + i);
+                const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, col.__LF_S__!);
                 if (colspan > 1 || rowspan > 1) {
                     if (run > 0) {
                         result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
@@ -1578,9 +1577,11 @@ function buildExpandColumns(
         if (run > 0) result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
     }
 
-    // 右扩展区不渲染，直接拼接可视区与右侧固定列
-    result.push(...viewport, ...suffix);
-    return result;
+    appendCompressed(leftExpand);
+    result.push(...viewport);
+    appendCompressed(rightExpand);
+    result.push(...suffix);
+    return addVirtualXPadding(result);
 }
 /** th title */
 function getHeaderTitle(col: StkTableColumn<DT>): string {

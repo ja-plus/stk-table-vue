@@ -201,6 +201,8 @@ export type PrivateStkTableColumn<T extends Record<string, any>> = StkTableColum
      * @private
      */
     __VT_C_SP__?: number;
+    /** @private */
+    __VT_X_PAD__?: 'left' | 'right';
     /**
      * Above-viewport placeholder colspan. Marks a placeholder td for rows
      * above the viewport that only need structural colspan, not real content.
