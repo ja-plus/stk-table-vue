@@ -481,16 +481,17 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 커스텀 스크롤바 설정
-- false: 커스텀 스크롤바 비활성화
-- true: 기본 설정의 커스텀 스크롤바 활성화
-- ScrollbarOptions: 커스텀 스크롤바 활성화 및 설정
+- 미지정: 네이티브 스크롤바 프록시 사용 (`mode: 'native-proxy'`)
+- false: 테이블 본체의 네이티브 스크롤바 사용
+- true: 내장 DOM 섬 사용 (`mode: 'dom'`)
+- ScrollbarOptions: 커스텀 스크롤바 활성화 및 설정 (`mode` 생략 시 DOM 방식)
 
 ```ts
 scrollbar?: boolean | {
   /** 스크롤바 활성화 여부 */
   enabled?: boolean;
-  /** DOM 방식(기본값) 또는 네이티브 스크롤바 프록시 */
-  mode?: 'dom' | 'native';
+  /** 테이블 기본 스크롤바, DOM 방식 또는 별도의 네이티브 프록시 */
+  mode?: 'native' | 'dom' | 'native-proxy';
   /** 세로 스크롤바 너비 기본값: 8 */
   width?: number;
   /** 가로 스크롤바 높이 기본값: 8 */

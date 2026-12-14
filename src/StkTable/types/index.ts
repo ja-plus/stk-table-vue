@@ -3,13 +3,13 @@ import { Component, ComputedRef, ConcreteComponent } from 'vue';
 /** 排序方式，asc-正序，desc-倒序，null-默认顺序 */
 export type Order = null | 'asc' | 'desc';
 
-/** 内置滚动条模式：DOM 滑块或原生滚动条代理。 */
-export type ScrollbarMode = 'dom' | 'native';
+/** 主表原生滚动条、DOM 滑块或独立的原生滚动条代理。 */
+export type ScrollbarMode = 'native' | 'dom' | 'native-proxy';
 
 export type ScrollbarOptions = {
-    /** 是否启用内置滚动条，默认开启。 */
+    /** 设为 false 时使用主表原生滚动条。 */
     enabled?: boolean;
-    /** 滚动条实现，默认为 DOM 滑块。 */
+    /** 配置对象不指定 mode 时使用 DOM 滑块。 */
     mode?: ScrollbarMode;
     /** DOM 模式的垂直滚动条宽度，默认 8px。 */
     width?: number;

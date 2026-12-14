@@ -66,7 +66,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 | `autoResize` | `boolean\|fn` | 自动重算虚拟滚动宽高，默认 true |
 | `smoothScroll` | `boolean` | 平滑滚动（默认 chrome<85 或 >120 才 true） |
 | `scrollRowByRow` | `boolean\|'scrollbar'` | 按整数行纵向滚动 |
-| `scrollbar` | `boolean\|ScrollbarOptions` | 滚动条配置：`true` / `mode: 'dom'` 使用 DOM 滑块，`{ mode: 'native' }` 使用独立的原生滚动条代理 |
+| `scrollbar` | `boolean\|ScrollbarOptions` | 滚动条配置：不传默认 `mode: 'native-proxy'`（独立原生代理），`false` / `mode: 'native'` 使用主表原生滚动条，`true` / `mode: 'dom'` 使用 DOM 滑块 |
 | `optimizeVue2Scroll` | `boolean` | 优化 vue2 滚动 |
 
 ### 交互

@@ -25,7 +25,7 @@
             'auto-row-height': props.autoRowHeight,
             'scroll-row-by-row': isSRBRActive,
             'scrollbar-on': scrollbarOptions.enabled,
-            'scrollbar-native': scrollbarOptions.enabled && scrollbarOptions.mode === 'native',
+            'scrollbar-native-proxy': scrollbarOptions.enabled && scrollbarOptions.mode === 'native-proxy',
             'area-selection': areaSelectionConfig.enabled,
             'is-area-selecting': isAreaSelecting,
             'exp-scroll-y': isExperimentalScrollY,
@@ -46,12 +46,13 @@
         @wheel="onTableWheel"
     >
         <div
-            v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'native'"
+            v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'native-proxy'"
             class="stk-sb-native-layer"
+            :class="{ 'has-corner': nativeRange.x && nativeRange.y && nativeRange.verticalSize && nativeRange.horizontalSize }"
             :style="{
                 '--stk-sb-native-height': `${nativeRange.height}px`,
-                '--stk-sb-native-x-size': `${nativeRange.horizontalSize}px`,
-                '--stk-sb-native-y-size': `${nativeRange.verticalSize}px`,
+                '--stk-sb-native-x-box': `${(nativeRange.horizontalSize || 16) + 1}px`,
+                '--stk-sb-native-y-box': `${(nativeRange.verticalSize || 16) + 1}px`,
             }"
             aria-hidden="true"
         >
@@ -59,9 +60,7 @@
                 v-if="nativeRange.x"
                 ref="nativeX"
                 class="stk-sb-native horizontal"
-                :class="{ 'has-corner': nativeRange.y }"
                 tabindex="-1"
-                @wheel.stop
                 @scroll="onNativeScrollbarScroll($event, 'x')"
             >
                 <div :style="{ width: `calc(100% + ${nativeRange.x}px)`, height: '1px' }"></div>
@@ -72,7 +71,6 @@
                 class="stk-sb-native vertical"
                 :class="{ 'has-corner': nativeRange.x }"
                 tabindex="-1"
-                @wheel.stop
                 @scroll="onNativeScrollbarScroll($event, 'y')"
             >
                 <div :style="{ height: `calc(100% + ${nativeRange.y}px)`, width: '1px' }"></div>
@@ -430,6 +428,7 @@ import {
     PrivateStkTableColumn,
     RowActiveOption,
     ScrollAxisTarget,
+    ScrollbarMode,
     ScrollbarOptions,
     ScrollToFn,
     ScrollToOptions,
@@ -635,8 +634,9 @@ const props = withDefaults(
         scrollRowByRow?: boolean | 'scrollbar';
         /**
          * 自定义滚动条配置
-         * - false: 禁用自定义滚动条
-         * - true: 启用默认配置的自定义滚动条
+         * - 不传: 默认使用原生滚动条代理（mode: 'native-proxy'）
+         * - false: 使用主表原生滚动条
+         * - true: 使用内置 DOM 滑块（mode: 'dom'）
          * - ScrollbarOptions: 启用并配置自定义滚动条
          */
         scrollbar?: boolean | ScrollbarOptions;
@@ -700,7 +700,7 @@ const props = withDefaults(
         cellFixedMode: 'sticky',
         smoothScroll: DEFAULT_SMOOTH_SCROLL,
         scrollRowByRow: false,
-        scrollbar: false,
+        scrollbar: void 0,
         experimental: () => ({}),
         footerConfig: () => ({ position: 'bottom' }),
         viewTransition: true,
@@ -970,15 +970,19 @@ const SRBRBottomHeight = computed(() => {
     return (containerHeight - tableHeaderHeight.value) % rowHeight;
 });
 
-const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => ({
-    enabled: true,
-    minHeight: 20,
-    minWidth: 20,
-    width: 8,
-    height: 8,
-    ...(typeof props.scrollbar === 'boolean' ? { enabled: props.scrollbar } : props.scrollbar),
-    mode: typeof props.scrollbar === 'object' ? (props.scrollbar?.mode ?? 'dom') : 'dom',
-}));
+const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => {
+    const options = typeof props.scrollbar === 'object' ? props.scrollbar : undefined;
+    const mode: ScrollbarMode = options
+        ? options.enabled === false
+            ? 'native'
+            : options.mode ?? 'dom'
+        : props.scrollbar === false
+          ? 'native'
+          : props.scrollbar === true
+            ? 'dom'
+            : 'native-proxy';
+    return { minHeight: 20, minWidth: 20, width: 8, height: 8, ...options, mode, enabled: mode !== 'native' };
+});
 
 const isExperimentalScrollY = computed(() => {
     if (scrollbarOptions.value?.enabled && props.scrollRowByRow) {
@@ -1942,7 +1946,6 @@ function onTableWheel(e: WheelEvent) {
         e.stopPropagation();
         return;
     }
-    if (scrollbarOptions.value.enabled && scrollbarOptions.value.mode === 'native' && !isExperimentalScrollY.value) return;
     const dom = tableContainerRef.value as HTMLElement;
 
     const { deltaY, deltaX, shiftKey } = e;

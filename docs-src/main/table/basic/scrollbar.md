@@ -1,12 +1,12 @@
 # 滚动条
 
 ## 设置滚动条样式
-组件默认使用**原生滚动条**，完全依赖浏览器的滚动条样式。
+组件默认使用浏览器**原生滚动条**（默认 `mode: 'native-proxy'`），外观由浏览器和系统决定。
 
-如果需要自定义滚动条样式，可以通过CSS来实现。将`class`加在 `StkTable` 节点上即可
+要通过 CSS 定制主表滚动条（包括右下角），使用 `mode: 'native'`，并在 `StkTable` 上添加样式类。
 
 ```vue
-<StkTable class="scrollbar"></StkTable>
+<StkTable class="scrollbar" :scrollbar="{ mode: 'native' }" />
 ```
 ```css
 .scrollbar::-webkit-scrollbar {
@@ -20,13 +20,13 @@
 
 在 `Blink`或`webkit`内核的浏览器(Chrome, Safari, Opera)中生效（参考[::-webkit-scrollbar | MDN](https://developer.mozilla.org/zh-CN/docs/Web/CSS/::-webkit-scrollbar)）。
 
-## 内置的滚动条(`^0.9.0`)
+## 内置的滚动条 <Badge type="tip" text="^0.9.0" />
+
+<span style="color: #ff9800;">可以解决滚动白屏问题。</span>
 
 ### DOM 滑块
 
 内置DOM实现的滚动条，通过 `props.scrollbar` 启用。
-
-<span style="color: #ff9800;">可以解决滚动白屏问题。</span>
 
 ```ts 
 <StkTable 
@@ -46,13 +46,15 @@
 
 <demo vue="basic/scrollbar-style/CustomScrollbar.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/CustomScrollbar.vue"></demo>
 
-### 原生滚动条代理
+### 原生滚动条代理 <Badge type="tip" text="^1.3.1" />
+
+<span style="color: #ff9800;">从 `1.3.1` 开始，未传 `scrollbar` 时该模式为默认值。</span>
 
 ```vue
-<StkTable virtual virtual-x :scrollbar="{ mode: 'native' }" />
+<StkTable virtual virtual-x :scrollbar="{ mode: 'native-proxy' }" />
 ```
 
-`native` 模式将横纵滚动条放在独立的原生滚动区，和主表双向同步。滑块的外观、显隐和拖动由浏览器与系统决定，表格换窗不会替换滑块所在的滚动区。`scrollbar` 或 `mode: 'dom'` 继续使用原有 DOM 滑块；`width`、`height`、`minWidth` 和 `minHeight` 只对 DOM 模式生效。触屏设备仍使用主表自带的滚动。
+`native-proxy` 模式把横纵滚动条放进独立的原生滚动区，与主表双向同步。滑块外观、显隐和拖动由浏览器与系统决定，虚拟滚动刷新内容时滚动区保持不变。`scrollbar` 或 `mode: 'dom'` 仍使用 DOM 滑块，`width`、`height`、`minWidth`、`minHeight` 仅对 DOM 模式生效；触屏设备仍滚动主表本身。
 
 <demo vue="basic/scrollbar-style/NativeScrollbar.vue"></demo>
 
@@ -64,8 +66,8 @@
 interface ScrollbarOptions {
   /** 是否启用滚动条 */
   enabled?: boolean;
-  /** DOM 滑块（默认）或原生滚动条代理 */
-  mode?: 'dom' | 'native';
+  /** 主表原生滚动条、DOM 滑块或独立原生代理 */
+  mode?: 'native' | 'dom' | 'native-proxy';
   /** 垂直滚动条宽度 default: 8 */
   width?: number;
   /** 水平滚动条高度 default: 8 */
@@ -76,6 +78,14 @@ interface ScrollbarOptions {
   minHeight?: number;
 }
 ```
+
+`mode` 取值：
+
+| 值 | 说明 |
+| --- | --- |
+| `'native'` | 主表容器的原生滚动条（`scrollbar: false` 时的默认值） |
+| `'dom'` | 内置 DOM 滑块；`scrollbar: true` 或对象形式省略 `mode` 时的默认值 |
+| `'native-proxy'` | 独立原生滚动区，与主表双向同步，保留浏览器原生外观（默认） |
 
 ### 样式定制
 

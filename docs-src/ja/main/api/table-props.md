@@ -481,16 +481,17 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 カスタムスクロールバー設定
-- false: カスタムスクロールバーを無効化
-- true: デフォルト設定のカスタムスクロールバーを有効化
-- ScrollbarOptions: カスタムスクロールバーを有効化して設定
+- 未指定: ネイティブスクロールバープロキシを使用（`mode: 'native-proxy'`）
+- false: テーブル本体のネイティブスクロールバーを使用
+- true: 組み込み DOM つまみを使用（`mode: 'dom'`）
+- ScrollbarOptions: カスタムスクロールバーを有効化して設定（`mode` 省略時は DOM つまみ）
 
 ```ts
 scrollbar?: boolean | {
   /** スクロールバーを有効にするか */
   enabled?: boolean;
-  /** DOM つまみ（デフォルト）またはネイティブプロキシ */
-  mode?: 'dom' | 'native';
+  /** テーブル本体のネイティブ、DOM つまみ、または独立したネイティブプロキシ */
+  mode?: 'native' | 'dom' | 'native-proxy';
   /** 垂直スクロールバー幅 default: 8 */
   width?: number;
   /** 水平スクロールバー高さ default: 8 */

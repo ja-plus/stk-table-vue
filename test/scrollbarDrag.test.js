@@ -69,8 +69,33 @@ describe('原生滚动条代理', () => {
         await nextTick();
     }
 
+    test.each([false, { mode: 'native' }, { mode: 'native-proxy', enabled: false }])('配置 %j 保留主表原生滚动条', async scrollbar => {
+        const wrapper = createWrapper(genData(100), { scrollbar });
+        await settle();
+        expect(wrapper.classes()).not.toContain('scrollbar-on');
+        expect(wrapper.find('.stk-sb-thumb, .stk-sb-native-layer').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('不传 scrollbar 时默认使用原生滚动条代理', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: undefined });
+        await settle();
+        expect(wrapper.classes()).toContain('scrollbar-on');
+        expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(true);
+        expect(wrapper.find('.stk-sb-thumb').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test.each([true, {}, { mode: 'dom' }])('配置 %j 保留原来的 DOM 滑块', async scrollbar => {
+        const wrapper = createWrapper(genData(100), { scrollbar });
+        await settle();
+        expect(wrapper.find('.stk-sb-thumb.vertical').exists()).toBe(true);
+        expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
     test('双轴滚动双向同步，不重复派发主表滚动事件', async () => {
-        const wrapper = createWrapper(genData(100), { virtualX: true, scrollbar: { mode: 'native' } }, wideColumns);
+        const wrapper = createWrapper(genData(100), { virtualX: true, scrollbar: { mode: 'native-proxy' } }, wideColumns);
         const el = wrapper.element;
         Object.defineProperties(el, {
             scrollWidth: { configurable: true, value: 600 },
@@ -105,14 +130,24 @@ describe('原生滚动条代理', () => {
         getSetupState(wrapper, 'updateCustomScrollbar')();
         await settle();
         expect(wrapper.find('.stk-sb-native.horizontal').exists()).toBe(false);
-        expect(wrapper.find('.stk-sb-native.vertical').exists()).toBe(true);
-        await wrapper.setProps({ scrollbar: { mode: 'native', enabled: false } });
+        expect(wrapper.get('.stk-sb-native-layer').classes()).not.toContain('has-corner');
+
+        Object.defineProperties(el, {
+            scrollWidth: { configurable: true, value: 600 },
+            scrollHeight: { configurable: true, value: CONTAINER_HEIGHT },
+        });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        expect(wrapper.find('.stk-sb-native.horizontal').exists()).toBe(true);
+        expect(wrapper.find('.stk-sb-native.vertical').exists()).toBe(false);
+        expect(wrapper.get('.stk-sb-native-layer').classes()).not.toContain('has-corner');
+        await wrapper.setProps({ scrollbar: { mode: 'native' } });
         expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(false);
         wrapper.unmount();
     });
 
     test('实验纵滚使用虚拟位置而不是主表 DOM scrollTop', async () => {
-        const wrapper = createWrapper(genData(100), { scrollbar: { mode: 'native' }, experimental: { scrollY: true } });
+        const wrapper = createWrapper(genData(100), { scrollbar: { mode: 'native-proxy' }, experimental: { scrollY: true } });
         await settle();
         const y = wrapper.get('.stk-sb-native.vertical');
         y.element.scrollTop = 700;

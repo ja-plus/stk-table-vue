@@ -38,10 +38,9 @@ export function useScrollbar(
         const probe = container.ownerDocument.createElement('div');
         probe.style.cssText = 'position:absolute;visibility:hidden;box-sizing:content-box;width:100px;height:100px;overflow:scroll;';
         container.appendChild(probe);
-        // 覆盖型滚动条不占布局宽度，但仍需要一块区域承载原生滑块。
         const size = {
-            verticalSize: probe.offsetWidth - probe.clientWidth || 16,
-            horizontalSize: probe.offsetHeight - probe.clientHeight || 16,
+            verticalSize: probe.offsetWidth - probe.clientWidth,
+            horizontalSize: probe.offsetHeight - probe.clientHeight,
         };
         probe.remove();
         return size;
@@ -50,7 +49,7 @@ export function useScrollbar(
     function refreshNativeRange() {
         nativeRefreshQueued = false;
         const el = containerRef.value;
-        if (!el || !scrollbarOptions.value.enabled || scrollbarOptions.value.mode !== 'native') return;
+        if (!el || !scrollbarOptions.value.enabled || scrollbarOptions.value.mode !== 'native-proxy') return;
         const { scrollWidth, clientWidth, clientHeight } = el;
         const scrollHeight = isExperimentalScrollY.value ? virtualScroll.value.scrollHeight : el.scrollHeight;
         const x = Math.max(0, scrollWidth - clientWidth);
@@ -149,7 +148,7 @@ export function useScrollbar(
     watch(
         () => {
             const { enabled, mode } = scrollbarOptions.value;
-            if (!enabled || mode !== 'native') return mode;
+            if (!enabled || mode !== 'native-proxy') return mode;
             const { scrollHeight, containerHeight } = virtualScroll.value;
             const { scrollWidth, containerWidth } = virtualScrollX.value;
             return `${scrollHeight}:${containerHeight}:${scrollWidth}:${containerWidth}`;
@@ -170,7 +169,7 @@ export function useScrollbar(
 
     function updateCustomScrollbar() {
         if (!scrollbarOptions.value.enabled || isMobileDevice) return;
-        if (scrollbarOptions.value.mode === 'native') {
+        if (scrollbarOptions.value.mode === 'native-proxy') {
             if (nativeRefreshQueued) return;
             nativeRefreshQueued = true;
             nextTick(refreshNativeRange);
