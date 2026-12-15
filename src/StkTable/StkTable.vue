@@ -101,51 +101,49 @@
                     <col v-for="col in tableHeaderLast" :key="colKeyGen(col)" :style="getColGroupColStyle(col)" />
                 </colgroup>
                 <thead v-if="!headless" @dragleave="onThDragLeave" @dragover="onTrDragOver" @dragenter="onTrDragEnter" @drop="onHeadDrop">
-                    <tr
-                        v-for="(row, rowIndex) in virtualX_on ? virtualX_tableHeaders : tableHeaders"
-                        :key="rowIndex"
-                        @contextmenu="onHeaderMenu($event)"
-                    >
-                        <th
-                            v-if="virtualX_on"
-                            class="vt-x-left"
-                            :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
-                        ></th>
-                        <th
-                            v-for="(col, colIndex) in row"
-                            :key="colKeyGen(col)"
-                            v-bind="getTHProps(col)"
-                            @click="e => onHeaderCellClick(e, col)"
-                            @keydown.enter.prevent="e => onHeaderCellKeydown(e, col)"
-                            @keydown.space.prevent="e => onHeaderCellKeydown(e, col)"
-                            @dragstart="onThDragStart"
-                            @drop="onThDrop"
-                            @dragover="onThDragOver"
-                            @dragend="onThDragEnd"
-                        >
-                            <div
-                                v-if="colResizeOn(col) && colIndex > 0"
-                                class="table-header-resizer left"
-                                @mousedown="onThResizeMouseDown($event, col, true)"
-                            ></div>
-                            <div class="table-header-cell-wrapper" :style="col.__R_SP__ ? `--row-span:${col.__R_SP__}` : null">
-                                <component
-                                    :is="col.customHeaderCell"
-                                    v-if="col.customHeaderCell"
-                                    :col="col"
-                                    :colIndex="colIndex"
-                                    :rowIndex="rowIndex"
-                                />
-                                <template v-else>
-                                    <slot name="tableHeader" :col="col">
-                                        <span class="table-header-title">{{ col.title }}</span>
-                                    </slot>
-                                </template>
-                                <SortIcon v-if="col.sorter" class="table-header-sorter" />
-                            </div>
-                            <div v-if="colResizeOn(col)" class="table-header-resizer right" @mousedown="onThResizeMouseDown($event, col)"></div>
-                        </th>
-                        <th v-if="virtualX_on" class="vt-x-right" :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"></th>
+                    <tr v-for="(groups, rowIndex) in headerGroups" :key="rowIndex" @contextmenu="onHeaderMenu($event)">
+                        <template v-for="group in groups" :key="group.key">
+                            <th
+                                v-if="group.key === 'center'"
+                                class="vt-x-left"
+                                :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
+                            ></th>
+                            <th
+                                v-for="(col, colIndex) in group.cols"
+                                :key="colKeyGen(col)"
+                                v-bind="getTHProps(col)"
+                                @click="e => onHeaderCellClick(e, col)"
+                                @keydown.enter.prevent="e => onHeaderCellKeydown(e, col)"
+                                @keydown.space.prevent="e => onHeaderCellKeydown(e, col)"
+                                @dragstart="onThDragStart"
+                                @drop="onThDrop"
+                                @dragover="onThDragOver"
+                                @dragend="onThDragEnd"
+                            >
+                                <div
+                                    v-if="colResizeOn(col) && group.offset + colIndex > 0"
+                                    class="table-header-resizer left"
+                                    @mousedown="onThResizeMouseDown($event, col, true)"
+                                ></div>
+                                <div class="table-header-cell-wrapper" :style="col.__R_SP__ ? `--row-span:${col.__R_SP__}` : null">
+                                    <component
+                                        :is="col.customHeaderCell"
+                                        v-if="col.customHeaderCell"
+                                        :col="col"
+                                        :colIndex="group.offset + colIndex"
+                                        :rowIndex="rowIndex"
+                                    />
+                                    <template v-else>
+                                        <slot name="tableHeader" :col="col">
+                                            <span class="table-header-title">{{ col.title }}</span>
+                                        </slot>
+                                    </template>
+                                    <SortIcon v-if="col.sorter" class="table-header-sorter" />
+                                </div>
+                                <div v-if="colResizeOn(col)" class="table-header-resizer right" @mousedown="onThResizeMouseDown($event, col)"></div>
+                            </th>
+                            <th v-if="group.key === 'center'" class="vt-x-right" :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"></th>
+                        </template>
                     </tr>
                 </thead>
 
@@ -156,30 +154,32 @@
                     :style="isFooterTop ? `top:${tableHeaderHeight}px` : ''"
                 >
                     <tr v-for="(footRow, footRowIndex) in footerData" :key="footRowIndex">
-                        <td
-                            v-if="virtualX_on"
-                            class="vt-x-left"
-                            :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
-                        ></td>
-                        <template v-for="(col, _colIdx) in virtualX_columnPart" :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : colKeyGen(col)">
-                            <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
-                            <td v-else v-bind="getTFProps(col)">
-                                <component
-                                    :is="col.customFooterCell"
-                                    v-if="col.customFooterCell"
-                                    class="table-cell-wrapper"
-                                    tabindex="-1"
-                                    :col="col"
-                                    :row="footRow"
-                                    :rowIndex="footRowIndex"
-                                    :cellValue="footRow[col.dataIndex]"
-                                />
-                                <div class="table-cell-wrapper" tabindex="-1" :title="footRow[col.dataIndex] || ''">
-                                    <span v-if="footRow[col.dataIndex] != null">{{ footRow[col.dataIndex] }}</span>
-                                </div>
-                            </td>
+                        <template v-for="group in columnGroups" :key="group.key">
+                            <td
+                                v-if="group.key === 'center'"
+                                class="vt-x-left"
+                                :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
+                            ></td>
+                            <template v-for="(col, _colIdx) in group.cols" :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : colKeyGen(col)">
+                                <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
+                                <td v-else v-bind="getTFProps(col)">
+                                    <component
+                                        :is="col.customFooterCell"
+                                        v-if="col.customFooterCell"
+                                        class="table-cell-wrapper"
+                                        tabindex="-1"
+                                        :col="col"
+                                        :row="footRow"
+                                        :rowIndex="footRowIndex"
+                                        :cellValue="footRow[col.dataIndex]"
+                                    />
+                                    <div class="table-cell-wrapper" tabindex="-1" :title="footRow[col.dataIndex] || ''">
+                                        <span v-if="footRow[col.dataIndex] != null">{{ footRow[col.dataIndex] }}</span>
+                                    </div>
+                                </td>
+                            </template>
+                            <td v-if="group.key === 'center'" class="vt-x-right" :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"></td>
                         </template>
-                        <td v-if="virtualX_on" class="vt-x-right" :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"></td>
                     </tr>
                 </component>
 
@@ -194,20 +194,22 @@
                 >
                     <tr v-if="!isExperimentalScrollY && virtual_on && !isSRBRActive" :style="paddingTopStyle" class="padding-top-tr">
                         <template v-if="fixedMode && headless">
-                            <td
-                                v-if="virtualX_on"
-                                class="vt-x-left"
-                                :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
-                            ></td>
-                            <template v-for="(col, _colIdx) in virtualX_columnPart" :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : colKeyGen(col)">
-                                <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
-                                <td v-else :style="cellStyleMap[TagType.TD].get(colKeyGen(col))"></td>
+                            <template v-for="group in columnGroups" :key="group.key">
+                                <td
+                                    v-if="group.key === 'center'"
+                                    class="vt-x-left"
+                                    :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
+                                ></td>
+                                <template v-for="(col, _colIdx) in group.cols" :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : colKeyGen(col)">
+                                    <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
+                                    <td v-else :style="cellStyleMap[TagType.TD].get(colKeyGen(col))"></td>
+                                </template>
+                                <td
+                                    v-if="group.key === 'center'"
+                                    class="vt-x-right"
+                                    :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"
+                                ></td>
                             </template>
-                            <td
-                                v-if="virtualX_on"
-                                class="vt-x-right"
-                                :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"
-                            ></td>
                         </template>
                     </tr>
                     <!-- tbody 渲染列表（异构）：
@@ -228,89 +230,92 @@
                                 </div>
                             </td>
                             <template v-else>
-                                <td v-if="virtualX_on" class="vt-x-left"></td>
-                                <template
-                                    v-for="(col, _colIdx) in getBodyColumns(item.row, item.rowIndex)"
-                                    :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : col.__VT_PH__ ? `ph-${_colIdx}` : colKeyGen(col)"
-                                >
-                                    <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
-                                    <td v-else-if="col.__VT_PH__" class="vt-above-viewport-ph" :colspan="col.__VT_PH__"></td>
-                                    <td
-                                        v-else-if="!shouldHideCell(item.row, col)"
-                                        v-bind="getTDProps(item.row, col, item.rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0)"
+                                <template v-for="group in getBodyGroups(item.row, item.rowIndex)" :key="group.key">
+                                    <td v-if="group.key === 'center'" class="vt-x-left"></td>
+                                    <template
+                                        v-for="(col, _colIdx) in group.cols"
+                                        :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : col.__VT_PH__ ? `ph-${_colIdx}` : colKeyGen(col)"
                                     >
-                                        <component
-                                            :is="col.customCell"
-                                            v-if="col.customCell"
-                                            class="table-cell-wrapper"
-                                            tabindex="-1"
-                                            :col="col"
-                                            :row="item.row"
-                                            :rowIndex="getAbsoluteRowIndex(item.rowIndex)"
-                                            :colIndex="(col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0"
-                                            :cellValue="item.row && item.row[col.dataIndex]"
-                                            :expanded="item.row && item.row.__EXP__"
-                                            :tree-expanded="item.row && item.row.__T_EXP__"
-                                            :level="item.row.__T_LV__ || 0"
-                                            :expandable="isTreeExpandable(item.row)"
-                                            :tree-loading="Boolean(item.row.__T_LOADING__)"
-                                            :show-guide="col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0"
+                                        <td v-if="col.__VT_C_SP__" class="vt-x-spacer" :colspan="col.__VT_C_SP__"></td>
+                                        <td v-else-if="col.__VT_PH__" class="vt-above-viewport-ph" :colspan="col.__VT_PH__"></td>
+                                        <td
+                                            v-else-if="!shouldHideCell(item.row, col)"
+                                            :key="colKeyGen(col)"
+                                            v-bind="getTDProps(item.row, col, item.rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0)"
                                         >
-                                            <template #stkFoldIcon>
-                                                <!-- 不绑 click：展开切换统一由表体委托处理，避免一次点击触发两次切换 -->
+                                            <component
+                                                :is="col.customCell"
+                                                v-if="col.customCell"
+                                                class="table-cell-wrapper"
+                                                tabindex="-1"
+                                                :col="col"
+                                                :row="item.row"
+                                                :rowIndex="getAbsoluteRowIndex(item.rowIndex)"
+                                                :colIndex="(col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0"
+                                                :cellValue="item.row && item.row[col.dataIndex]"
+                                                :expanded="item.row && item.row.__EXP__"
+                                                :tree-expanded="item.row && item.row.__T_EXP__"
+                                                :level="item.row.__T_LV__ || 0"
+                                                :expandable="isTreeExpandable(item.row)"
+                                                :tree-loading="Boolean(item.row.__T_LOADING__)"
+                                                :show-guide="col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0"
+                                            >
+                                                <template #stkFoldIcon>
+                                                    <!-- 不绑 click：展开切换统一由表体委托处理，避免一次点击触发两次切换 -->
+                                                    <TreeFoldIcon
+                                                        :expandable="col.type === 'expand' || isTreeExpandable(item.row)"
+                                                        :loading="col.type === 'tree-node' && Boolean(item.row.__T_LOADING__)"
+                                                        :expanded="col.type === 'tree-node' ? Boolean(item.row.__T_EXP__) : Boolean(item.row.__EXP__)"
+                                                    ></TreeFoldIcon>
+                                                </template>
+                                                <template #stkTreeIndent>
+                                                    <TreeIndent :level="item.row.__T_LV__ || 0" :show-guide="props.treeConfig?.showGuide" />
+                                                </template>
+                                                <template #stkDragIcon>
+                                                    <DragHandle @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))" />
+                                                </template>
+                                            </component>
+                                            <div v-else-if="!col.type" class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
+                                                {{
+                                                    (item.row && item.row[col.dataIndex]) != null
+                                                        ? item.row && item.row[col.dataIndex]
+                                                        : getEmptyCellText(col, item.row)
+                                                }}
+                                            </div>
+                                            <div v-else-if="col.type === 'seq'" class="table-cell-wrapper" tabindex="-1">
+                                                {{ (props.seqConfig.startIndex || 0) + getAbsoluteRowIndex(item.rowIndex) + 1 }}
+                                            </div>
+                                            <TreeNodeCell
+                                                v-else-if="col.type === 'tree-node'"
+                                                class="table-cell-wrapper"
+                                                tabindex="-1"
+                                                :col="col"
+                                                :row="item.row"
+                                                :cell-value="item.row[col.dataIndex]"
+                                                :row-index="getAbsoluteRowIndex(item.rowIndex)"
+                                                :col-index="(col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0"
+                                                :tree-expanded="Boolean(item.row.__T_EXP__)"
+                                                :tree-loading="Boolean(item.row.__T_LOADING__)"
+                                                :level="item.row.__T_LV__ || 0"
+                                                :expandable="isTreeExpandable(item.row)"
+                                                :show-guide="props.treeConfig?.showGuide"
+                                            ></TreeNodeCell>
+                                            <div v-else class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
+                                                <DragHandle
+                                                    v-if="col.type === 'dragRow'"
+                                                    @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))"
+                                                />
                                                 <TreeFoldIcon
-                                                    :expandable="col.type === 'expand' || isTreeExpandable(item.row)"
-                                                    :loading="col.type === 'tree-node' && Boolean(item.row.__T_LOADING__)"
-                                                    :expanded="col.type === 'tree-node' ? Boolean(item.row.__T_EXP__) : Boolean(item.row.__EXP__)"
-                                                ></TreeFoldIcon>
-                                            </template>
-                                            <template #stkTreeIndent>
-                                                <TreeIndent :level="item.row.__T_LV__ || 0" :show-guide="props.treeConfig?.showGuide" />
-                                            </template>
-                                            <template #stkDragIcon>
-                                                <DragHandle @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))" />
-                                            </template>
-                                        </component>
-                                        <div v-else-if="!col.type" class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
-                                            {{
-                                                (item.row && item.row[col.dataIndex]) != null
-                                                    ? item.row && item.row[col.dataIndex]
-                                                    : getEmptyCellText(col, item.row)
-                                            }}
-                                        </div>
-                                        <div v-else-if="col.type === 'seq'" class="table-cell-wrapper" tabindex="-1">
-                                            {{ (props.seqConfig.startIndex || 0) + getAbsoluteRowIndex(item.rowIndex) + 1 }}
-                                        </div>
-                                        <TreeNodeCell
-                                            v-else-if="col.type === 'tree-node'"
-                                            class="table-cell-wrapper"
-                                            tabindex="-1"
-                                            :col="col"
-                                            :row="item.row"
-                                            :cell-value="item.row[col.dataIndex]"
-                                            :row-index="getAbsoluteRowIndex(item.rowIndex)"
-                                            :col-index="(col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0"
-                                            :tree-expanded="Boolean(item.row.__T_EXP__)"
-                                            :tree-loading="Boolean(item.row.__T_LOADING__)"
-                                            :level="item.row.__T_LV__ || 0"
-                                            :expandable="isTreeExpandable(item.row)"
-                                            :show-guide="props.treeConfig?.showGuide"
-                                        ></TreeNodeCell>
-                                        <div v-else class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
-                                            <DragHandle
-                                                v-if="col.type === 'dragRow'"
-                                                @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))"
-                                            />
-                                            <TreeFoldIcon
-                                                v-else-if="col.type === 'expand'"
-                                                :expandable="true"
-                                                :expanded="Boolean(item.row.__EXP__ && colKeyGen(item.row.__EXP__) === colKeyGen(col))"
-                                            />
-                                            <span v-if="item.row[col.dataIndex] != null">{{ item.row[col.dataIndex] }}</span>
-                                        </div>
-                                    </td>
+                                                    v-else-if="col.type === 'expand'"
+                                                    :expandable="true"
+                                                    :expanded="Boolean(item.row.__EXP__ && colKeyGen(item.row.__EXP__) === colKeyGen(col))"
+                                                />
+                                                <span v-if="item.row[col.dataIndex] != null">{{ item.row[col.dataIndex] }}</span>
+                                            </div>
+                                        </td>
+                                    </template>
+                                    <td v-if="group.key === 'center'" class="vt-x-right"></td>
                                 </template>
-                                <td v-if="virtualX_on" class="vt-x-right"></td>
                             </template>
                         </tr>
                         <tr
@@ -1060,6 +1065,31 @@ const [
     isRelativeMode,
     mergeCellsCache,
 );
+
+// 占位格只包住中间组，避免旧占位宽度在滚动帧内把 sticky 列推离边缘。
+function groupRowColumns(cols: PrivateStkTableColumn<PrivateRowDT>[]) {
+    if (!virtualX_on.value) return [{ key: 'all', cols, offset: 0 }];
+    const left: typeof cols = [];
+    const center: typeof cols = [];
+    const right: typeof cols = [];
+    for (const col of cols) {
+        if (col.fixed === 'left') left.push(col);
+        else if (col.fixed === 'right') right.push(col);
+        else center.push(col);
+    }
+    const groups = [{ key: 'center', cols: center, offset: left.length }];
+    if (left.length) groups.unshift({ key: 'left', cols: left, offset: 0 });
+    if (right.length) groups.push({ key: 'right', cols: right, offset: left.length + center.length });
+    return groups;
+}
+
+const headerGroups = computed(() => virtualX_tableHeaders.value.map(groupRowColumns));
+const columnGroups = computed(() => groupRowColumns(virtualX_columnPart.value));
+
+function getBodyGroups(row: PrivateRowDT, rowIndex: number) {
+    const cols = getBodyColumns(row, rowIndex);
+    return cols === virtualX_columnPart.value ? columnGroups.value : groupRowColumns(cols);
+}
 
 /** requestAnimationFrame throttled version of updateVirtualScrollY for smoother wheel scrolling */
 const rafUpdateVirtualScrollYForWheel = rafThrottle(updateVirtualScrollY);

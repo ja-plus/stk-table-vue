@@ -1,5 +1,7 @@
 
 ## Unreleased
+* Fixes (virtual-x)
+  - fix: render fixed columns outside horizontal spacers to prevent one-frame jumps (#90). Active horizontal virtualization groups fixed columns at the edges, even if declared in the middle.
 * Features (scrollbar)
   - feat: `scrollbar.mode` supports `'native'` (the table's own scrollbars), `'dom'` (the existing thumbs used by `scrollbar: true`), and `'native-proxy'` (separate browser-native scrollbars synchronized with the table). When `scrollbar` is omitted the table now defaults to `'native-proxy'`; `true` means `'dom'` and `false` means `'native'`. A single proxy spans the full edge; with both axes present, classic scrollbars meet at a filled bottom-right corner.
 

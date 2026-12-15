@@ -145,6 +145,38 @@ describe('阴影仍按滚动位置计算', () => {
     });
 });
 
+describe('横向虚拟滚动的行分组', () => {
+    const middle = Array.from({ length: 100 }, (_, i) => ({ dataIndex: `c${i}`, width: 120 }));
+    const left = { dataIndex: 'id', fixed: 'left', width: 50 };
+    const right = { dataIndex: 'op', fixed: 'right', width: 120 };
+    const keys = row => row.findAll('th, td').map(cell => cell.attributes('data-col-key') ?? cell.attributes('class'));
+
+    test('跳转前后固定列始终在占位外，表头、表体、汇总共用相同列序', async () => {
+        const wrapper = createWrapper({ virtualX: true, scrollbar: false, columns: [left, ...middle, right], footerData: [{ id: '合计' }] });
+        for (const x of [0, 2400, 11870, 0]) {
+            await scrollXTo(wrapper, x);
+            const header = keys(wrapper.get('thead tr'));
+            expect(header.slice(0, 2)).toEqual(['id', 'vt-x-left']);
+            expect(header.slice(-2)).toEqual(['vt-x-right', 'op']);
+            if (x === 2400) expect(header.slice(2, -2)).toEqual(['c20', 'c21', 'c22']);
+            expect(keys(wrapper.get('.stk-tbody-main tr[data-row-key]'))).toEqual(header);
+            expect(keys(wrapper.get('.stk-footer tr'))).toEqual(header);
+        }
+        wrapper.unmount();
+    });
+
+    test('只有横向虚拟窗口生效时，内部固定列才分组到两端', async () => {
+        const wrapper = createWrapper({ columns: [middle[0], left, right, ...middle.slice(1)] });
+        expect(keys(wrapper.get('thead tr')).slice(0, 4)).toEqual(['c0', 'id', 'op', 'c1']);
+        await wrapper.setProps({ virtualX: true });
+        await scrollXTo(wrapper, 0);
+        const header = keys(wrapper.get('thead tr'));
+        expect(header.slice(0, 3)).toEqual(['id', 'vt-x-left', 'c0']);
+        expect(header.slice(-2)).toEqual(['vt-x-right', 'op']);
+        wrapper.unmount();
+    });
+});
+
 describe('样式契约：sticky/z-index 由 .fixed-cell 恒定承载', () => {
     test('编译产物中几何规则挂在 .fixed-cell 上，--active 不再承载几何，relative 模式覆盖保留', async () => {
         const { css } = await less.render(styleSource);

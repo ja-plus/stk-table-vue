@@ -3,7 +3,9 @@
 Configure `StkTableColumn['fixed'] = 'left'` or `'right'` to achieve fixed left or right columns.
 
 ::: info New Fixed Column Interaction
-Because the table uses `sticky` to implement fixed columns, it supports the feature of **column adsorption**. You can set any column as a fixed column, and it will only be fixed when the column exceeds the visible area.
+By default, fixed columns stay in their original positions until they reach the viewport edge.
+
+When horizontal virtualization (`virtual-x`) is active, fixed columns render at their respective edges, even if declared in the middle. Configure columns in display order and avoid merging cells across fixed boundaries.
 :::
 
 ## Basic
