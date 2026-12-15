@@ -475,14 +475,17 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 自定义滚动条配置
-- false: 禁用自定义滚动条
-- true: 启用默认配置的自定义滚动条
-- ScrollbarOptions: 启用并配置自定义滚动条
+- 不传: 使用原生滚动条代理（mode: 'native-proxy'）
+- false: 使用主表原生滚动条
+- true: 使用内置 DOM 滑块（mode: 'dom'）
+- ScrollbarOptions: 启用并配置自定义滚动条（对象省略 mode 时使用 DOM 滑块）
 
 ```ts
 scrollbar?: boolean | {
   /** 是否启用滚动条 */
   enabled?: boolean;
+  /** 主表原生滚动条、DOM 滑块或独立原生代理 */
+  mode?: 'native' | 'dom' | 'native-proxy';
   /** 垂直滚动条宽度 default: 8 */
   width?: number;
   /** 水平滚动条高度 default: 8 */

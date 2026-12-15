@@ -21,8 +21,8 @@ type AutoRowHeightConfig<DT> = {
 `props.autoRowHeight.expectedHeight` > `props.rowHeight`
 :::
 
-::: tip 建议开启内置滚动条（`props.scrollbar`）
-不定高模式下，每一行的高度都需要在运行时实测，内容总高度（scrollHeight）会随滚动不断变化。原生滚动条在拖动时会因此丢失指针映射，出现**鼠标不跟手**（滑块与光标脱节）的现象。建议开启内置滚动条：
+::: tip 不定高模式请保持内置滚动条开启
+不定高模式下，每一行的高度都需要在运行时实测，内容总高度（scrollHeight）会随滚动不断变化。原生滚动条（`mode: 'native'`）在拖动时会因此丢失指针映射，出现**鼠标不跟手**（滑块与光标脱节）的现象。内置滚动条默认已开启（`mode: 'native-proxy'`）；如需 DOM 滑块，可显式传 `scrollbar`：
 
 ```vue
 <StkTable virtual auto-row-height scrollbar></StkTable>

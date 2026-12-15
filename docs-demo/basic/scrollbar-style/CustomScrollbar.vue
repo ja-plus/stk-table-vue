@@ -58,12 +58,6 @@ const columns = ref([
     { dataIndex: 'department', title: t('Department'), width: 150 },
     { dataIndex: 'position', title: t('Position'), width: 150 },
     { dataIndex: 'salary', title: t('Salary'), width: 120 },
-    { dataIndex: 'id', title: t('ID'), width: 80 },
-    { dataIndex: 'name', title: t('Name'), width: 120 },
-    { dataIndex: 'age', title: t('Age'), width: 80 },
-    { dataIndex: 'email', title: t('Email'), width: 200 },
-    { dataIndex: 'address', title: t('Address'), width: 250 },
-    { dataIndex: 'phone', title: t('Phone'), width: 150 },
 ]);
 </script>
 
