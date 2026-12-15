@@ -21,8 +21,8 @@ type AutoRowHeightConfig<DT> = {
 `props.autoRowHeight.expectedHeight` > `props.rowHeight`
 :::
 
-::: tip 可変行高モードでは組み込みスクロールバーを有効のままに
-可変行高モードでは各行の高さを実行時に実測するため、コンテンツの総高さ（scrollHeight）がスクロール中に変化し続けます。ネイティブスクロールバー（`mode: 'native'`）はドラッグ中にポインタとの対応を失い、**マウスに追従しない**（サムとカーソルがずれる）現象が発生します。組み込みスクロールバーはデフォルトで有効です（`mode: 'native-proxy'`）。DOM つまみを使う場合は `scrollbar` を明示的に渡してください：
+::: tip 組み込みスクロールバー（`props.scrollbar`）の有効化を推奨
+可変行高モードでは各行の高さを実行時に実測するため、コンテンツの総高さ（scrollHeight）がスクロール中に変化し続けます。そのためネイティブのスクロールバーはドラッグ中にポインタとの対応を失い、**マウスに追従しない**（サムとカーソルがずれる）現象が発生します。組み込みスクロールバーの有効化を推奨します：
 
 ```vue
 <StkTable virtual auto-row-height scrollbar></StkTable>

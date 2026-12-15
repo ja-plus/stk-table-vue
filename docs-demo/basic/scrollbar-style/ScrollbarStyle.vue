@@ -29,7 +29,6 @@ const dataSource = new Array(100).fill(0).map((_, index) => {
     <StkTable
         style="height: 200px"
         class="scrollbar"
-        :scrollbar="{ mode: 'native' }"
         :columns="columns"
         virtual
         :data-source="dataSource"

@@ -21,8 +21,8 @@ type AutoRowHeightConfig<DT> = {
 `props.autoRowHeight.expectedHeight` > `props.rowHeight`
 :::
 
-::: tip 가변 높이 모드에서는 내장 스크롤바를 켜 두세요
-가변 높이 모드에서는 각 행의 높이를 런타임에 실측하므로 콘텐츠 전체 높이(scrollHeight)가 스크롤 중 계속 변합니다. 네이티브 스크롤바(`mode: 'native'`)는 드래그 중 포인터 매핑을 잃어 **마우스를 따라오지 않는**(섬과 커서가 어긋나는) 현상이 발생합니다. 내장 스크롤바는 기본적으로 켜져 있습니다(`mode: 'native-proxy'`). DOM 섬을 사용하려면 `scrollbar`를 명시적으로 전달하세요:
+::: tip 내장 스크롤바(`props.scrollbar`) 사용 권장
+가변 높이 모드에서는 각 행의 높이를 런타임에 실측하므로 콘텐츠 전체 높이(scrollHeight)가 스크롤 중 계속 변합니다. 따라서 네이티브 스크롤바는 드래그 중 포인터 매핑을 잃어 **마우스를 따라오지 않는**(섬과 커서가 어긋나는) 현상이 발생합니다. 내장 스크롤바를 사용하는 것을 권장합니다:
 
 ```vue
 <StkTable virtual auto-row-height scrollbar></StkTable>

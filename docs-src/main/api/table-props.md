@@ -475,8 +475,7 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 自定义滚动条配置
-- 不传: 使用原生滚动条代理（mode: 'native-proxy'）
-- false: 使用主表原生滚动条
+- false: 使用主表原生滚动条（默认）
 - true: 使用内置 DOM 滑块（mode: 'dom'）
 - ScrollbarOptions: 启用并配置自定义滚动条（对象省略 mode 时使用 DOM 滑块）
 

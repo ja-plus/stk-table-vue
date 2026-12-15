@@ -251,7 +251,11 @@ export const fileTreeData: FileTreeNode[] = [
                     },
                     {
                         name: 'scrollbar-style',
-                        children: [{ name: 'CustomScrollbar.vue' }, { name: 'ScrollbarStyle.vue' }],
+                        children: [
+                            { name: 'CustomScrollbar.vue' },
+                            { name: 'NativeScrollbar.vue' },
+                            { name: 'ScrollbarStyle.vue' },
+                        ],
                     },
                     {
                         name: 'seq',

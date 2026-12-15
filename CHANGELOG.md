@@ -1,7 +1,9 @@
 
 ## Unreleased
 * Features (scrollbar)
-  - feat: `scrollbar.mode` supports `'native'` (the table's own scrollbars), `'dom'` (the existing thumbs used by `scrollbar: true`), and `'native-proxy'` (separate browser-native scrollbars synchronized with the table). When `scrollbar` is omitted the table now defaults to `'native-proxy'`; `true` means `'dom'` and `false` means `'native'`. A single proxy spans the full edge; with both axes present, classic scrollbars meet at a filled bottom-right corner.
+  - feat: new `scrollbar.mode` option: `'native'` (the table's own scrollbars, the default), `'dom'` (the existing thumbs used by `scrollbar: true`) and `'native-proxy'` (separate browser-native scrollbars synchronized with the table, opt-in). `true` still means `'dom'` and `false` still means `'native'`. A single proxy spans the full edge; with both axes present, classic scrollbars meet at a filled bottom-right corner.
+* Bugfix (col-resize)
+  - fix: with `colResizable`, dragging the left handle of a `fixed: 'right'` column resized that column itself (in reverse) even when the columns did not fill the container and the column was not actually pinned — its left edge borders the previous column, so the handle now resizes the previous column like any other column. Columns that really are pinned to the right edge keep resizing themselves.
 
 ## 1.3.0
 * Features

@@ -5,7 +5,7 @@ layout: home
 hero:
   name: "Stk Table Vue"
   text: "High Performance Virtual Table"
-  tagline: Real-time big data, why use canvas? Smooth experience is here!
+  tagline: Tens of thousands of rows is routine. So is a hundred.
   image:
     src: /assets/logo.svg
     alt: Stk Table Vue
@@ -24,21 +24,30 @@ hero:
       link: https://ja-plus.github.io/vue-virtual-table-benchmark/perf-report.html
 
 features:
-  - icon: 💡
-    title: Lightweight & Easy to Use
-    details: Fixed headers and columns based on position:sticky, making virtual list height control more convenient.
   - icon: ⚡️
-    title: High Performance
-    details: Supports horizontal, vertical, and variable height virtual lists. Focused on real-time data tables, quote tables, and dynamic tables.
-  - icon: 🔩
-    title: Flexible
-    details: DOM-based, configurable custom cells, no more bloated slots.
-  - icon: 🛠️
+    title: High Performance Virtual Scrolling
+    details: Supports horizontal, vertical, and variable height virtual lists. Tens of thousands of rows scroll smoothly.
+  - icon: 🪶
+    title: Lightweight & Zero Dependencies
+    details: Zero third-party runtime dependencies — no UI library, no animation library.
+  - icon: 📌
+    title: Native table + sticky
+    details: Built on the native table element and CSS position:sticky, so layout, copy and print behave natively, and fixed headers and columns cost almost nothing.
+  - icon: 🧩
+    title: Merged cells in virtual mode
+    details: Config-driven cell merging that coexists with virtual scrolling, including huge rowspan / colspan.
+  - icon: 🌳
+    title: Tree data & lazy loading
+    details: Tree table, expandable rows and lazy-loaded children, with retry on failure and in-place refresh.
+  - icon: 🟦
+    title: Area selection
+    details: Excel-like area selection with keyboard navigation, multi-range selection and copy as TSV.
+  - icon: ✨
     title: Row/Cell Highlighting
-    details: Encapsulates methods for highlighting rows and cells. Used for data update notifications.
-  - icon: 🔑
-    title: Fully Typed API
-    details: Flexible API with complete TypeScript types.
+    details: Row and cell highlighting powered by the Web Animations API, used for data update notifications.
+  - icon: 🤖
+    title: AI Friendly
+    details: Complete TypeScript types plus an llms.txt cheat sheet shipped with the package, so AI assistants can write correct code without guessing.
   - icon:
       src: /assets/vue-logo.svg
     title: Vue 2.7 Compatible
