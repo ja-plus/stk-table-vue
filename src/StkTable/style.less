@@ -77,6 +77,8 @@
 
     // contain: layout paint size;
     position: relative;
+    // 建立独立层叠上下文，避免内部高 z-index（滚动条等）盖住外部浮层（如导航栏）
+    isolation: isolate;
     overflow: auto;
     will-change: scroll-position;
     display: flex;

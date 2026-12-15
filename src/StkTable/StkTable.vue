@@ -1072,6 +1072,7 @@ const [
     updateVirtualScrollY,
     scrollbarOptions,
     isExperimentalScrollY,
+    updateVirtualScrollX,
 );
 
 /**
@@ -1985,6 +1986,9 @@ function onTableWheel(e: WheelEvent) {
 
 /** Prevent re-entrant requestAnimationFrame in onTableScroll */
 let scrollRAFScheduled = false;
+/** 上一次处理过的 DOM 滚动位置。native-proxy 会先同步虚拟窗口再写入 DOM 位置，不能再用虚拟滚动 store 判断是否有新滚动 */
+let lastScrollTop = 0;
+let lastScrollLeft = 0;
 
 /**
  * @param e scrollEvent
@@ -1995,12 +1999,10 @@ function onTableScroll(e: Event) {
     requestAnimationFrame(() => {
         scrollRAFScheduled = false;
         const { scrollTop, scrollLeft } = e.target as HTMLElement;
-        const { scrollTop: vScrollTop } = virtualScroll.value;
-        const { scrollLeft: vScrollLeft } = virtualScrollX.value;
         // 在 experimental.scrollY 模式下，纵向滚动通过 transform 模拟，DOM scrollTop 始终为 0，
         // 不能用来判断纵向滚动，否则横向滚动时会误触发纵向滚动重置
-        const isYScroll = isExperimentalScrollY.value ? false : scrollTop !== vScrollTop;
-        const isXScroll = scrollLeft !== vScrollLeft;
+        const isYScroll = isExperimentalScrollY.value ? false : scrollTop !== lastScrollTop;
+        const isXScroll = scrollLeft !== lastScrollLeft;
 
         if (isYScroll) {
             updateVirtualScrollY(scrollTop);
@@ -2023,6 +2025,8 @@ function onTableScroll(e: Event) {
         if (isXScroll) {
             emits('scroll-x', e);
         }
+        if (isYScroll) lastScrollTop = scrollTop;
+        if (isXScroll) lastScrollLeft = scrollLeft;
 
         updateCustomScrollbar();
     });

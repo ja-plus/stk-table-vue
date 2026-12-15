@@ -151,6 +151,25 @@ describe('原生滚动条代理', () => {
         wrapper.unmount();
     });
 
+    test('拖动代理滚动条时同步更新虚拟窗口，不等主表 scroll 的 rAF', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: { mode: 'native-proxy' } });
+        const el = wrapper.element;
+        Object.defineProperties(el, {
+            scrollWidth: { configurable: true, value: CONTAINER_WIDTH },
+            scrollHeight: { configurable: true, value: 2800 },
+        });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        const y = wrapper.get('.stk-sb-native.vertical');
+        y.element.scrollTop = 700;
+        await y.trigger('scroll');
+        const vs = getSetupState(wrapper, 'virtualScroll');
+        expect(el.scrollTop).toBe(700);
+        expect(vs.scrollTop).toBe(700);
+        expect(vs.startIndex).toBeGreaterThan(0);
+        wrapper.unmount();
+    });
+
     test('实验纵滚使用虚拟位置而不是主表 DOM scrollTop', async () => {
         const wrapper = createWrapper(genData(100), { scrollbar: { mode: 'native-proxy' }, experimental: { scrollY: true } });
         await settle();

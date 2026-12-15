@@ -2,6 +2,10 @@
 ## Unreleased
 * Features (scrollbar)
   - feat: new `scrollbar.mode` option: `'native'` (the table's own scrollbars, the default), `'dom'` (the existing thumbs used by `scrollbar: true`) and `'native-proxy'` (separate browser-native scrollbars synchronized with the table, opt-in). `true` still means `'dom'` and `false` still means `'native'`. A single proxy spans the full edge; with both axes present, classic scrollbars meet at a filled bottom-right corner.
+* Bugfix (style)
+  - fix: the built-in scrollbars (`.stk-sb-thumb` and the `native-proxy` native scroll areas) painted above external overlays such as the docs site navbar, because their high `z-index` escaped the table's stacking context. `.stk-table` now creates its own stacking context via `isolation: isolate`.
+* Bugfix (scrollbar)
+  - fix: dragging the `native-proxy` scrollbars still showed a brief white screen (and fixed columns could jump). The proxy wrote the offset to the main table container first, while the virtual window was only recalculated in the next rAF after the container's `scroll` event, so the browser painted one frame with the old row/column window. The virtual scroll window is now updated synchronously before writing the container offset; `onTableScroll` tracks the last processed DOM scroll position so the main `scroll` / `scroll-x` events are still emitted once.
 * Bugfix (col-resize)
   - fix: with `colResizable`, dragging the left handle of a `fixed: 'right'` column resized that column itself (in reverse) even when the columns did not fill the container and the column was not actually pinned — its left edge borders the previous column, so the handle now resizes the previous column like any other column. Columns that really are pinned to the right edge keep resizing themselves.
 

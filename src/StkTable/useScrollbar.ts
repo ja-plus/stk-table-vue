@@ -23,6 +23,7 @@ export function useScrollbar(
     updateVirtualScrollY: (sTop?: number) => void,
     scrollbarOptions: Ref<Required<ScrollbarOptions>>,
     isExperimentalScrollY: Ref<boolean | undefined>,
+    updateVirtualScrollX: (sLeft?: number) => void,
 ) {
     const showScrollbar = ref({ x: false, y: false });
     const scrollbar = ref({ h: 0, w: 0, t: 0, l: 0 });
@@ -92,9 +93,18 @@ export function useScrollbar(
         nativeOffsets.delete(proxy);
         if (offset === lastSync) return;
         const container = containerRef.value!;
-        if (axis === 'x') container.scrollLeft = offset;
-        else if (isExperimentalScrollY.value) rafUpdateVirtualScrollY(offset);
-        else container.scrollTop = offset;
+        if (axis === 'x') {
+            // 先同步更新虚拟列窗口，再写入主表滚动位置：
+            // 若依赖主表 scroll 事件的 rAF，主表会先按旧列窗口绘制一帧，出现白屏/固定列跳动
+            updateVirtualScrollX(offset);
+            container.scrollLeft = offset;
+        } else if (isExperimentalScrollY.value) {
+            rafUpdateVirtualScrollY(offset);
+        } else {
+            // 同上：先同步更新虚拟行窗口，避免代理拖动时主表先滚到空白区域再补行
+            updateVirtualScrollY(offset);
+            container.scrollTop = offset;
+        }
     }
 
     watch([nativeX, nativeY, nativeRange], syncNativeScrollbars, { flush: 'post' });
