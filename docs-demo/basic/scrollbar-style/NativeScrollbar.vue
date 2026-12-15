@@ -4,15 +4,33 @@
             <RadioGroup v-model="mode" :text="tControl('mode')" :options="modeOptions"></RadioGroup>
             <label><input v-model="overflowX" type="checkbox" /> {{ tControl('horizontal') }}</label>
             <label><input v-model="overflowY" type="checkbox" /> {{ tControl('vertical') }}</label>
-            <label><input v-model="cssScrollbar" type="checkbox" /> {{ tControl('cssScrollbar') }}</label>
+            <label v-if="mode === 'native-proxy'">
+                <input v-model="cssScrollbar" type="checkbox" /> {{ tControl('cssScrollbar') }}
+            </label>
+            <RangeInput
+                v-if="mode === 'dom'"
+                v-model="sbWidth"
+                min="4"
+                max="24"
+                :label="tControl('width')"
+                suffix="px"
+            ></RangeInput>
+            <RangeInput
+                v-if="mode === 'dom'"
+                v-model="sbHeight"
+                min="4"
+                max="24"
+                :label="tControl('height')"
+                suffix="px"
+            ></RangeInput>
         </div>
         <StkTable
             style="height: 200px"
-            :class="{ 'css-scrollbar': cssScrollbar }"
+            :class="{ 'css-scrollbar': mode === 'native-proxy' && cssScrollbar }"
             virtual
             virtual-x
             row-key="id"
-            :scrollbar="{ mode }"
+            :scrollbar="{ mode, width: sbWidth, height: sbHeight }"
             :columns="visibleColumns"
             :data-source="visibleRows"
         ></StkTable>
@@ -24,36 +42,58 @@ import { computed, ref } from 'vue';
 import type { ScrollbarMode } from '../../../src/StkTable';
 import StkTable from '../../StkTable.vue';
 import RadioGroup from '../../components/RadioGroup.vue';
+import RangeInput from '../../components/RangeInput.vue';
 import { useI18n } from '../../hooks/useI18n';
 
 const { t } = useI18n();
 const { t: tControl } = useI18n({
-    zh: { mode: '滚动条模式', horizontal: '横向溢出', vertical: '纵向溢出', cssScrollbar: 'CSS 定义滚动条样式' },
+    zh: {
+        mode: '滚动条模式',
+        horizontal: '横向溢出',
+        vertical: '纵向溢出',
+        cssScrollbar: 'CSS 定义滚动条样式',
+        width: '垂直滚动条宽度',
+        height: '水平滚动条高度',
+        default: '默认',
+    },
     en: {
         mode: 'Scrollbar mode',
         horizontal: 'Horizontal overflow',
         vertical: 'Vertical overflow',
         cssScrollbar: 'CSS-defined scrollbar styles',
+        width: 'Vertical scrollbar width',
+        height: 'Horizontal scrollbar height',
+        default: 'default',
     },
     ja: {
         mode: 'スクロールバーのモード',
         horizontal: '横方向にオーバーフロー',
         vertical: '縦方向にオーバーフロー',
         cssScrollbar: 'CSS 定義のスクロールバースタイル',
+        width: '垂直スクロールバーの幅',
+        height: '水平スクロールバーの高さ',
+        default: 'デフォルト',
     },
     ko: {
         mode: '스크롤바 모드',
         horizontal: '가로 넘침',
         vertical: '세로 넘침',
         cssScrollbar: 'CSS 정의 스크롤바 스타일',
+        width: '수직 스크롤바 너비',
+        height: '수평 스크롤바 높이',
+        default: '기본값',
     },
 });
 const modes: ScrollbarMode[] = ['native', 'dom', 'native-proxy'];
-const modeOptions = modes.map((m) => ({ label: m, value: m }));
+const modeOptions = computed(() =>
+    modes.map((m) => ({ label: m === 'native' ? `${m} (${tControl('default')})` : m, value: m })),
+);
 const mode = ref<ScrollbarMode>('native-proxy');
 const overflowX = ref(true);
 const overflowY = ref(true);
 const cssScrollbar = ref(false);
+const sbWidth = ref(8);
+const sbHeight = ref(8);
 const columns = [
     { dataIndex: 'id', title: t('ID'), width: 80 },
     { dataIndex: 'name', title: t('Name'), width: 120 },

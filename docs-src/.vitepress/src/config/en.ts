@@ -39,6 +39,7 @@ export const enConfig = defineConfig({
                             { text: 'Getting Started', link: '/start/start' },
                             { text: 'Usage in Vue 2', link: '/start/vue2-usage' },
                             { text: 'Vue Table Performance Benchmark', link: '/other/vue-table-benchmark' },
+                            { text: 'Handling Scroll White Screen and Fixed Column Jumping', link: '/other/white-screen' },
                         ]
                     }, {
                         text: 'Features',

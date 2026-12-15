@@ -15,13 +15,6 @@
 }
 ```
 
-## 스크롤 시 백색 화면
-1. 네이티브 스크롤바
-  1. 행 단위 스크롤을 시도하세요. [scroll-row-by-row](/ko/main/table/basic/scroll-row-by-row.md)
-  2. tr 레이어화를 시도하세요.
-  3. `.stk-table` 요소에 배경색을 추가하지 마세요.
-2. 내장 스크롤바 사용. [scrollbar](/ko/main/table/basic/scrollbar.md)
-    
 ## 강조
 * 강조 프레임레이트를 지정하려면 `props.highlightConfig.fps`를 설정하세요. 프레임레이트를 낮추면 리소스 사용량 감소에 도움이 됩니다.
   - 권장값: 30fps. 최소 권장값: 15fps

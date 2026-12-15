@@ -1,60 +1,31 @@
 # Scrollbar
 
-## Style
-The component uses **native scrollbar** by default and relies entirely on browser scrollbar styles.
-
-If you need to customize scrollbar styles, you can do so through CSS. Add the `class` to the `StkTable` node.
-
-```vue
-<StkTable class="scrollbar"></StkTable>
-```
-```css
-.scrollbar::-webkit-scrollbar {
-    /* ..... */
-}
-```
-
-The following example uses `::-webkit-scrollbar` to style the scrollbar.
-
-<demo vue="basic/scrollbar-style/ScrollbarStyle.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/ScrollbarStyle.vue"></demo>
-
-Effective in browsers with `Blink` or `webkit` engines (Chrome, Safari, Opera) (refer to [::-webkit-scrollbar | MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/::-webkit-scrollbar)).
-
 ## Built-in Scrollbar <Badge type="tip" text="^0.9.0" />
 
 <span style="color: #ff9800;">Can solve scrolling white screen issues.</span>
 
-### DOM Thumb
+### Scrollbar Modes
 
-Built-in DOM-implemented scrollbar, enabled via `props.scrollbar`.
-
-```ts 
-<StkTable
-  virtual
-  scrollbar //[!code ++]
-></StkTable>
-<StkTable
-  virtual 
-  :scrollbar="{ width: 10, height: 10 }" // [!code ++]
-></StkTable>
-```
-::: tip Note
-* Only effective when using virtual scrolling (`virtual`).
-* Not effective on mobile devices. (`^0.11.13`)
-* While dragging, the thumb tracks the pointer 1:1: the content position is derived from the thumb's fraction of the track × the live total height, so the thumb never drifts even if the total height changes mid-drag (e.g. `autoRowHeight` measurements). A single drag to the end of the track reaches the live bottom, and the thumb stays put on release.
-:::
-
-<demo vue="basic/scrollbar-style/CustomScrollbar.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/CustomScrollbar.vue"></demo>
-
-### Native Scrollbar Proxy <Badge type="tip" text="^1.3.1" />
-
-<span style="color: #ff9800;">Opt-in; this is not the default mode.</span>
+Enable built-in scrollbars via `props.scrollbar`, supporting DOM thumbs and the native scrollbar proxy.
 
 ```vue
+<StkTable virtual scrollbar />
+<StkTable virtual :scrollbar="{ width: 10, height: 10 }" />
 <StkTable virtual virtual-x :scrollbar="{ mode: 'native-proxy' }" />
 ```
 
-The `native-proxy` mode puts both scrollbars in a separate native scroll area kept in sync with the table in both directions. The browser and OS control their appearance, visibility, and dragging, and the area stays intact when virtual scrolling refreshes content. `scrollbar` or `mode: 'dom'` still uses DOM thumbs, where `width`, `height`, `minWidth`, and `minHeight` apply; touch devices still scroll the table itself.
+- `scrollbar` or `mode: 'dom'`: built-in DOM thumbs; `width`, `height`, `minWidth`, and `minHeight` apply to DOM mode only.
+- `mode: 'native-proxy'` <Badge type="tip" text="^1.3.1" />: puts both scrollbars in a separate native scroll area kept in sync with the table in both directions. The browser and OS control their appearance, visibility, and dragging, and the area stays intact when virtual scrolling refreshes content.
+
+::: tip Note
+* Only effective when using virtual scrolling (`virtual`).
+* Not effective on mobile devices. (`^0.11.13`)
+* Touch devices still scroll the table itself.
+:::
+
+::: tip Future default
+`native-proxy` is currently opt-in. Once verified stable, it will become the table's default behavior in the next major version.
+:::
 
 <demo vue="basic/scrollbar-style/NativeScrollbar.vue"></demo>
 
@@ -85,11 +56,34 @@ interface ScrollbarOptions {
 | --- | --- |
 | `'native'` | The main container's native scrollbar (default, `scrollbar: false`) |
 | `'dom'` | Built-in DOM thumb; default when `scrollbar: true` or when `mode` is omitted in the object form |
-| `'native-proxy'` | A separate native scroll area synced with the table in both directions, keeping the browser-native look |
+| `'native-proxy'` <Badge type="tip" text="^1.3.1" /> | A separate native scroll area synced with the table in both directions, keeping the browser-native look |
 
-### Style Customization
+## Style Customization
 
-You can customize the appearance of the scrollbar using CSS variables:
+### Native Scrollbar
+
+The component uses **native scrollbar** by default and relies entirely on browser scrollbar styles.
+
+If you need to customize scrollbar styles, you can do so through CSS. Add the `class` to the `StkTable` node.
+
+```vue
+<StkTable class="scrollbar"></StkTable>
+```
+```css
+.scrollbar::-webkit-scrollbar {
+    /* ..... */
+}
+```
+
+The following example uses `::-webkit-scrollbar` to style the scrollbar.
+
+<demo vue="basic/scrollbar-style/ScrollbarStyle.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/ScrollbarStyle.vue"></demo>
+
+Effective in browsers with `Blink` or `webkit` engines (Chrome, Safari, Opera) (refer to [::-webkit-scrollbar | MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/::-webkit-scrollbar)).
+
+### DOM Thumb
+
+DOM thumbs can be customized using the following CSS variables (effective only for `mode: 'dom'`):
 
 ```css
 .stk-table {
@@ -102,6 +96,22 @@ You can customize the appearance of the scrollbar using CSS variables:
 .stk-table.dark {
   --scrollbar-thumb-color: rgba(93, 96, 100, .9);
   --scrollbar-thumb-hover-color: #727782;
+}
+```
+
+### Native Scrollbar Proxy (native-proxy)
+
+Styling works differently in `native-proxy` mode: it renders separate native scroll areas (`.stk-sb-native.horizontal` / `.stk-sb-native.vertical`), which are not affected by the CSS variables above, and the table's own scrollbars are hidden. To customize its appearance, style the native scrollbars of `.stk-sb-native` directly:
+
+```css
+.stk-table .stk-sb-native::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.stk-table .stk-sb-native::-webkit-scrollbar-thumb {
+  background-color: #c1c1d7;
+  border-radius: 4px;
 }
 ```
 

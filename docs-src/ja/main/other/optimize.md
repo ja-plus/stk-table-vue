@@ -15,13 +15,6 @@
 }
 ```
 
-## スクロール時の白屏
-1. ネイティブスクロールバー
-  1. 行単位スクロールを試してください。[scroll-row-by-row](/ja/main/table/basic/scroll-row-by-row.md)
-  2. tr レイヤー化を試してください。
-  3. `.stk-table` 要素に背景色を追加しないでください。
-2. 組み込みスクロールバーを使用。[scrollbar](/ja/main/table/basic/scrollbar.md)
-    
 ## ハイライト
 * ハイライトフレームレートを指定するために `props.highlightConfig.fps` を設定します。フレームレートを下げるとリソース使用量の削減に役立ちます。
   - 推奨値：30fps。最小推奨値：15fps
