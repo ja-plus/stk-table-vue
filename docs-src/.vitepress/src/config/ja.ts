@@ -39,6 +39,7 @@ export const jaConfig = defineConfig({
                             { text: 'クイックスタート', link: '/start/start' },
                             { text: 'Vue 2での使用方法', link: '/start/vue2-usage' },
                             { text: 'Vueテーブル性能ベンチマーク', link: '/other/vue-table-benchmark' },
+                            { text: 'スクロール白屏と固定列の跳ねの対処', link: '/other/white-screen' },
                         ]
                     }, {
                         text: '機能',

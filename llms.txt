@@ -1,7 +1,7 @@
 # stk-table-vue — AI 速查手册（llms.txt）
 
 <!-- Version 必须与 package.json 的 version 保持一致；发版时手动更新本行 -->
-Version: 1.3.0
+Version: 1.3.1
 Docs: https://ja-plus.github.io/stk-table-vue/ （中/英/日/韩；每页存在同名 .md，可直接 WebFetch，例：`/main/api/expose.md`）
 Repo: https://github.com/ja-plus/stk-table-vue
 本文件权威来源：`src/StkTable/types/index.ts`（类型）+ `src/StkTable/StkTable.vue`（props/emits/expose）。三者不一致时以源码为准，并请反馈。
@@ -85,7 +85,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32, address: 'NY' }];
 | `autoRowHeight` | `boolean\|{expectedHeight?: number\|fn(row)}` | `false` | 可变行高 |
 | `scrollRowByRow` | `boolean\|'scrollbar'` | `false` | 按整数行纵向滚动；`'scrollbar'` 仅拖滚动条时生效 |
 | `smoothScroll` | `boolean` | `chrome<85 ? true : false` | `false` 时用 `onwheel` 抢占滚动，防止滚太快白屏 |
-| `scrollbar` | `boolean\|{enabled?, width?, height?, minWidth?, minHeight?}` | `false` | 自定义滚动条（覆盖原生）。注意：此配置类型尚未从包入口导出，暂无法 `import type` |
+| `scrollbar` | `boolean\|ScrollbarOptions` | `false` | `false` / 不传 / `mode: 'native'` 使用主表原生滚动条；`true` / `mode: 'dom'` 使用 DOM 滑块（`width` / `height` / `minWidth` / `minHeight` 仅对此模式生效）；`mode: 'native-proxy'` 启用独立原生滚动区，与主表双向同步，保留浏览器与系统外观。 |
 | `optimizeVue2Scroll` | `boolean` | `false` | Vue2.7 滚动优化 |
 | `experimental` | `{scrollY?: boolean}` | `{}` | `scrollY`：用 transform 模拟滚动（实验） |
 

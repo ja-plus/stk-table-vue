@@ -251,7 +251,7 @@ export const fileTreeData: FileTreeNode[] = [
                     },
                     {
                         name: 'scrollbar-style',
-                        children: [{ name: 'CustomScrollbar.vue' }, { name: 'ScrollbarStyle.vue' }],
+                        children: [{ name: 'NativeScrollbar.vue' }, { name: 'ScrollbarStyle.vue' }],
                     },
                     {
                         name: 'seq',
@@ -1637,6 +1637,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'AutoRowHeight.vue' },
             { name: 'autoRowHeightVirtualScroll.test.js' },
             { name: 'checkboxCellCascade.test.ts' },
+            { name: 'colResizeFixedRight.repro.test.js' },
             { name: 'defaultSort.test.js' },
             { name: 'DocTable.vue' },
             { name: 'dragDrop.test.js' },

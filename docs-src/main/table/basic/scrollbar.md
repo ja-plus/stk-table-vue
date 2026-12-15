@@ -1,6 +1,67 @@
 # 滚动条
 
-## 设置滚动条样式
+## 内置的滚动条 <Badge type="tip" text="^0.9.0" />
+
+<span style="color: #ff9800;">可以解决滚动白屏问题。</span>
+
+### 滚动条模式
+
+通过 `props.scrollbar` 启用内置滚动条，支持 DOM 滑块与原生滚动条代理。
+
+```vue
+<StkTable virtual scrollbar />
+<StkTable virtual :scrollbar="{ width: 10, height: 10 }" />
+<StkTable virtual virtual-x :scrollbar="{ mode: 'native-proxy' }" />
+```
+
+- `scrollbar` 或 `mode: 'dom'`：内置 DOM 滑块，`width`、`height`、`minWidth`、`minHeight` 仅对 DOM 模式生效。
+- `mode: 'native-proxy'` <Badge type="tip" text="^1.3.1" />：把横纵滚动条放进独立的原生滚动区，与主表双向同步。滑块外观、显隐和拖动由浏览器与系统决定，虚拟滚动刷新内容时滚动区保持不变。
+
+::: tip 注意
+* 仅在虚拟列表(virtual)下生效。
+* 移动端不生效。(`^0.11.13`)
+* 触屏设备仍滚动主表本身。
+:::
+
+::: tip 未来默认行为
+`native-proxy` 目前需显式开启。如果验证稳定，将在下个大版本成为表格的默认行为。
+:::
+
+<demo vue="basic/scrollbar-style/NativeScrollbar.vue"></demo>
+
+### API 参考
+
+#### ScrollbarOptions 类型
+
+```typescript
+interface ScrollbarOptions {
+  /** 是否启用滚动条 */
+  enabled?: boolean;
+  /** 主表原生滚动条、DOM 滑块或独立原生代理 */
+  mode?: 'native' | 'dom' | 'native-proxy';
+  /** 垂直滚动条宽度 default: 8 */
+  width?: number;
+  /** 水平滚动条高度 default: 8 */
+  height?: number;
+  /** 滚动条滑块最小宽度 default: 20 */
+  minWidth?: number;
+  /** 滚动条滑块最小高度 default: 20 */
+  minHeight?: number;
+}
+```
+
+`mode` 取值：
+
+| 值 | 说明 |
+| --- | --- |
+| `'native'` | 主表容器的原生滚动条（默认，`scrollbar: false`） |
+| `'dom'` | 内置 DOM 滑块；`scrollbar: true` 或对象形式省略 `mode` 时的默认值 |
+| `'native-proxy'` <Badge type="tip" text="^1.3.1" /> | 独立原生滚动区，与主表双向同步，保留浏览器原生外观 |
+
+## 样式定制
+
+### 原生滚动条
+
 组件默认使用**原生滚动条**，完全依赖浏览器的滚动条样式。
 
 如果需要自定义滚动条样式，可以通过CSS来实现。将`class`加在 `StkTable` 节点上即可
@@ -20,52 +81,9 @@
 
 在 `Blink`或`webkit`内核的浏览器(Chrome, Safari, Opera)中生效（参考[::-webkit-scrollbar | MDN](https://developer.mozilla.org/zh-CN/docs/Web/CSS/::-webkit-scrollbar)）。
 
-## 内置的滚动条(`^0.9.0`)
+### DOM 滑块
 
-内置DOM实现的滚动条，通过 `props.scrollbar` 启用。
-
-<span style="color: #ff9800;">可以解决滚动白屏问题。</span>
-
-```ts 
-<StkTable 
-  virtual
-  scrollbar //[!code ++]
-></StkTable>
-<StkTable
-  virtual
-  :scrollbar="{ width: 10, height: 10 }" // [!code ++]
-></StkTable>
-```
-::: tip 注意
-* 仅在虚拟列表(virtual)下生效。
-* 移动端不生效。(`^0.11.13`)
-* 拖拽期间滑块与指针 1:1 跟手：内容位置按「滑块在轨道上的比例 × 实时总高」换算，即使 `autoRowHeight` 实测在拖拽期间改变总高，滑块也不会漂移；一次拖到轨道底部即可到达内容底部，松手后位置保持不变。
-:::
-
-<demo vue="basic/scrollbar-style/CustomScrollbar.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/scrollbar-style/CustomScrollbar.vue"></demo>
-
-### API 参考
-
-#### ScrollbarOptions 类型
-
-```typescript
-interface ScrollbarOptions {
-  /** 是否启用滚动条 */
-  enabled?: boolean;
-  /** 垂直滚动条宽度 default: 8 */
-  width?: number;
-  /** 水平滚动条高度 default: 8 */
-  height?: number;
-  /** 滚动条滑块最小宽度 default: 20 */
-  minWidth?: number;
-  /** 滚动条滑块最小高度 default: 20 */
-  minHeight?: number;
-}
-```
-
-### 样式定制
-
-可以通过 CSS 变量自定义滚动条的外观：
+DOM 滑块可以通过以下 CSS 变量自定义外观（仅对 `mode: 'dom'` 生效）：
 
 ```css
 .stk-table {
@@ -78,6 +96,22 @@ interface ScrollbarOptions {
 .stk-table.dark {
   --scrollbar-thumb-color: rgba(93, 96, 100, .9);
   --scrollbar-thumb-hover-color: #727782;
+}
+```
+
+### 原生滚动条代理 (native-proxy)
+
+`native-proxy` 模式的样式设置方式不同：它渲染的是独立的原生滚动区（`.stk-sb-native.horizontal` / `.stk-sb-native.vertical`），不受上述 CSS 变量影响，主表自身的滚动条也是隐藏的。要自定义外观，需要直接给 `.stk-sb-native` 设置原生滚动条样式：
+
+```css
+.stk-table .stk-sb-native::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.stk-table .stk-sb-native::-webkit-scrollbar-thumb {
+  background-color: #c1c1d7;
+  border-radius: 4px;
 }
 ```
 

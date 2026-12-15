@@ -56,6 +56,137 @@ function mouse(type, target, x, y) {
     target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
 }
 
+describe('原生滚动条代理', () => {
+    const wideColumns = [
+        { dataIndex: 'id', width: 300 },
+        { dataIndex: 'name', width: 300 },
+    ];
+
+    async function settle() {
+        await nextTick();
+        await nextTick();
+        await nextTick();
+        await nextTick();
+    }
+
+    test.each([undefined, false, { mode: 'native' }, { mode: 'native-proxy', enabled: false }])('配置 %j 保留主表原生滚动条', async scrollbar => {
+        const wrapper = createWrapper(genData(100), { scrollbar });
+        await settle();
+        expect(wrapper.classes()).not.toContain('scrollbar-on');
+        expect(wrapper.find('.stk-sb-thumb, .stk-sb-native-layer').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('不传 scrollbar 时 scrollRowByRow 不升级为实验性纵滚', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: undefined, scrollRowByRow: true });
+        await settle();
+        expect(wrapper.classes()).not.toContain('exp-scroll-y');
+        wrapper.unmount();
+    });
+
+    test('显式配置 scrollbar 时 scrollRowByRow 保留实验性纵滚', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: true, scrollRowByRow: true });
+        await settle();
+        expect(wrapper.classes()).toContain('exp-scroll-y');
+        wrapper.unmount();
+    });
+
+    test.each([true, {}, { mode: 'dom' }])('配置 %j 保留原来的 DOM 滑块', async scrollbar => {
+        const wrapper = createWrapper(genData(100), { scrollbar });
+        await settle();
+        expect(wrapper.find('.stk-sb-thumb.vertical').exists()).toBe(true);
+        expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('双轴滚动双向同步，不重复派发主表滚动事件', async () => {
+        const wrapper = createWrapper(genData(100), { virtualX: true, scrollbar: { mode: 'native-proxy' } }, wideColumns);
+        const el = wrapper.element;
+        Object.defineProperties(el, {
+            scrollWidth: { configurable: true, value: 600 },
+            scrollHeight: { configurable: true, value: 2800 },
+        });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        expect(wrapper.find('.stk-sb-thumb').exists()).toBe(false);
+        const x = wrapper.get('.stk-sb-native.horizontal');
+        const y = wrapper.get('.stk-sb-native.vertical');
+        expect(x.get('div').element.style.width).toContain('200px');
+        expect(y.get('div').element.style.height).toContain('2500px');
+
+        x.element.scrollLeft = 125;
+        y.element.scrollTop = 700;
+        await Promise.all([x.trigger('scroll'), y.trigger('scroll')]);
+        expect(el.scrollLeft).toBe(125);
+        expect(el.scrollTop).toBe(700);
+
+        wrapper.vm.scrollTo({ left: 50, top: 400 });
+        el.dispatchEvent(new Event('scroll'));
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await settle();
+        expect(x.element.scrollLeft).toBe(50);
+        expect(y.element.scrollTop).toBe(400);
+        await x.trigger('scroll');
+        await y.trigger('scroll');
+        expect(wrapper.emitted('scroll-x')).toHaveLength(1);
+        expect(wrapper.emitted('scroll')).toHaveLength(1);
+
+        Object.defineProperty(el, 'scrollWidth', { configurable: true, value: CONTAINER_WIDTH });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        expect(wrapper.find('.stk-sb-native.horizontal').exists()).toBe(false);
+        expect(wrapper.get('.stk-sb-native-layer').classes()).not.toContain('has-corner');
+
+        Object.defineProperties(el, {
+            scrollWidth: { configurable: true, value: 600 },
+            scrollHeight: { configurable: true, value: CONTAINER_HEIGHT },
+        });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        expect(wrapper.find('.stk-sb-native.horizontal').exists()).toBe(true);
+        expect(wrapper.find('.stk-sb-native.vertical').exists()).toBe(false);
+        expect(wrapper.get('.stk-sb-native-layer').classes()).not.toContain('has-corner');
+        await wrapper.setProps({ scrollbar: { mode: 'native' } });
+        expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('拖动代理滚动条时同步更新虚拟窗口，不等主表 scroll 的 rAF', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: { mode: 'native-proxy' } });
+        const el = wrapper.element;
+        Object.defineProperties(el, {
+            scrollWidth: { configurable: true, value: CONTAINER_WIDTH },
+            scrollHeight: { configurable: true, value: 2800 },
+        });
+        getSetupState(wrapper, 'updateCustomScrollbar')();
+        await settle();
+        const y = wrapper.get('.stk-sb-native.vertical');
+        y.element.scrollTop = 700;
+        await y.trigger('scroll');
+        const vs = getSetupState(wrapper, 'virtualScroll');
+        expect(el.scrollTop).toBe(700);
+        expect(vs.scrollTop).toBe(700);
+        expect(vs.startIndex).toBeGreaterThan(0);
+        wrapper.unmount();
+    });
+
+    test('实验纵滚使用虚拟位置而不是主表 DOM scrollTop', async () => {
+        const wrapper = createWrapper(genData(100), { scrollbar: { mode: 'native-proxy' }, experimental: { scrollY: true } });
+        await settle();
+        const y = wrapper.get('.stk-sb-native.vertical');
+        y.element.scrollTop = 700;
+        await y.trigger('scroll');
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await settle();
+        expect(wrapper.element.scrollTop).toBe(0);
+        expect(getSetupState(wrapper, 'virtualScroll').scrollTop).toBe(700);
+        wrapper.vm.scrollTo({ top: 300 });
+        await settle();
+        expect(y.element.scrollTop).toBe(300);
+        wrapper.unmount();
+    });
+});
+
 describe('自定义滚动条拖拽跟手', () => {
     test('纵向：拖拽期间总高变化仍保持 thumb 与指针 1:1、内容按拇指比例映射', async () => {
         const data = genData(200);

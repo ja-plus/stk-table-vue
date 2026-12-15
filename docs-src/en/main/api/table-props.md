@@ -481,14 +481,16 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 Custom scrollbar configuration
-- false: Disable custom scrollbar
-- true: Enable custom scrollbar with default configuration
-- ScrollbarOptions: Enable and configure custom scrollbar
+- false: Use the table's own native scrollbar (default)
+- true: Use the built-in DOM thumb (`mode: 'dom'`)
+- ScrollbarOptions: Enable and configure the custom scrollbar (DOM thumb when `mode` is omitted)
 
 ```ts
 scrollbar?: boolean | {
   /** Whether to enable scrollbar */
   enabled?: boolean;
+  /** Table-native scrollbar, DOM thumb, or a separate native scrollbar proxy */
+  mode?: 'native' | 'dom' | 'native-proxy';
   /** Vertical scrollbar width default: 8 */
   width?: number;
   /** Horizontal scrollbar height default: 8 */

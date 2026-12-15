@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Order, SortConfig, SortState, StkTableColumn } from '@/StkTable/types';
+import { Order, ScrollbarMode, SortConfig, SortState, StkTableColumn } from '@/StkTable/types';
 import mockjs from 'mockjs';
 import { nextTick, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { insertToOrderedArray, tableSort } from '../../../src/StkTable/index';
 import CheckItem from '../../components/CheckItem.vue';
 import RadioGroup from '../../components/RadioGroup.vue';
 import RangeInput from '../../components/RangeInput.vue';
+import Select from '../../components/Select.vue';
 import { useI18n } from '../../hooks/useI18n/index';
 import StkTable from '../../StkTable.vue';
 import { columns as columnsRaw } from './columns';
@@ -37,7 +38,7 @@ const rowByRow = ref(false);
 const optimizeDragScroll = ref<'scrollbar'>();
 const translateZ = ref(false);
 const updateFreq = ref(1000);
-const scrollbar = ref(true);
+const scrollbarMode = ref<ScrollbarMode>('dom');
 const areaSelection = ref(true);
 const experimentalScrollY = ref(false);
 const showFooter = ref(false); // 控制总计行显示
@@ -334,7 +335,15 @@ function handleColSpan(v: boolean) {
     />
     <CheckItem :mode-value="false" :text="t('rowspanTest')" @change="handleRowSpan" />
     <CheckItem :mode-value="false" :text="t('colspanTest')" @change="handleColSpan" />
-    <CheckItem v-model="scrollbar" text="scrollbar" />
+    <Select
+        v-model="scrollbarMode"
+        text="scrollbar"
+        :options="[
+            { label: isZH ? 'native(默认)' : 'native(default)', value: 'native' },
+            { label: 'dom', value: 'dom' },
+            { label: 'native-proxy', value: 'native-proxy' },
+        ]"
+    ></Select>
     <CheckItem v-model="areaSelection" text="areaSelection" />
     <CheckItem v-model="experimentalScrollY" text="experimentalScrollY" />
     <CheckItem v-model="showFooter" :text="t('showFooter')" @change="calculateFootData" />
@@ -357,7 +366,7 @@ function handleColSpan(v: boolean) {
             enabled: areaSelection,
             keyboard: areaSelection,
         }"
-        :scrollbar="scrollbar"
+        :scrollbar="{ mode: scrollbarMode }"
         :experimental="{ scrollY: experimentalScrollY }"
         :scroll-row-by-row="rowByRow || optimizeDragScroll"
         :sort-config="sortConfig"

@@ -64,6 +64,7 @@ export const zhConfig = defineConfig({
                             { text: '开始', link: '/start/start' },
                             { text: '在vue2中使用', link: '/start/vue2-usage' },
                             { text: 'Vue 表格性能对比', link: '/other/vue-table-benchmark' },
+                            { text: '滚动白屏及固定列跳动处理', link: '/other/white-screen' },
                             // { text: 'Runtime API Examples', link: '/api-examples' },
                         ]
                     }, {

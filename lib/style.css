@@ -1,6 +1,6 @@
 /**
  * name: stk-table-vue
- * version: v1.3.0
+ * version: v1.3.1
  * description: High performance realtime virtual table for vue3 and vue2.7
  * author: japlus
  * homepage: https://ja-plus.github.io/stk-table-vue/
@@ -219,6 +219,7 @@
   --rs-bgc:#e8f3ff;
   --rs-bc:#2a7ee4;
   position:relative;
+  isolation:isolate;
   overflow:auto;
   will-change:scroll-position;
   display:flex;
@@ -271,11 +272,27 @@
 .stk-table.scrollbar-on{
   overflow:hidden;
 }
+.stk-table.scrollbar-native-proxy:not(.exp-scroll-y){
+  overflow:auto;
+}
+.stk-table.scrollbar-native-proxy{
+  scrollbar-width:none;
+}
+.stk-table.scrollbar-native-proxy::-webkit-scrollbar{
+  display:none;
+}
 @media (hover: none) and (pointer: coarse){
   .stk-table.scrollbar-on{
     overflow:auto;
   }
-  .stk-table .stk-sb-thumb{
+  .stk-table.scrollbar-native-proxy{
+    scrollbar-width:auto;
+  }
+  .stk-table.scrollbar-native-proxy::-webkit-scrollbar{
+    display:revert;
+  }
+  .stk-table .stk-sb-thumb,
+  .stk-table .stk-sb-native-layer{
     display:none !important;
   }
 }
@@ -788,6 +805,52 @@
 }
 .stk-table td.cell-active{
   background-color:var(--tr-active-bgc);
+}
+.stk-table .stk-sb-native-layer{
+  position:sticky;
+  top:0;
+  left:0;
+  width:100%;
+  height:0;
+  flex:none;
+  z-index:100;
+  pointer-events:none;
+  --stk-sb-native-corner-color:#f1f1f1;
+}
+.stk-table .stk-sb-native-layer.has-corner .stk-sb-native.horizontal{
+  margin-right:var(--stk-sb-native-y-box);
+  box-shadow:var(--stk-sb-native-y-box) 0 0 var(--stk-sb-native-corner-color);
+}
+.stk-table.dark .stk-sb-native-layer{
+  --stk-sb-native-corner-color:#2c2c2c;
+}
+.stk-table .stk-sb-native{
+  position:absolute;
+  pointer-events:auto;
+  overscroll-behavior:contain;
+  overflow-anchor:none;
+  scroll-behavior:auto;
+}
+.stk-table .stk-sb-native.horizontal{
+  top:calc(var(--stk-sb-native-height) - var(--stk-sb-native-x-box));
+  left:0;
+  right:0;
+  height:var(--stk-sb-native-x-box);
+  overflow-x:scroll;
+  overflow-y:hidden;
+  overflow:scroll hidden;
+}
+.stk-table .stk-sb-native.vertical{
+  top:0;
+  right:0;
+  height:var(--stk-sb-native-height);
+  width:var(--stk-sb-native-y-box);
+  overflow-x:hidden;
+  overflow-y:scroll;
+  overflow:hidden scroll;
+}
+.stk-table .stk-sb-native.vertical.has-corner{
+  height:calc(var(--stk-sb-native-height) - var(--stk-sb-native-x-box));
 }
 .stk-table .stk-sb-thumb{
   z-index:100;

@@ -91,3 +91,15 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - `useThDrag.onThDragStart`：拒绝嵌套 draggable 的 dragstart 冒泡，并在 `th` 不可拖拽时直接返回。
 - `useTrDrag`：删除只写不读的 `oldThead` 死状态。
 - 新增 `test/dragDrop.test.js` 覆盖：th draggable 属性、dragover 高亮/dragleave 清除/drop 单次事件、行拖入表头清高亮并插入首行、自定义表头嵌套 draggable 不误触发列拖动。
+
+---
+
+## 2026-12-14 `scrollbar` 默认值保持 `native`，`native-proxy` 仅作为可选项
+
+`scrollbar.mode` 新增了 `'native-proxy'`（独立原生滚动区，与主表双向同步）。原计划把它设为不传 `scrollbar` 时的默认值，**已撤回**：
+
+- 不传 / `false` / `mode: 'native'` 仍使用主表原生滚动条；`true` / 对象省略 `mode` 仍为 DOM 滑块。
+- 原因：默认值变更会让现有用户在 `.stk-table` 上用 `::-webkit-scrollbar` 定制的主表滚动条样式静默失效，属于无提示的视觉回归。
+- 联动逻辑随之回退：`isExperimentalScrollY` 不再判断 `props.scrollbar !== undefined`，只有 `scrollbarOptions.enabled` 为真时才与 `scrollRowByRow` 联动升级。
+
+以后若要改默认值，需先解决 CSS 定制样式的迁移路径（文档、CHANGELOG 需按 breaking 标注）。

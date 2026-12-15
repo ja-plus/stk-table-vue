@@ -1,4 +1,14 @@
 
+## 1.3.1
+* Features (scrollbar)
+  - feat: new `scrollbar.mode` option: `'native'` (the table's own scrollbars, the default), `'dom'` (the existing thumbs used by `scrollbar: true`) and `'native-proxy'` (separate browser-native scrollbars synchronized with the table, opt-in). `true` still means `'dom'` and `false` still means `'native'`. A single proxy spans the full edge; with both axes present, classic scrollbars meet at a filled bottom-right corner.
+* Bugfix (style)
+  - fix: the built-in scrollbars (`.stk-sb-thumb` and the `native-proxy` native scroll areas) painted above external overlays such as the docs site navbar, because their high `z-index` escaped the table's stacking context. `.stk-table` now creates its own stacking context via `isolation: isolate`.
+* Bugfix (scrollbar)
+  - fix: dragging the `native-proxy` scrollbars still showed a brief white screen (and fixed columns could jump). The proxy wrote the offset to the main table container first, while the virtual window was only recalculated in the next rAF after the container's `scroll` event, so the browser painted one frame with the old row/column window. The virtual scroll window is now updated synchronously before writing the container offset; `onTableScroll` tracks the last processed DOM scroll position so the main `scroll` / `scroll-x` events are still emitted once.
+* Bugfix (col-resize)
+  - fix: with `colResizable`, dragging the left handle of a `fixed: 'right'` column resized that column itself (in reverse) even when the columns did not fill the container and the column was not actually pinned — its left edge borders the previous column, so the handle now resizes the previous column like any other column. Columns that really are pinned to the right edge keep resizing themselves.
+
 ## 1.3.0
 * Features
   - feat: new `viewTransition` prop (`boolean | ViewTransitionConfig`, enabled by default; pass `false` to turn everything off). Header drag column reorder (`colOrderChange`), row drag reorder (`rowOrderChange`) and expand-row / tree-node toggle (`rowExpand`) now animate with FLIP position tweens — affected rows/columns visibly slide from their old positions to the new ones (newly expanded rows also fade in) — built on the Web Animations API with a virtual-window/scroll-drift guard. Each switch is independent, with configurable `duration` (default 250ms) and `easing`. Silently falls back to instant updates on unsupported browsers and when `prefers-reduced-motion` is set. Enabled by default; pass `false` (or turn individual switches off) to restore the previous instant behavior.

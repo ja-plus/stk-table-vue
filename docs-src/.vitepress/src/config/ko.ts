@@ -39,6 +39,7 @@ export const koConfig = defineConfig({
                             { text: '빠른 시작', link: '/start/start' },
                             { text: 'Vue 2에서 사용하기', link: '/start/vue2-usage' },
                             { text: 'Vue 테이블 성능 벤치마크', link: '/other/vue-table-benchmark' },
+                            { text: '스크롤 백화면 및 고정 열 튐 처리', link: '/other/white-screen' },
                         ]
                     }, {
                         text: '기능',

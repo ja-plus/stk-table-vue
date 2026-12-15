@@ -26,6 +26,7 @@ function handleInputChange() {
             <input
                 v-model="modelValue"
                 type="radio"
+                :name="props.name"
                 :value="option.value"
                 @change="handleInputChange"
             />

@@ -13,13 +13,6 @@ Please try adding the following CSS to see if there's a noticeable reduction in 
   transform: translateZ(0);
 }
 ```
-## Scrolling White Screen
-1. Native scrollbar
-  1. Try row-by-row scrolling. [scroll-row-by-row](/en/main/table/basic/scroll-row-by-row.md)
-  2. Try tr layering.
-  3. Do not add background color to the `.stk-table` element.
-2. Use built-in scrollbar. [scrollbar](/en/main/table/basic/scrollbar.md)
-    
 ## Highlighting
 * Configure `props.highlightConfig.fps` to specify the highlight frame rate. Lowering the frame rate helps reduce resource usage.
   - Recommended value: 30fps. Minimum recommended value: 15fps
