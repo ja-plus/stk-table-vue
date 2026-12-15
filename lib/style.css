@@ -1,6 +1,6 @@
 /**
  * name: stk-table-vue
- * version: v1.3.0
+ * version: v1.3.1
  * description: High performance realtime virtual table for vue3 and vue2.7
  * author: japlus
  * homepage: https://ja-plus.github.io/stk-table-vue/
@@ -219,6 +219,7 @@
   --rs-bgc:#e8f3ff;
   --rs-bc:#2a7ee4;
   position:relative;
+  isolation:isolate;
   overflow:auto;
   will-change:scroll-position;
   display:flex;

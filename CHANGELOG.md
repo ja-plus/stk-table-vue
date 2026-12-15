@@ -1,5 +1,5 @@
 
-## Unreleased
+## 1.3.1
 * Features (scrollbar)
   - feat: new `scrollbar.mode` option: `'native'` (the table's own scrollbars, the default), `'dom'` (the existing thumbs used by `scrollbar: true`) and `'native-proxy'` (separate browser-native scrollbars synchronized with the table, opt-in). `true` still means `'dom'` and `false` still means `'native'`. A single proxy spans the full edge; with both axes present, classic scrollbars meet at a filled bottom-right corner.
 * Bugfix (style)
