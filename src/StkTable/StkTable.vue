@@ -45,37 +45,12 @@
         @scroll="onTableScroll"
         @wheel="onTableWheel"
     >
-        <div
+        <NativeScrollbarLayer
             v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'native-proxy'"
-            class="stk-sb-native-layer"
-            :class="{ 'has-corner': nativeRange.x && nativeRange.y && nativeRange.verticalSize && nativeRange.horizontalSize }"
-            :style="{
-                '--stk-sb-native-height': `${nativeRange.height}px`,
-                '--stk-sb-native-x-box': `${(nativeRange.horizontalSize || 16) + 1}px`,
-                '--stk-sb-native-y-box': `${(nativeRange.verticalSize || 16) + 1}px`,
-            }"
-            aria-hidden="true"
-        >
-            <div
-                v-if="nativeRange.x"
-                ref="nativeX"
-                class="stk-sb-native horizontal"
-                tabindex="-1"
-                @scroll="onNativeScrollbarScroll($event, 'x')"
-            >
-                <div :style="{ width: `calc(100% + ${nativeRange.x}px)`, height: '1px' }"></div>
-            </div>
-            <div
-                v-if="nativeRange.y"
-                ref="nativeY"
-                class="stk-sb-native vertical"
-                :class="{ 'has-corner': nativeRange.x }"
-                tabindex="-1"
-                @scroll="onNativeScrollbarScroll($event, 'y')"
-            >
-                <div :style="{ height: `calc(100% + ${nativeRange.y}px)`, width: '1px' }"></div>
-            </div>
-        </div>
+            :range="nativeRange"
+            @scroll="onNativeScrollbarScroll"
+            @native-refs="onNativeScrollbarRefs"
+        />
         <div v-if="!isExperimentalScrollY && SRBRTotalHeight" class="row-by-row-table-height" :style="`height: ${SRBRTotalHeight}px`"></div>
 
         <div v-if="colResizable" ref="colResizeIndicatorRef" class="column-resize-indicator"></div>
@@ -332,25 +307,23 @@
                     </template>
                 </tbody>
             </table>
-            <div
+            <ScrollbarThumb
                 v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'dom' && showScrollbar.y"
-                class="stk-sb-thumb vertical"
-                :style="`height:${scrollbar.h}px;transform:translateY(${scrollbar.t}px)`"
-                @mousedown="onVerticalScrollbarMouseDown"
-                @touchstart.passive="onVerticalScrollbarMouseDown"
-            ></div>
+                direction="vertical"
+                :state="scrollbar"
+                @drag-start="onVerticalScrollbarMouseDown"
+            />
         </div>
         <div v-if="(!dataSourceCopy || !dataSourceCopy.length) && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
             <slot name="empty">暂无数据</slot>
         </div>
         <slot name="customBottom"></slot>
-        <div
+        <ScrollbarThumb
             v-if="scrollbarOptions.enabled && scrollbarOptions.mode === 'dom' && showScrollbar.x"
-            class="stk-sb-thumb horizontal"
-            :style="`width:${scrollbar.w}px;transform:translateX(${scrollbar.l}px)`"
-            @mousedown="onHorizontalScrollbarMouseDown"
-            @touchstart.passive="onHorizontalScrollbarMouseDown"
-        ></div>
+            direction="horizontal"
+            :state="scrollbar"
+            @drag-start="onHorizontalScrollbarMouseDown"
+        />
     </div>
 </template>
 
@@ -397,6 +370,8 @@ export default {
  */
 import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import DragHandle from './components/DragHandle.vue';
+import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
+import ScrollbarThumb from './components/ScrollbarThumb.vue';
 import SortIcon from './components/SortIcon.vue';
 import TreeNodeCell from './components/TreeNodeCell.vue';
 import TreeFoldIcon from './components/TreeFoldIcon.vue';
@@ -1074,6 +1049,12 @@ const [
     isExperimentalScrollY,
     updateVirtualScrollX,
 );
+
+/** 接收 NativeScrollbarLayer 内部代理滚动区的 DOM 引用，交给 useScrollbar 同步滚动位置 */
+function onNativeScrollbarRefs(refs: { x?: HTMLDivElement; y?: HTMLDivElement }) {
+    nativeX.value = refs.x;
+    nativeY.value = refs.y;
+}
 
 /**
  * 是否允许把虚拟窗口内的连续空行合并为占位 tr。
