@@ -472,7 +472,7 @@ smoothScroll?: boolean;
 ### scrollRowByRow
 
 정수 행 단위 세로 스크롤
-- scrollbar: 스크롤바만 드래그 시生效, 드래그 백색 화면 문제 처리可用(v0.7.2)
+- `scrollbar`는 표 자체의 네이티브 세로 스크롤바를 조작할 때만 적용됩니다. 자세한 내용은 [행 단위 스크롤](/ko/main/table/basic/scroll-row-by-row)을 참조하세요.
 
 ```ts
 scrollRowByRow?: boolean | 'scrollbar';

@@ -472,7 +472,7 @@ smoothScroll?: boolean;
 ### scrollRowByRow
 
 整数行単位の縦スクロール
-- scrollbar：スクロールバードラッグのみ有効、白画面問題の処理に使用可能(v0.7.2)
+- `scrollbar` はテーブル本体のネイティブ縦スクロールバーの操作時にのみ有効です。詳しくは[行単位スクロール](/ja/main/table/basic/scroll-row-by-row)を参照してください。
 
 ```ts
 scrollRowByRow?: boolean | 'scrollbar';

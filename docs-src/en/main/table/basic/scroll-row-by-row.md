@@ -6,7 +6,9 @@ Configure `props.scrollRowByRow` to enable this feature.
 | Value | Description |
 | ---- | ---- |
 | boolean | Whether to enable |
-| "scrollbar" | Only triggered when dragging the scrollbar. If dragging the scrollbar causes a white screen, this method can be used to reduce the impact |
+| `"scrollbar"` | Activates when using the table’s own native vertical scrollbar and can reduce blank frames while dragging |
+
+With fixed row heights and the default `sticky` mode, dragging moves the table by whole rows from the position where the drag began. Releasing the scrollbar resumes pixel scrolling from the current position of the table body.
 
 Scroll the table below and you'll see that the position of the table rows remains relatively unchanged.
 
