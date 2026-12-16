@@ -481,8 +481,7 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 カスタムスクロールバー設定
-- 未指定: ネイティブスクロールバープロキシを使用（`mode: 'native-proxy'`）
-- false: テーブル本体のネイティブスクロールバーを使用
+- false（デフォルト）: テーブル本体のネイティブスクロールバーを使用
 - true: 組み込み DOM つまみを使用（`mode: 'dom'`）
 - ScrollbarOptions: カスタムスクロールバーを有効化して設定（`mode` 省略時は DOM つまみ）
 

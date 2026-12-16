@@ -77,11 +77,11 @@ describe('原生滚动条代理', () => {
         wrapper.unmount();
     });
 
-    test('不传 scrollbar 时默认使用原生滚动条代理', async () => {
+    test('不传 scrollbar 时默认使用主表原生滚动条', async () => {
         const wrapper = createWrapper(genData(100), { scrollbar: undefined });
         await settle();
-        expect(wrapper.classes()).toContain('scrollbar-on');
-        expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(true);
+        expect(wrapper.classes()).not.toContain('scrollbar-on');
+        expect(wrapper.find('.stk-sb-native-layer').exists()).toBe(false);
         expect(wrapper.find('.stk-sb-thumb').exists()).toBe(false);
         wrapper.unmount();
     });

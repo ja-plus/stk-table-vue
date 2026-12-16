@@ -50,7 +50,7 @@ const { t: tControl } = useI18n({
 });
 const modes: ScrollbarMode[] = ['native', 'dom', 'native-proxy'];
 const modeOptions = modes.map((m) => ({ label: m, value: m }));
-const mode = ref<ScrollbarMode>('native-proxy');
+const mode = ref<ScrollbarMode>('native');
 const overflowX = ref(true);
 const overflowY = ref(true);
 const cssScrollbar = ref(false);

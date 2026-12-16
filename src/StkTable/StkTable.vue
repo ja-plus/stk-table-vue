@@ -639,8 +639,7 @@ const props = withDefaults(
         scrollRowByRow?: boolean | 'scrollbar';
         /**
          * 自定义滚动条配置
-         * - 不传: 默认使用原生滚动条代理（mode: 'native-proxy'）
-         * - false: 使用主表原生滚动条
+         * - false（默认）: 使用主表原生滚动条
          * - true: 使用内置 DOM 滑块（mode: 'dom'）
          * - ScrollbarOptions: 启用并配置自定义滚动条
          */
@@ -705,7 +704,7 @@ const props = withDefaults(
         cellFixedMode: 'sticky',
         smoothScroll: DEFAULT_SMOOTH_SCROLL,
         scrollRowByRow: false,
-        scrollbar: void 0,
+        scrollbar: false,
         experimental: () => ({}),
         footerConfig: () => ({ position: 'bottom' }),
         viewTransition: true,
@@ -985,13 +984,12 @@ const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => {
           ? 'native'
           : props.scrollbar === true
             ? 'dom'
-            : 'native-proxy';
+            : 'native';
     return { minHeight: 20, minWidth: 20, width: 8, height: 8, ...options, mode, enabled: mode !== 'native' };
 });
 
 const isExperimentalScrollY = computed(() => {
-    // 仅显式配置 scrollbar 时才与 scrollRowByRow 联动升级；默认的原生代理维持原有纵向滚动路径
-    if (props.scrollbar !== undefined && scrollbarOptions.value?.enabled && props.scrollRowByRow) {
+    if (scrollbarOptions.value?.enabled && props.scrollRowByRow) {
         return true;
     }
     return props.experimental?.scrollY;

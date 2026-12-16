@@ -1,12 +1,12 @@
 # スクロールバー
 
 ## スタイル
-コンポーネントはデフォルトでブラウザーの**ネイティブスクロールバー**を表示します（`mode: 'native-proxy'`）。外観はブラウザーと OS に従います。
+コンポーネントはデフォルトで**ネイティブスクロールバー**を使用し、ブラウザのスクロールバースタイルに完全に依存します。
 
-CSS でテーブルのスクロールバーや右下の角を装飾するには、`mode: 'native'` を指定し、`StkTable` にクラスを追加します。
+スクロールバースタイルをカスタマイズする必要がある場合は、CSS介して行うことができます。`class` を `StkTable` ノードに追加します。
 
 ```vue
-<StkTable class="scrollbar" :scrollbar="{ mode: 'native' }" />
+<StkTable class="scrollbar" />
 ```
 ```css
 .scrollbar::-webkit-scrollbar {
@@ -48,8 +48,6 @@ DOM実装の組み込みスクロールバー、`props.scrollbar` を介して�
 
 ### ネイティブスクロールバーのプロキシ <Badge type="tip" text="^1.3.1" />
 
-<span style="color: #ff9800;">1.3.1 以降、`scrollbar` を省略した場合のデフォルトモードです。</span>
-
 ```vue
 <StkTable virtual virtual-x :scrollbar="{ mode: 'native-proxy' }" />
 ```
@@ -83,9 +81,9 @@ interface ScrollbarOptions {
 
 | 値 | 説明 |
 | --- | --- |
-| `'native'` | テーブル本体のネイティブスクロールバー（`scrollbar: false` の場合のデフォルト） |
+| `'native'` | テーブル本体のネイティブスクロールバー（デフォルト） |
 | `'dom'` | 組み込み DOM つまみ。`scrollbar: true` またはオブジェクト形式で `mode` を省略した場合のデフォルト |
-| `'native-proxy'` | 独立したネイティブスクロール領域。テーブルと双方向に同期し、ブラウザー標準の外観を保ちます（デフォルト） |
+| `'native-proxy'` | 独立したネイティブスクロール領域。テーブルと双方向に同期し、ブラウザー標準の外観を保ちます |
 
 ### スタイルカスタマイズ
 

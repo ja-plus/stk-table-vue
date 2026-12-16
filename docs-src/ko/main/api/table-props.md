@@ -481,8 +481,7 @@ scrollRowByRow?: boolean | 'scrollbar';
 ### scrollbar
 
 커스텀 스크롤바 설정
-- 미지정: 네이티브 스크롤바 프록시 사용 (`mode: 'native-proxy'`)
-- false: 테이블 본체의 네이티브 스크롤바 사용
+- false(기본값): 테이블 본체의 네이티브 스크롤바 사용
 - true: 내장 DOM 섬 사용 (`mode: 'dom'`)
 - ScrollbarOptions: 커스텀 스크롤바 활성화 및 설정 (`mode` 생략 시 DOM 방식)
 

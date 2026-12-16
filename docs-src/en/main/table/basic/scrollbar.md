@@ -1,12 +1,12 @@
 # Scrollbar
 
 ## Style
-The component shows the browser's **native scrollbar** by default (`mode: 'native-proxy'`); its appearance is determined by the browser and OS.
+The component uses **native scrollbar** by default and relies entirely on browser scrollbar styles.
 
-To style the table’s scrollbar and its corner with CSS, select `mode: 'native'` and add a class to `StkTable`.
+If you need to customize scrollbar styles, you can do so through CSS. Add the `class` to the `StkTable` node.
 
 ```vue
-<StkTable class="scrollbar" :scrollbar="{ mode: 'native' }" />
+<StkTable class="scrollbar" />
 ```
 ```css
 .scrollbar::-webkit-scrollbar {
@@ -48,8 +48,6 @@ Built-in DOM-implemented scrollbar, enabled via `props.scrollbar`.
 
 ### Native Scrollbar Proxy <Badge type="tip" text="^1.3.1" />
 
-<span style="color: #ff9800;">Since 1.3.1, this is the default mode when `scrollbar` is omitted.</span>
-
 ```vue
 <StkTable virtual virtual-x :scrollbar="{ mode: 'native-proxy' }" />
 ```
@@ -83,9 +81,9 @@ interface ScrollbarOptions {
 
 | Value | Description |
 | --- | --- |
-| `'native'` | The main container's native scrollbar (default when `scrollbar: false`) |
+| `'native'` | The main container's native scrollbar (default) |
 | `'dom'` | Built-in DOM thumb; default when `scrollbar: true` or when `mode` is omitted in the object form |
-| `'native-proxy'` | A separate native scroll area synced with the table in both directions, keeping the browser-native look (default) |
+| `'native-proxy'` | A separate native scroll area synced with the table in both directions, keeping the browser-native look |
 
 ### Style Customization
 

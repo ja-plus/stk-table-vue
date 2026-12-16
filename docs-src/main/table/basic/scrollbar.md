@@ -1,12 +1,12 @@
 # 滚动条
 
 ## 设置滚动条样式
-组件默认使用浏览器**原生滚动条**（默认 `mode: 'native-proxy'`），外观由浏览器和系统决定。
+组件默认使用**原生滚动条**，完全依赖浏览器的滚动条样式。
 
-要通过 CSS 定制主表滚动条（包括右下角），使用 `mode: 'native'`，并在 `StkTable` 上添加样式类。
+如果需要自定义滚动条样式，可以通过CSS来实现。将`class`加在 `StkTable` 节点上即可
 
 ```vue
-<StkTable class="scrollbar" :scrollbar="{ mode: 'native' }" />
+<StkTable class="scrollbar" />
 ```
 ```css
 .scrollbar::-webkit-scrollbar {
@@ -48,8 +48,6 @@
 
 ### 原生滚动条代理 <Badge type="tip" text="^1.3.1" />
 
-<span style="color: #ff9800;">从 `1.3.1` 开始，未传 `scrollbar` 时该模式为默认值。</span>
-
 ```vue
 <StkTable virtual virtual-x :scrollbar="{ mode: 'native-proxy' }" />
 ```
@@ -83,9 +81,9 @@ interface ScrollbarOptions {
 
 | 值 | 说明 |
 | --- | --- |
-| `'native'` | 主表容器的原生滚动条（`scrollbar: false` 时的默认值） |
+| `'native'` | 主表容器的原生滚动条（默认） |
 | `'dom'` | 内置 DOM 滑块；`scrollbar: true` 或对象形式省略 `mode` 时的默认值 |
-| `'native-proxy'` | 独立原生滚动区，与主表双向同步，保留浏览器原生外观（默认） |
+| `'native-proxy'` | 独立原生滚动区，与主表双向同步，保留浏览器原生外观 |
 
 ### 样式定制
 
