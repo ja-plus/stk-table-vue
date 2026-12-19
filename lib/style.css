@@ -1,6 +1,6 @@
 /**
  * name: stk-table-vue
- * version: v1.3.1
+ * version: v1.3.2
  * description: High performance realtime virtual table for vue3 and vue2.7
  * author: japlus
  * homepage: https://ja-plus.github.io/stk-table-vue/
@@ -439,6 +439,9 @@
 }
 .stk-table.fixed-relative-mode .fixed-cell{
   position:relative;
+}
+.stk-table.native-row-drag{
+  overflow-anchor:none;
 }
 .stk-table.scroll-row-by-row .stk-table-scroll-container{
   position:sticky;

@@ -305,6 +305,7 @@ export const fileTreeData: FileTreeNode[] = [
                     { name: 'CheckItem.vue' },
                     { name: 'RadioGroup.vue' },
                     { name: 'RangeInput.vue' },
+                    { name: 'Select.vue' },
                 ],
             },
             {
@@ -510,6 +511,7 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'sponsor.md' },
                                     { name: 'tips.md' },
                                     { name: 'vue-table-benchmark.md' },
+                                    { name: 'white-screen.md' },
                                 ],
                             },
                             {
@@ -627,6 +629,7 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'sponsor.md' },
                                     { name: 'tips.md' },
                                     { name: 'vue-table-benchmark.md' },
+                                    { name: 'white-screen.md' },
                                 ],
                             },
                             {
@@ -744,6 +747,7 @@ export const fileTreeData: FileTreeNode[] = [
                                     { name: 'sponsor.md' },
                                     { name: 'tips.md' },
                                     { name: 'vue-table-benchmark.md' },
+                                    { name: 'white-screen.md' },
                                 ],
                             },
                             {
@@ -844,6 +848,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'sponsor.md' },
                             { name: 'tips.md' },
                             { name: 'vue-table-benchmark.md' },
+                            { name: 'white-screen.md' },
                         ],
                     },
                     {
@@ -1487,6 +1492,8 @@ export const fileTreeData: FileTreeNode[] = [
                         name: 'components',
                         children: [
                             { name: 'DragHandle.vue' },
+                            { name: 'NativeScrollbarLayer.vue' },
+                            { name: 'ScrollbarThumb.vue' },
                             { name: 'SortIcon.vue' },
                             { name: 'TreeFoldIcon.vue' },
                             { name: 'TreeIndent.vue' },
@@ -1656,6 +1663,8 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'FocusOutIssue.vue' },
             { name: 'formatNumber.test.ts' },
             { name: 'insertToOrderedArray.test.js' },
+            { name: 'mergeCellsCacheInvalidation.test.js' },
+            { name: 'mergeCellsRealtimeInvalidation.test.js' },
             { name: 'NumberChangeCellDemo.vue' },
             { name: 'rowHeightSync.test.js' },
             { name: 'rowMergeVirtualScroll.repro.test.js' },
