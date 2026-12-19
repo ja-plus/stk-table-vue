@@ -10,7 +10,7 @@ const DEFAULT_RESULT: MergeCellsResult = { colspan: 1, rowspan: 1 };
 
 /**
  * 缓存键编码为数字：绝对行索引 * 0x10000 + 叶子列索引。
- * 相比字符串键更省内存、查询更快（列数不可能超过 0x10000）。
+ * 相比字符串键更省内存、查询更快（0x10000 = 65536，远超浏览器表格的实际列数）。
  */
 const COL_INDEX_BASE = 0x10000;
 

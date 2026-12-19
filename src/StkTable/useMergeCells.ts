@@ -46,8 +46,18 @@ export function useMergeCells(
     /** click current row , which rowspan cells should be highlight */
     const activeMergedCells = ref(new Set<string>());
 
-    /** column index cache */
-    let colIndexCache: Map<UniqKey, number> | null = null;
+    /** colKey → 表头列索引映射（表头或 colKey 方案变化时自动重建） */
+    const colKeyToIndexMap = computed(() => {
+        const headers = tableHeaderLast.value;
+        const keyGen = colKeyGen.value;
+        const map = new Map<UniqKey, number>();
+        for (let i = 0; i < headers.length; i++) {
+            const key = keyGen(headers[i]);
+            // 与 findIndex 语义一致：重复 key 取首次出现的列
+            if (!map.has(key)) map.set(key, i);
+        }
+        return map;
+    });
     /** 空合并段列表（start 为绝对行索引）。禁止合并时返回共享空数组 */
     const EMPTY_BLOCKS: { start: number; count: number }[] = [];
 
@@ -187,7 +197,6 @@ export function useMergeCells(
         [dataSourceCopy, tableHeaderLast],
         () => {
             mergeCellsCache.clear();
-            colIndexCache = null;
         },
         { flush: 'sync' },
     );
@@ -272,15 +281,8 @@ export function useMergeCells(
         const headers = tableHeaderLast.value;
         const colKeyGenValue = colKeyGen.value;
 
-        // use columns cache to avoid repeat findIndex
-        let startIndex = colIndexCache?.get(colKey);
-        if (startIndex === void 0) {
-            startIndex = headers.findIndex(item => colKeyGenValue(item) === colKey);
-            if (startIndex < 0) return;
-
-            if (!colIndexCache) colIndexCache = new Map();
-            colIndexCache.set(colKey, startIndex);
-        }
+        const startIndex = colKeyToIndexMap.value.get(colKey);
+        if (startIndex === void 0) return;
 
         // Initialize maps if needed
         if (!hoverRowMap.value[rowKey]) {
