@@ -181,10 +181,16 @@ export function useMergeCells(
      * 行字段被原地修改（引用不变）时不会触发本 watch，需由外部调用暴露的
      * clearMergeCellsCache 实例方法显式失效缓存并重算。
      */
-    watch([dataSourceCopy, tableHeaderLast], () => {
-        mergeCellsCache.clear();
-        colIndexCache = null;
-    });
+    // 同步清缓存：数据/列变化时 buildHiddenCellMap 等订阅者可能在同一 flush 中
+    // 先于本 watcher 执行，异步清理会让它们读到旧缓存（实时合并/拆分后残留旧结果）。
+    watch(
+        [dataSourceCopy, tableHeaderLast],
+        () => {
+            mergeCellsCache.clear();
+            colIndexCache = null;
+        },
+        { flush: 'sync' },
+    );
 
     watch([virtual_dataSourcePart, tableHeaderLast], () => {
         buildHiddenCellMap();
