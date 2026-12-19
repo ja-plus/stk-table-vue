@@ -1,5 +1,9 @@
 
 ## Unreleased
+* Bugfix (merge-cells)
+  - fix: replacing `dataSource` or `columns` while live merging/splitting (same row object references, new array reference) could let `hiddenCellMap` recompute before the mergeCells result cache was cleared, leaving stale hidden cells and spans; the cache is now cleared synchronously.
+  - fix: switching the `colKey` scheme (e.g. `dataIndex` → `key`) together with replacing `dataSource` could look up hidden-column indices in a stale column-key map and merge the wrong column; the column-key → index map is now derived reactively from the headers and `colKey` and rebuilds automatically.
+  - fix: `clearMergeCellsCache()` explicitly clears the mergeCells result cache before rebuilding `dataSourceCopy`, so invalidation still happens if a user sort/filter callback throws.
 * Bugfix (scrollbar)
   - fix: preserve the row offset and scroll range when using the native vertical scrollbar with `scrollRowByRow: 'scrollbar'` on fixed-height virtual tables (#90).
 

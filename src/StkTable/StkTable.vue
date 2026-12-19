@@ -2324,6 +2324,8 @@ function getTableData() {
  * 缓存会命中旧结果，需调用本方法显式失效。
  */
 function clearMergeCellsCache() {
+    // 先显式 clear：即使 initDataSource 因用户回调抛错未能重建 dataSourceCopy，
+    // 也能保证公开 API「清空缓存并强制重算」的语义
     mergeCellsCache.clear();
     // 重建 dataSourceCopy（新数组引用）：触发缓存清空 watch 与渲染更新，
     // 使 hiddenCellMap/hoverRowMap 及渲染出的 rowspan/colspan 全部重算
