@@ -472,7 +472,7 @@ smoothScroll?: boolean;
 ### scrollRowByRow
 
 Scroll vertically by integer rows
-- scrollbar: Only effective when dragging the scrollbar, can be used to solve the white screen problem when dragging (v0.7.2)
+- `scrollbar` applies when using the table’s own native vertical scrollbar and can reduce blank frames while dragging. See [Scroll Row by Row](/en/main/table/basic/scroll-row-by-row).
 
 ```ts
 scrollRowByRow?: boolean | 'scrollbar';

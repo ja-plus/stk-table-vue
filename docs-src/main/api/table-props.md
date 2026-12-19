@@ -466,7 +466,7 @@ smoothScroll?: boolean;
 ### scrollRowByRow
 
 按整数行纵向滚动
-- scrollbar：仅拖动滚动条生效,可用于处理拖动白屏问题(v0.7.2)
+- `scrollbar`：仅在操作表格自身的原生纵向滚动条时生效，可减少拖动时的白屏。详见[按行滚动](/main/table/basic/scroll-row-by-row)。
 
 ```ts
 scrollRowByRow?: boolean | 'scrollbar';

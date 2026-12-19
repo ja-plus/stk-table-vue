@@ -56,6 +56,60 @@ function mouse(type, target, x, y) {
     target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
 }
 
+describe('原生纵向滚动条按行滚动', () => {
+    test('切换时保留行内偏移和汇总行高度，容器外松手也能恢复', async () => {
+        const wrapper = createWrapper(genData(40), {
+            autoRowHeight: false,
+            scrollbar: false,
+            scrollRowByRow: 'scrollbar',
+            rowHeight: 48,
+            headerRowHeight: 42,
+            footerRowHeight: 48,
+            footerData: [{ id: 'total' }],
+        });
+        try {
+            const container = wrapper.element;
+            container.scrollTop = 471;
+            mouse('mousedown', container, 0, CONTAINER_HEIGHT + 1);
+            await nextTick();
+            expect(wrapper.classes()).not.toContain('scroll-row-by-row');
+
+            mouse('mousedown', container, 0, 40);
+            await nextTick();
+            expect(wrapper.classes()).toContain('scroll-row-by-row');
+            expect(wrapper.get('.row-by-row-table-height').element.style.height).toBe('2010px');
+            expect(getSetupState(wrapper, 'nativeRowDragStyle').top).toBe('-39px');
+            expect(getSetupState(wrapper, 'virtualScroll').startIndex).toBe(9);
+
+            Object.defineProperty(container, 'scrollHeight', { value: 2010 });
+            for (const [scrollTop, startIndex] of [
+                [500, 9],
+                [525, 10],
+                [442, 9],
+                [420, 8],
+                [525, 10],
+            ]) {
+                container.scrollTop = scrollTop;
+                await wrapper.trigger('scroll');
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                await nextTick();
+                expect(getSetupState(wrapper, 'virtualScroll').startIndex).toBe(startIndex);
+                expect(getSetupState(wrapper, 'nativeRowDragStyle').top).toBe('-39px');
+                expect(container.scrollTop).toBe(scrollTop);
+            }
+
+            const scrollContainer = wrapper.get('.stk-table-scroll-container').element;
+            scrollContainer.getBoundingClientRect = () => ({ top: -39 });
+            mouse('mouseup', document.body, 0, 40);
+            await expect.poll(() => wrapper.classes()).not.toContain('scroll-row-by-row');
+            expect(container.scrollTop).toBe(519);
+            expect(wrapper.get('.padding-top-tr').element.style.height).toBe('480px');
+        } finally {
+            wrapper.unmount();
+        }
+    });
+});
+
 describe('原生滚动条代理', () => {
     const wideColumns = [
         { dataIndex: 'id', width: 300 },

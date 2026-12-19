@@ -1,12 +1,17 @@
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import StkTable from '../../StkTable.vue';
 import { StkTableColumn } from '@/StkTable/index';
 import CheckItem from '../../components/CheckItem.vue';
 import { useI18n } from '../../hooks/useI18n/index';
 
 const { t } = useI18n();
-const rowByRow = ref<boolean | 'scrollbar'>(true);
+const rowByRowEnabled = ref(true);
+const onlyScrollbar = ref(false);
+const rowByRow = computed<boolean | 'scrollbar'>(() => {
+    if (!rowByRowEnabled.value) return false;
+    return onlyScrollbar.value ? 'scrollbar' : true;
+});
 
 const columns: StkTableColumn<any>[] = [
     { type: 'seq', width: 50, dataIndex: '', title: t('seq') },
@@ -24,19 +29,11 @@ const dataSource = new Array(1000).fill(0).map((_, index) => {
         gender: index % 2 === 0 ? 'male' : 'female',
     };
 });
-
-function onlyScrollbarChange(checked: boolean) {
-    if (checked) {
-        rowByRow.value = 'scrollbar';
-    } else {
-        rowByRow.value = false;
-    }
-}
 </script>
 <template>
     <div>
-        <CheckItem :model-value="true" text="scroll-row-by-row" @change="v => (rowByRow = v)" />
-        <CheckItem text="仅拖动滚动条触发|Only drag scrollbar" @change="onlyScrollbarChange" />
+        <CheckItem v-model="rowByRowEnabled" text="scroll-row-by-row" />
+        <CheckItem v-model="onlyScrollbar" text="仅拖动滚动条触发|Only drag scrollbar" />
         <StkTable
             style="height: 200px"
             :scroll-row-by-row="rowByRow"

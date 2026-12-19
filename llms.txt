@@ -83,7 +83,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32, address: 'NY' }];
 | `virtual` | `boolean` | `false` | Y 轴虚拟滚动 |
 | `virtualX` | `boolean` | `false` | X 轴虚拟滚动，**每列必须设 `width`** |
 | `autoRowHeight` | `boolean\|{expectedHeight?: number\|fn(row)}` | `false` | 可变行高 |
-| `scrollRowByRow` | `boolean\|'scrollbar'` | `false` | 按整数行纵向滚动；`'scrollbar'` 仅拖滚动条时生效 |
+| `scrollRowByRow` | `boolean\|'scrollbar'` | `false` | `true` 始终按整行滚动。`'scrollbar'` 仅在操作主表的原生纵向滚动条时生效，固定行高的虚拟表格使用默认 `sticky` 模式时，以按下位置为起点按整行拖动，松开后从表体当前位置恢复像素滚动。 |
 | `smoothScroll` | `boolean` | `chrome<85 ? true : false` | `false` 时用 `onwheel` 抢占滚动，防止滚太快白屏 |
 | `scrollbar` | `boolean\|ScrollbarOptions` | `false` | `false` / 不传 / `mode: 'native'` 使用主表原生滚动条；`true` / `mode: 'dom'` 使用 DOM 滑块（`width` / `height` / `minWidth` / `minHeight` 仅对此模式生效）；`mode: 'native-proxy'` 启用独立原生滚动区，与主表双向同步，保留浏览器与系统外观。 |
 | `optimizeVue2Scroll` | `boolean` | `false` | Vue2.7 滚动优化 |

@@ -1,43 +1,13 @@
-import { computed, customRef, onMounted, onUnmounted, Ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, Ref, watch } from 'vue';
 
-export function useScrollRowByRow(props: any, tableContainerRef: Ref<HTMLElement | undefined>) {
-    // let isMouseDown = false;
-    let isAddListeners = false;
-    /** record the last scroll bar position */
-    // let lastScrollTop = 0;
-
-    /** record is the scroll bar is dragging.debounce true to false */
-    const isDragScroll = customRef((track, trigger) => {
-        let value = false;
-        let debounceTimer = 0;
-
-        return {
-            get() {
-                track();
-                return value;
-            },
-            set(newValue) {
-                // Add debounce when change from true to false
-                if (value && !newValue) {
-                    if (debounceTimer) {
-                        window.clearTimeout(debounceTimer);
-                    }
-                    debounceTimer = window.setTimeout(() => {
-                        value = newValue;
-                        trigger();
-                        debounceTimer = 0;
-                    }, 300);
-                } else {
-                    if (debounceTimer) {
-                        window.clearTimeout(debounceTimer);
-                        debounceTimer = 0;
-                    }
-                    value = newValue;
-                    trigger();
-                }
-            },
-        };
-    });
+export function useScrollRowByRow(
+    props: any,
+    tableContainerRef: Ref<HTMLElement | undefined>,
+    onDragStart: (container: HTMLElement) => void,
+    onDragEnd: (container: HTMLElement) => void,
+) {
+    const isDragScroll = ref(false);
+    let releaseTimer: number | undefined;
     const onlyDragScroll = computed(() => props.scrollRowByRow === 'scrollbar');
 
     /** is ScrollRowByRow active */
@@ -65,31 +35,33 @@ export function useScrollRowByRow(props: any, tableContainerRef: Ref<HTMLElement
     });
 
     function addEventListener() {
-        if (isAddListeners || !onlyDragScroll.value) return;
-        const container = tableContainerRef.value;
-        if (!container) return;
-        container.addEventListener('mousedown', handleMouseDown);
-        container.addEventListener('mouseup', handleMouseUp);
-        isAddListeners = true;
+        if (!onlyDragScroll.value) return;
+        tableContainerRef.value?.addEventListener('mousedown', handleMouseDown);
     }
 
     function removeEventListener() {
-        const container = tableContainerRef.value;
-        if (!container) return;
-        container.removeEventListener('mousedown', handleMouseDown);
-        container.removeEventListener('mouseup', handleMouseUp);
-        isAddListeners = false;
+        tableContainerRef.value?.removeEventListener('mousedown', handleMouseDown);
+        window.removeEventListener('mouseup', handleMouseUp, true);
+        window.clearTimeout(releaseTimer);
+        isDragScroll.value = false;
     }
 
-    function handleMouseDown(e: Event) {
-        const el = e.target as HTMLElement;
-        if (el.classList.contains('stk-table')) {
-            isDragScroll.value = true;
-        }
+    function handleMouseDown(e: MouseEvent) {
+        const container = tableContainerRef.value;
+        if (!container || e.target !== container || e.button !== 0) return;
+        if (e.clientY >= container.getBoundingClientRect().top + container.clientTop + container.clientHeight) return;
+        window.clearTimeout(releaseTimer);
+        onDragStart(container);
+        isDragScroll.value = true;
+        window.addEventListener('mouseup', handleMouseUp, { capture: true, once: true });
     }
 
     function handleMouseUp() {
-        isDragScroll.value = false;
+        releaseTimer = window.setTimeout(() => {
+            const container = tableContainerRef.value;
+            if (container) onDragEnd(container);
+            isDragScroll.value = false;
+        }, 300);
     }
 
     return [isSRBRActive] as const;
