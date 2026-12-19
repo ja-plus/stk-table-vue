@@ -103,3 +103,18 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - 联动逻辑随之回退：`isExperimentalScrollY` 不再判断 `props.scrollbar !== undefined`，只有 `scrollbarOptions.enabled` 为真时才与 `scrollRowByRow` 联动升级。
 
 以后若要改默认值，需先解决 CSS 定制样式的迁移路径（文档、CHANGELOG 需按 breaking 标注）。
+
+---
+
+## 2026-12-19 响应式准则：`watch` 只用于副作用，不用于状态同步/派生
+
+将「响应式与 watch 使用准则」写入 `AGENTS.md`，仓库内统一执行：
+
+- 派生状态用 `computed`；父子同步用 props / `emit` / `defineModel`；响应事件用事件处理器。禁止 `watch(source, v => local.value = v)` 这类手写派生，也不要 `watch` prop 回写本地 `ref`。
+- `watch` / `watchEffect` 只用于对外部变化执行副作用（DOM 测量与同步、第三方库同步、事件监听增删、防抖请求、埋点）。数据源在组件外部且没有可拦截写入入口时才使用。
+- `watch` 源尽量窄，多个相关监听合并；能用 `watchEffect` 自动收集依赖就不手写依赖数组。
+- 避免 `deep: true` 与 `flush: 'sync'`，确需使用时在注释中说明理由；操作 DOM 用 `flush: 'post'`。
+- 回调内的异步逻辑要处理竞态与清理（`onCleanup`）。
+- 缓存/派生结果不要靠命令式 `clear()` 配合 `watch` 时序失效；优先让失效成为响应式依赖的一部分（版本号 `ref` + `computed`、按数据源身份分桶）。
+
+依据：`useMergeCells.ts` 为修复「取消合并后视口上方行仍按旧合并信息渲染」，把清缓存放进 `flush: 'sync'` watch 并依赖 pre watcher 求值顺序——这类时序约定脆弱且难排查，属于拿 `watch` 做缓存失效的反面例子。同期发现 `useAutoResize.ts` 有两个做同样事情的 `watch`，以及 `watch(() => tableContainerRef, ...)`（监听 ref 对象身份而非值，回调永不触发）的死代码。

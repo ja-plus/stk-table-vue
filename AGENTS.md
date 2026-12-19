@@ -58,6 +58,17 @@ llms.txt                     ★面向 AI 的速查手册（手写维护，已�
 - **示例页优先**：带自定义单元格等附属件的完整示例，放进 `docs-src/demos/*.md`（配套 `docs-demo/demos/XxxDemo/`，并在 `docs-src/.vitepress/src/config/{zh,en,ja,ko}.ts` 的 Demos 导航中登记），功能文档页里只保留一句指向该示例页的链接 + 必要契约说明，不内嵌 `<demo>`；先例见 `merge-cells.md` → `/demos/realtime-merge-cells`。新建示例页时四语言同步。
 - **文档按钮统一规范**：文档 demo（`docs-demo/`）中的操作按钮一律使用原生 `<button type="button" class="btn">`，不封装 Vue 组件；`.btn` 规则（含 `:hover` / `+ .btn` 间距 / `:disabled`）集中维护在 `docs-src/.vitepress/theme/custom.css`，样式基于 `--vp-c-*` CSS 变量自适应明暗主题，demo 内禁止再写局部按钮样式或用内联 `style` 补间距。
 
+### 响应式与 watch 使用准则
+
+`watch` 只用于真正的副作用（DOM 测量与同步、第三方库同步、事件监听增删、带防抖的请求、埋点等），不要当成状态同步或派生计算的工具：
+
+- **能用 `computed` 就不 `watch`**：禁止 `watch(source, v => local.value = v)` 这类手写派生，也不要 `watch` prop 再回写本地 `ref`；父子同步用 props / `emit` / `defineModel`，响应事件用事件处理器。
+- 数据源在组件外部（props / store / 第三方库）、没有可拦截的写入入口时才用 `watch` / `watchEffect`；需要 `oldValue` 时用 `watch`。
+- `watch` 源尽量窄，多个相关的监听合并；能用 `watchEffect` 自动收集依赖就不手写依赖数组。
+- 避免 `deep: true` 和 `flush: 'sync'`，除非有明确理由并在注释中说明；操作 DOM 用 `flush: 'post'`。
+- 回调内的异步逻辑要处理竞态与清理（`onCleanup`）。
+- 缓存/派生结果不要靠命令式 `clear()` 配合 `watch` 时序失效；优先让失效成为响应式依赖的一部分（如版本号 `ref` + `computed`、按数据源身份分桶）。
+
 ## 修改指引（改 API 的完整闭环）
 
 1. 修改 `src/StkTable/types/index.ts` 中的类型定义与 JSDoc。
