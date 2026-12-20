@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h } from 'vue';
+import { createApp, defineComponent, h, vaporInteropPlugin } from 'vue';
 import { StkTable } from '@/StkTable/index';
 
 interface ScenarioOpts {
@@ -63,6 +63,7 @@ const defaultOpts: ScenarioOpts = {
 };
 
 let vueApp = createApp(buildApp(defaultOpts));
+vueApp.use(vaporInteropPlugin);
 vueApp.mount('#app');
 
 // Playwright 通过 window 函数驱动场景
@@ -72,6 +73,7 @@ window.__initScenario = (opts: ScenarioOpts) => {
     window.__renderCount = 0;
     window.__renderTimeTotal = 0;
     vueApp = createApp(buildApp(opts));
+    vueApp.use(vaporInteropPlugin);
     vueApp.mount('#app');
 };
 

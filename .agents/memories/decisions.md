@@ -118,3 +118,18 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - 缓存/派生结果不要靠命令式 `clear()` 配合 `watch` 时序失效；优先让失效成为响应式依赖的一部分（版本号 `ref` + `computed`、按数据源身份分桶）。
 
 依据：`useMergeCells.ts` 为修复「取消合并后视口上方行仍按旧合并信息渲染」，把清缓存放进 `flush: 'sync'` watch 并依赖 pre watcher 求值顺序——这类时序约定脆弱且难排查，属于拿 `watch` 做缓存失效的反面例子。同期发现 `useAutoResize.ts` 有两个做同样事情的 `watch`，以及 `watch(() => tableContainerRef, ...)`（监听 ref 对象身份而非值，回调永不触发）的死代码。
+
+---
+
+## 2026-12-20 Vue 3.6.0-rc.20 + Vapor 模式性能评估
+
+在 `vapor` 分支把 Vue 全家桶从 `3.6.0-rc.6` 升到 `3.6.0-rc.20` 并实测（真实 Chrome/Playwright，见 `test/perf/vapor-bench.mjs`）：
+
+- **依赖坑**：`@vitejs/plugin-vue` 不能升到 `6.1.2`——它从 vite 导入 `isFileLoadingAllowed`，VitePress 1.6.4 内部锁的 vite@5 不提供该导出，会导致 `pnpm docs:build` 直接失败；保持 `6.0.5`。
+- **Vapor 收益（中位数，多轮交错 A/B）**：
+  - 实时数据更新（30 轮 × 50 行）：5.8ms vs 56.6ms，约 **-90%**（Vapor 细粒度 renderEffect 只 patch 变更文本，无需整表 vdom diff）
+  - 横向 virtualX 滚动 60 帧：12.5ms vs 17.2ms，约 **-27%**
+  - DOM mutation 数：纵向 1404 vs 3972、横向 190 vs 542，均约 **-65%**
+  - 纵向 10K 滚动 60 帧 JS 耗时、各类 mount 耗时：两者在噪声内（±10~15%），无显著差异
+- **happy-dom 单测不可用**：vitest 默认解析 `vue` 的 node/CJS 入口（无 `template`/`defineVaporComponent` 导出）；强行 alias 到 esm-bundler 后，happy-dom 的 `<template>.innerHTML` 无法解析 `<tr>/<td>` 等表格元素（`firstChild` 为文本），Vapor `template()` 直接 `cloneNode` null 崩溃。Vapor 组件只能靠真实浏览器验证。
+- **`browserPerf.mjs` 失效**：它依赖 vdom 的 `el.__vueParentComponent` 挂载点 hook `render`，Vapor 组件实例不挂该属性；且宿主 App 是 vdom，需 `app.use(vaporInteropPlugin)`（已补到 `test/perf/browser-app/main.ts`）。

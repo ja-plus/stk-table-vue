@@ -23,9 +23,8 @@
     </div>
 </template>
 
-<script lang="ts" setup>
+<script lang="ts" setup vapor>
 import { watch } from 'vue';
-
 const props = defineProps<{
     /** 当前是否选中 */
     checked?: boolean;

@@ -4,7 +4,7 @@
     </span>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" vapor>
 defineProps<{
     /** 行所处层级（根为 0），决定缩进宽度，也决定引导线覆盖的格数（只画祖先各格 0..level-1）；未传入按 0 处理 */
     level?: number;

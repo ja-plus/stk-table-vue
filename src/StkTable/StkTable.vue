@@ -335,7 +335,7 @@ export default {
 };
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" vapor>
 /**
  * StkTable 主组件（Vue 3 / Vue 2.7）
  *

@@ -2,7 +2,7 @@
     <span v-bind="foldAttr" :class="stateClass" :aria-expanded="state === 'icon' ? Boolean(expanded) : undefined"></span>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" vapor>
 import { computed } from 'vue';
 const props = defineProps<{
     /** 是否可展开 */
