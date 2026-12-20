@@ -12,7 +12,7 @@
     ></div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" vapor>
 defineProps<{
     /** 滑块方向 */
     direction: 'vertical' | 'horizontal';

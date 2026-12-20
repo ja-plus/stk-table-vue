@@ -23,7 +23,7 @@
     </div>
 </template>
 
-<script lang="ts" setup>
+<script lang="ts" setup vapor>
 import { computed, watch } from 'vue';
 
 const props = defineProps<{

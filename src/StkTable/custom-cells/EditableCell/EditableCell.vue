@@ -5,7 +5,7 @@
     </div>
 </template>
 
-<script lang="ts" setup>
+<script lang="ts" setup vapor>
 import type { CustomCellProps } from '../../types';
 import { computed, nextTick, ref, watch } from 'vue';
 

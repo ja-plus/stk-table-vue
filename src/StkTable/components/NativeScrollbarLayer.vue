@@ -31,7 +31,7 @@
     </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" vapor>
 import { onBeforeUnmount, ref, watch } from 'vue';
 
 defineProps<{

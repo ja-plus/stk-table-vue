@@ -8,7 +8,7 @@
     </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" vapor>
 import type { CustomCellProps } from '../types';
 import TreeFoldIcon from './TreeFoldIcon.vue';
 import TreeIndent from './TreeIndent.vue';

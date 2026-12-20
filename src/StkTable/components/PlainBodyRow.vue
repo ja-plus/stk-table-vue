@@ -8,7 +8,7 @@
     </tr>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" vapor>
 import type { PrivateRowDT, StkTableColumn } from '../types';
 
 defineProps<{
