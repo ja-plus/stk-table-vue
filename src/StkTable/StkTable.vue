@@ -1756,7 +1756,6 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
         };
     }
 
-    const cellKey = cellKeyGen(row, col);
     const style = cellStyleMap.value[TagType.TD].get(colKey);
     const fixedCls = fixedColClassMap.value.get(colKey);
 
@@ -1770,12 +1769,15 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
     // 完整路径：直接拼接字符串
     let cls = getTDBaseClass(col, fixedCls);
 
-    if (col.mergeCells) {
-        if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
-        if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
+    // cellKey 只在合并列或单元格选中路径下使用；普通列快速路径不生成，避免每帧每格字符串拼接
+    if (col.mergeCells || props.cellActive) {
+        const cellKey = cellKeyGen(row, col);
+        if (col.mergeCells) {
+            if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
+            if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
+        }
+        if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
     }
-
-    if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
 
     // // area selection style
     // if (areaSelectionConfig.value.enabled) {

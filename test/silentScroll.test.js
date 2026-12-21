@@ -108,3 +108,22 @@ test('experimental.scrollY 模式：translateY 仍随滚动响应更新', async 
     await wrapper.vm.$nextTick();
     expect(wrapper.find('tbody.stk-tbody-main').attributes('style')).toContain('translateY(0px)');
 });
+
+
+test('scrollbar DOM 模式：窗内微滚动不触发组件重渲染', async () => {
+    const wrapper = mount(StkTable, {
+        props: { rowKey: 'id', virtual: true, columns, dataSource: data, scrollbar: true },
+    });
+    mockContainerHeight(wrapper, 300);
+    // 让初始 scrollbar 显示状态（showScrollbar）落定后再开始计数
+    await nextFrame();
+    await wrapper.vm.$nextTick();
+
+    await scrollYTo(wrapper, 5 * ROW_HEIGHT);
+    const getRenderCount = countRenders(wrapper);
+
+    // 滚动位置变化但虚拟窗口不变：showScrollbar 的显示状态也未变，不应触发整表重渲染
+    await scrollYTo(wrapper, 5 * ROW_HEIGHT + 10);
+
+    expect(getRenderCount()).toBe(0);
+});
