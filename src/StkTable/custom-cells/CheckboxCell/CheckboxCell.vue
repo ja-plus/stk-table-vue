@@ -54,7 +54,7 @@ function handleChange(e: any) {
     let checked: boolean;
     if (typeof e === 'boolean') {
         checked = e;
-    } else if (e?.target?.checked !== undefined) {
+    } else if (e?.target?.checked !== void 0) {
         checked = e.target.checked;
     } else {
         checked = !!e;

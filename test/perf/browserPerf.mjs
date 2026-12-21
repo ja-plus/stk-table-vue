@@ -273,7 +273,7 @@ async function measureRowUpdates(page, index, updates) {
         if (r.renders > 0) console.log(`  render 平均单次: ${(r.renderTimeTotal / r.renders).toFixed(2)}ms`);
         // 纵向场景的窗口变化不在横向指纹里，这一行只对横向场景有意义
         if (r.trackWindow) console.log(`  窗口变化帧: ${r.windowChangedFrames}  其中窗口未变却重渲染: ${r.rendersWithoutWindowChange}`);
-        if (r.updateTimeTotal !== undefined) {
+        if (r.updateTimeTotal !== void 0) {
             console.log(`  ${r.updates} 次更新 update→nextTick 累计: ${r.updateTimeTotal}ms  平均: ${(r.updateTimeTotal / r.updates).toFixed(2)}ms`);
         }
         console.log();

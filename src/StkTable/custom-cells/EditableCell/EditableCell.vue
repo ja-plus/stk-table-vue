@@ -22,7 +22,7 @@ const editing = computed(() => isEditing.value);
 
 const displayValue = computed(() => {
     const v = props.cellValue;
-    return v !== undefined && v !== null ? v : '';
+    return v !== void 0 && v !== null ? v : '';
 });
 
 watch(

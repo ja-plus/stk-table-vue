@@ -11,7 +11,7 @@ scrollTo();
 scrollTo(20);
 scrollTo(null, 10);
 scrollTo(20, null);
-scrollTo(undefined, undefined);
+scrollTo(void 0, void 0);
 
 // —— options 重载各合法形态
 scrollTo({});

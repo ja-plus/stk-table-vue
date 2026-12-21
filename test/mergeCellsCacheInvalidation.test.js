@@ -21,14 +21,14 @@ describe('mergeCells colIndex 缓存失效', () => {
                 key: 'C',
                 dataIndex: 'A',
                 width: 100,
-                mergeCells: ({ row, col }) => (row.mergeCol === col.dataIndex ? { colspan: 2 } : undefined),
+                mergeCells: ({ row, col }) => (row.mergeCol === col.dataIndex ? { colspan: 2 } : void 0),
             },
             {
                 title: 'B',
                 key: 'A',
                 dataIndex: 'B',
                 width: 100,
-                mergeCells: ({ row, col }) => (row.mergeCol === col.dataIndex ? { colspan: 2 } : undefined),
+                mergeCells: ({ row, col }) => (row.mergeCol === col.dataIndex ? { colspan: 2 } : void 0),
             },
             { title: 'C', key: 'B', dataIndex: 'C', width: 100 },
         ];
@@ -43,14 +43,14 @@ describe('mergeCells colIndex 缓存失效', () => {
         });
         expect(getRowCells(wrapper, '1')).toEqual([
             { key: 'A', rowspan: '1', colspan: '2' },
-            { key: 'C', rowspan: undefined, colspan: undefined },
+            { key: 'C', rowspan: void 0, colspan: void 0 },
         ]);
 
         // 同批切换 colKey='key'（列键变为 C / A / B）并替换数据源：B 列（键 A）现在合并覆盖 C 列（键 B）
         await wrapper.setProps({ colKey: 'key', dataSource: makeRows('B') });
         await wrapper.vm.$nextTick();
         expect(getRowCells(wrapper, '1')).toEqual([
-            { key: 'C', rowspan: undefined, colspan: undefined },
+            { key: 'C', rowspan: void 0, colspan: void 0 },
             { key: 'A', rowspan: '1', colspan: '2' },
         ]);
     });
@@ -62,7 +62,7 @@ describe('mergeCells colIndex 缓存失效', () => {
                 title: 'name',
                 dataIndex: 'name',
                 width: 100,
-                mergeCells: ({ row }) => (row.rowspan ? { rowspan: row.rowspan } : undefined),
+                mergeCells: ({ row }) => (row.rowspan ? { rowspan: row.rowspan } : void 0),
             },
             { title: 'age', dataIndex: 'age', width: 80 },
         ];

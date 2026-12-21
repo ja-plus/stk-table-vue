@@ -939,7 +939,7 @@ const SRBRBottomHeight = computed(() => {
 });
 
 const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => {
-    const options = typeof props.scrollbar === 'object' ? props.scrollbar : undefined;
+    const options = typeof props.scrollbar === 'object' ? props.scrollbar : void 0;
     const mode: ScrollbarMode = options ? (options.enabled === false ? 'native' : (options.mode ?? 'dom')) : props.scrollbar === true ? 'dom' : 'native';
     return { minHeight: 20, minWidth: 20, width: 8, height: 8, ...options, mode, enabled: mode !== 'native' };
 });
@@ -1479,11 +1479,11 @@ function rowKeyGen(row: DT | null | undefined) {
     if (!row) return row;
 
     let key = rowKeyGenCache.get(row);
-    if (key !== undefined) return key;
+    if (key !== void 0) return key;
 
     // Check for cached key in row object
     const cachedRowKey = (row as PrivateRowDT).__R_K__;
-    if (cachedRowKey !== undefined) {
+    if (cachedRowKey !== void 0) {
         rowKeyGenCache.set(row, cachedRowKey);
         return cachedRowKey;
     }
@@ -2186,13 +2186,13 @@ function resolveScrollAxis(
     resolveByIndex: (index: number) => number | null,
     resolveByKey: (key: string | number) => number | null,
 ): number | null {
-    if (target === undefined) return null;
+    if (target === void 0) return null;
     if (typeof target === 'number') return target;
     let base: number | null;
-    if (target.index !== undefined) {
+    if (target.index !== void 0) {
         // index 优先于 key
         base = resolveByIndex(target.index);
-    } else if (target.key !== undefined) {
+    } else if (target.key !== void 0) {
         base = resolveByKey(target.key);
     } else {
         // 仅传 px：基准为 0
@@ -2300,9 +2300,9 @@ function scrollTo(options: ScrollToOptions): void;
 function scrollTo(options?: ScrollToOptions | number | null, leftArg?: number | null): void {
     if (!tableContainerRef.value) return;
     cancelSmoothScroll();
-    if (options === undefined || options === null || typeof options === 'number') {
+    if (options === void 0 || options === null || typeof options === 'number') {
         // 数字重载：保持既有行为
-        applyScrollPosition(options === undefined ? 0 : options, leftArg === undefined ? 0 : leftArg);
+        applyScrollPosition(options === void 0 ? 0 : options, leftArg === void 0 ? 0 : leftArg);
         return;
     }
     let top: number | null = resolveScrollAxis(options.top, resolveTopByIndex, resolveTopByKey);
