@@ -265,6 +265,33 @@ describe('行为：scrollHeight 精确化', () => {
         wrapper.unmount();
     });
 
+    test('getRowsHeight 前缀和与逐行累加一致（Fenwick 树查询）', () => {
+        const data = genData(200);
+        const wrapper = createWrapper(data);
+        const getRowsHeight = getSetupState(wrapper, 'getRowsHeight');
+        for (const count of [0, 1, 7, 50, 200, 300]) {
+            const expected = data.slice(0, count).reduce((sum, row) => sum + row.h, 0);
+            expect(getRowsHeight(count)).toBeCloseTo(expected, 10);
+        }
+        wrapper.unmount();
+    });
+
+    test('变高测量通过 data-row-i 定位并更新行高树', async () => {
+        const data = genData(50);
+        const wrapper = createWrapper(data);
+        wrapper.vm.clearAllAutoHeight();
+        await wrapper.vm.$nextTick();
+        const tr = wrapper.find('tbody tr[data-row-key="k0"]');
+        expect(tr.exists()).toBe(true);
+        Object.defineProperty(tr.element, 'offsetHeight', { configurable: true, value: 60 });
+        wrapper.vm.initVirtualScrollY();
+        const info = getSetupState(wrapper, 'getRowHeightCacheInfo')();
+        expect(info.mapKeys).toContain('k0');
+        const estimatedTotal = data.reduce((s, r) => s + r.h, 0);
+        expect(info.total).toBeCloseTo(estimatedTotal - data[0].h + 60, 10);
+        wrapper.unmount();
+    });
+
     test('视口下方占位高度等于剩余行高度之和（由累计和推导）', () => {
         const data = genData(200);
         const wrapper = createWrapper(data);
@@ -308,6 +335,18 @@ describe('行为：setAutoHeight / clearAllAutoHeight 语义', () => {
         wrapper.vm.setAutoHeight('not-exist', 999);
         wrapper.vm.initVirtualScrollY();
         expect(getContentHeight(wrapper)).toBe(estimatedTotal + HEADER_HEIGHT);
+        wrapper.unmount();
+    });
+
+    test('数据替换后 setAutoHeight 仍能懒构建索引并更新总高', async () => {
+        const wrapper = createWrapper(genData(100, 'old-'));
+        const newData = genData(50, 'new-');
+        await wrapper.setProps({ dataSource: newData });
+        wrapper.vm.initVirtualScrollY();
+        const before = getContentHeight(wrapper);
+        wrapper.vm.setAutoHeight('new-0', 120);
+        wrapper.vm.initVirtualScrollY();
+        expect(getContentHeight(wrapper)).toBeCloseTo(before - newData[0].h + 120, 10);
         wrapper.unmount();
     });
 
