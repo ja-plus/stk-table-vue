@@ -131,3 +131,18 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - 缓存/派生结果不要靠命令式 `clear()` 配合 `watch` 时序失效；优先让失效成为响应式依赖的一部分（版本号 `ref` + `computed`、按数据源身份分桶）。
 
 依据：`useMergeCells.ts` 为修复「取消合并后视口上方行仍按旧合并信息渲染」，把清缓存放进 `flush: 'sync'` watch 并依赖 pre watcher 求值顺序——这类时序约定脆弱且难排查，属于拿 `watch` 做缓存失效的反面例子。同期发现 `useAutoResize.ts` 有两个做同样事情的 `watch`，以及 `watch(() => tableContainerRef, ...)`（监听 ref 对象身份而非值，回调永不触发）的死代码。
+
+---
+
+## 2026-12-21 性能优化第一批：滚动帧无意义重渲染与浏览器基准扩展
+
+落地内容：
+- `useScrollbar.updateCustomScrollbar`：`showScrollbar` 仅在 x/y 布尔值真正变化时才替换对象引用。此前每帧赋新对象，模板读取 `showScrollbar.x/y` 导致开启 `scrollbar: true`（DOM 模式）时窗内微滚动也触发整表重渲染，抵消静默滚动优化。
+- `useFixedCol.updateFixedShadow`：新增 `hasFixedColumn` computed；无固定列时清空一次残留状态后直接返回，不再每帧遍历表头与分配数组；有固定列时 `fixedShadowCols/fixedBorderLeftCols/fixedCols` 做数组浅比较，内容未变不换引用，避免 `fixedColClassMap` 重算与整表重渲染。
+- `StkTable.getTDProps`：`cellKey` 延迟到合并列或 `cellActive` 分支才生成，普通列快速路径不再每帧每格做字符串拼接。
+- `test/perf/browserApp` + `browserPerf.mjs`：扩展真实 Chrome 基准场景——scrollbar DOM 模式微滚、固定列稳定区间微滚、autoRowHeight 滚动、实时 dataSource 替换（视口内/外行）；窗口指纹同时包含横向与纵向虚拟窗口。
+
+验证：
+- 新增单测：`silentScroll.test.js`（scrollbar DOM 模式窗内微滚 render=0）、`fixedColClassMapRender.test.js`（固定列稳定区间微滚 render=0）。
+- `pnpm exec vitest run`：33 文件 / 360 用例通过；`pnpm test:types` 通过。
+- `node test/perf/browserPerf.mjs`：所有断言通过；scrollbar DOM 微滚与固定列稳定区间微滚「窗口未变却重渲染」均为 0。

@@ -190,7 +190,12 @@ export function useScrollbar(
 
         const needVertical = scrollHeight > containerHeight;
         const needHorizontal = scrollWidth > containerWidth;
-        showScrollbar.value = { x: needHorizontal, y: needVertical };
+        // 仅在显示状态真正变化时替换对象：模板渲染依赖 showScrollbar.x/y，
+        // 每帧赋新对象会导致虚拟窗口未变的滚动帧也触发整表重渲染。
+        const currentShow = showScrollbar.value;
+        if (currentShow.x !== needHorizontal || currentShow.y !== needVertical) {
+            showScrollbar.value = { x: needHorizontal, y: needVertical };
+        }
 
         if (needVertical) {
             const ratio = containerHeight / scrollHeight;

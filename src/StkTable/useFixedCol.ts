@@ -8,6 +8,9 @@ import { getCalculatedColWidth } from './utils/constRefUtils';
  *  fixedShadowCols/fixedCols 加入响应式依赖，防止每次横向滚动帧都重算该 computed。 */
 const FIXED_COL_EMPTY_CLASS_MAP = new Map<UniqKey, string>();
 
+/** 无固定列时共享的空列数组，避免每次 reset 分配新数组 */
+const EMPTY_FIXED_COLS: StkTableColumn<any>[] = [];
+
 /** 仅在固定列状态变化时通知渲染，按列对象比较以识别列配置替换。 */
 function updateFixedColumns<T>(target: ShallowRef<T[]>, columns: T[]) {
     const previous = target.value;
@@ -40,6 +43,18 @@ export function useFixedCol<DT extends Record<string, any>>(
      */
     const fixedBorderLeftCols = shallowRef<StkTableColumn<DT>[]>([]);
 
+    /** 列配置中是否存在任意 fixed 列（只依赖表头配置，跨横向滚动帧稳定） */
+    const hasFixedColumn = computed(() => {
+        const headers = tableHeaders.value;
+        for (let i = 0, len = headers.length; i < len; i++) {
+            const cols = headers[i];
+            for (let j = 0, colLen = cols.length; j < colLen; j++) {
+                if (cols[j].fixed) return true;
+            }
+        }
+        return false;
+    });
+
     /** 固定列的class */
     const fixedColClassMap = computed(() => {
         const headers = tableHeaders.value;
@@ -47,17 +62,7 @@ export function useFixedCol<DT extends Record<string, any>>(
         // 快速路径：列配置中无任何 fixed 列时，返回模块级稳定空 Map。
         // 此时不读取 fixedShadowCols/fixedCols/fixedBorderLeftCols，Vue 不会将其加入依赖，
         // 避免无固定列表格的横向滚动帧因 fixedShadowCols 刷新而重算此 computed。
-        let hasAnyFixed = false;
-        outer: for (let i = 0, len = headers.length; i < len; i++) {
-            const cols = headers[i];
-            for (let j = 0, colLen = cols.length; j < colLen; j++) {
-                if (cols[j].fixed) {
-                    hasAnyFixed = true;
-                    break outer;
-                }
-            }
-        }
-        if (!hasAnyFixed) return FIXED_COL_EMPTY_CLASS_MAP;
+        if (!hasFixedColumn.value) return FIXED_COL_EMPTY_CLASS_MAP;
 
         const colMap = new Map();
         const fixedShadowColsValue = fixedShadowCols.value;
@@ -119,6 +124,14 @@ export function useFixedCol<DT extends Record<string, any>>(
 
     /** 滚动条变化时，更新需要展示阴影的列 */
     function updateFixedShadow(virtualScrollX?: Ref<VirtualScrollXStore>) {
+        // 无固定列：无需关心横向滚动位置，清空一次残留状态后直接返回，
+        // 避免每个横向滚动帧遍历全表头、分配临时数组并给响应式 ref 赋新引用。
+        if (!hasFixedColumn.value) {
+            updateFixedColumns(fixedShadowCols, EMPTY_FIXED_COLS);
+            updateFixedColumns(fixedBorderLeftCols, EMPTY_FIXED_COLS);
+            updateFixedColumns(fixedCols, EMPTY_FIXED_COLS);
+            return;
+        }
         const fixedColsTemp: StkTableColumn<DT>[] = [];
         const getFixedColPositionValue = getFixedColPosition.value;
         let clientWidth, scrollLeft;
@@ -180,6 +193,8 @@ export function useFixedCol<DT extends Record<string, any>>(
 
         if (props.fixedColShadow) {
             updateFixedColumns(fixedShadowCols, leftShadowCol.concat(rightShadowCol).filter(Boolean));
+        } else {
+            updateFixedColumns(fixedShadowCols, EMPTY_FIXED_COLS);
         }
 
         // rightShadowCol 是每层最靠左的、已遮挡内容的右固定列，正是需要绘制左边框的列
