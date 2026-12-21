@@ -55,7 +55,7 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
         // 保留当前画面中的位移。复测布局前再取消旧动画，同一批渲染只播放最后一次操作。
         const first = measure(before);
         const keyAttr = horizontal ? 'data-col-key' : 'data-row-key';
-        const incoming = draggedItem && !before.some(el => el.getAttribute(keyAttr) === draggedItem.key) ? draggedItem : undefined;
+        const incoming = draggedItem && !before.some(el => el.getAttribute(keyAttr) === draggedItem.key) ? draggedItem : void 0;
         // 跨窗口换列会改变横向占位宽度，滚动位置稳定时仍可用保留节点的实测位置做补间。
         const anchors = measure(select(table, TOP_ANCHORS));
         const { scrollTop, scrollLeft } = root;

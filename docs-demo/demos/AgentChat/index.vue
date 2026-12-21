@@ -180,9 +180,9 @@ function updateMessage(id: number, patch: Partial<AgentMessage>) {
 }
 
 function stopWaitingTimer() {
-    if (waitingTimer !== undefined) {
+    if (waitingTimer !== void 0) {
         window.clearInterval(waitingTimer);
-        waitingTimer = undefined;
+        waitingTimer = void 0;
     }
 }
 

@@ -144,10 +144,10 @@ describe('主题切换（纯 CSS 路径）', () => {
 });
 
 describe('FLIP 位移路径（列/行交换、展开收起）', () => {
-    test.each([undefined, true, { rowExpand: true }])('viewTransition=%j：展开时新行淡入、下方行位移', async viewTransition => {
+    test.each([void 0, true, { rowExpand: true }])('viewTransition=%j：展开时新行淡入、下方行位移', async viewTransition => {
         const stubs = installFlipStubs();
         try {
-            const wrapper = mountTable(viewTransition === undefined ? {} : { viewTransition });
+            const wrapper = mountTable(viewTransition === void 0 ? {} : { viewTransition });
             await flush();
             wrapper.vm.setRowExpand('r1', true);
             await flush();
@@ -453,7 +453,7 @@ describe('列宽调整 FLIP', () => {
     }
 
     test('默认不播放：未配置 colResize 时松手无动画，宽度与事件照常生效', async () => {
-        const { animations, wrapper, emitted } = await dragResizer(undefined);
+        const { animations, wrapper, emitted } = await dragResizer(void 0);
         expect(animations.length).toBe(0);
         expect(emitted).toBeTruthy();
         expect(wrapper.props('columns')[0].width).toBe('160px');
@@ -708,7 +708,7 @@ describe('viewTransition 默认值与配置语义', () => {
     });
 
     test('主题开关：未配置 / true 开启，false 关闭，对象需显式 theme: true', () => {
-        expect(isThemeTransitionOn(undefined)).toBe(true);
+        expect(isThemeTransitionOn(void 0)).toBe(true);
         expect(isThemeTransitionOn(true)).toBe(true);
         expect(isThemeTransitionOn(false)).toBe(false);
         expect(isThemeTransitionOn({ theme: true })).toBe(true);
@@ -717,14 +717,14 @@ describe('viewTransition 默认值与配置语义', () => {
     });
 
     test.each([
-        [undefined, ''],
+        [void 0, ''],
         [true, ''],
         [{ theme: true }, ''],
         [false, '0s'],
         [{ theme: false }, '0s'],
         [{ colResize: true }, '0s'],
     ])('viewTransition=%j 时根节点 --stk-theme-duration 为 %j', async (viewTransition, expected) => {
-        const wrapper = mountTable(viewTransition === undefined ? {} : { viewTransition });
+        const wrapper = mountTable(viewTransition === void 0 ? {} : { viewTransition });
         await flush();
         expect(wrapper.element.style.getPropertyValue('--stk-theme-duration')).toBe(expected);
         wrapper.unmount();

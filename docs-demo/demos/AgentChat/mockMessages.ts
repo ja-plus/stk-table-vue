@@ -328,7 +328,7 @@ export function createMockMessages(total = 240): AgentMessage[] {
                 time: nextTime(),
                 status: 'done',
                 meta: isAssistant ? model : step.meta,
-                model: isAssistant ? model : undefined,
+                model: isAssistant ? model : void 0,
             });
         }
         roundIndex++;

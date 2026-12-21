@@ -167,7 +167,7 @@ export function useThDrag(props: any, emits: any, colKeyGen: ColKeyGen, runFlip:
 
     /** 列拖动交换顺序 */
     function handleColOrderChange(dragStartKey: string | undefined, dragEndKey: string | undefined) {
-        if (dragStartKey === undefined || dragEndKey === undefined) return;
+        if (dragStartKey === void 0 || dragEndKey === void 0) return;
 
         if (dragConfig.value.mode !== 'none') {
             const columns: StkTableColumn<any>[] = props.columns.slice();

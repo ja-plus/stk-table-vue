@@ -19,7 +19,7 @@ function prefersReducedMotion() {
 
 function supportsEasing(easing: string) {
     let ok = easingSupport.get(easing);
-    if (ok === undefined) {
+    if (ok === void 0) {
         ok = typeof CSS !== 'undefined' && !!CSS.supports?.('animation-timing-function', easing);
         easingSupport.set(easing, ok);
     }
@@ -28,7 +28,7 @@ function supportsEasing(easing: string) {
 
 /** 返回当前操作的动画选项。关闭、参数无效或偏好减少动效时跳过动画。 */
 export function getTransitionOptions(config: ViewTransitionProps['viewTransition'], kind: FlipKind) {
-    const flags = typeof config === 'object' ? config : undefined;
+    const flags = typeof config === 'object' ? config : void 0;
     // colResize 默认关闭：列宽调整是高频操作，只有显式配置才播放
     if (kind === 'colResize' ? flags?.colResize !== true : config !== true && !flags?.[kind]) return;
 

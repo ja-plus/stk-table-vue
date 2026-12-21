@@ -131,7 +131,7 @@ export function useScrollbar(
     let isMobileDevice = false;
 
     const throttledUpdateScrollbar = throttle(() => {
-        nativeSize = undefined;
+        nativeSize = void 0;
         updateCustomScrollbar();
     }, 200);
     // Use requestAnimationFrame for smoother scrollbar dragging performance

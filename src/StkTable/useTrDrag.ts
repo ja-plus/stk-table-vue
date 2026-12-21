@@ -125,7 +125,7 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
                 }
                 dataSourceCopy.value = dataSourceTemp;
             };
-            runFlip('rowOrderChange', reorder, key === undefined ? undefined : { key, direction: sourceIndex < endIndex ? 1 : -1 });
+            runFlip('rowOrderChange', reorder, key === void 0 ? void 0 : { key, direction: sourceIndex < endIndex ? 1 : -1 });
         }
         emits('row-order-change', sourceIndex, endIndex);
     }

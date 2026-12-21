@@ -15,7 +15,7 @@ function extractFilterOptions(dataSource: any[], columnKey: string): FilterOptio
 
     dataSource.forEach(row => {
         const val = row[columnKey];
-        if (val !== undefined && val !== null) {
+        if (val !== void 0 && val !== null) {
             uniqueValues.add(val);
         }
     });
@@ -106,7 +106,7 @@ export function createFilterCell(option?: CreateFilterCellOption) {
                                 getOptions: getResolvedOptions,
                                 onChange: handleChange,
                             },
-                            component ? { default: () => [h(component, props)] } : undefined,
+                            component ? { default: () => [h(component, props)] } : void 0,
                         );
                 },
             }),
