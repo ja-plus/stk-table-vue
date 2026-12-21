@@ -1,4 +1,4 @@
-import { ComputedRef, Ref, computed, ref, ShallowRef, watch } from 'vue';
+import { ComputedRef, Ref, computed, shallowRef, ShallowRef, watch } from 'vue';
 import { MergeCellsCache } from './mergeCellsCache';
 import { ColKeyGen, MergeCellsParam, PrivateRowDT, PrivateStkTableColumn, RowActiveOption, RowKeyGen, UniqKey } from './types';
 import { pureCellKeyGen } from './utils';
@@ -33,18 +33,20 @@ export function useMergeCells(
      * - key: rowKey
      * - value: colKey Set
      */
-    const hiddenCellMap = ref<Record<UniqKey, Set<UniqKey>> | null>(null);
+    // 仅整体替换并整体读取，使用 shallowRef 避免深层响应式代理；
+    // 内部 Set 在 buildHiddenCellMap 中同步填充完成，无需逐项触发依赖。
+    const hiddenCellMap = shallowRef<Record<UniqKey, Set<UniqKey>> | null>(null);
     /**
      * hover other row and rowspan cell should be highlighted
      * - key: rowKey
      * - value: cellKey Set
      */
-    const hoverRowMap = ref<Record<UniqKey, Set<string>>>({});
+    const hoverRowMap = shallowRef<Record<UniqKey, Set<string>>>({});
 
     /** hover current row , which rowspan cells should be highlight */
-    const hoverMergedCells = ref(new Set<string>());
+    const hoverMergedCells = shallowRef(new Set<string>());
     /** click current row , which rowspan cells should be highlight */
-    const activeMergedCells = ref(new Set<string>());
+    const activeMergedCells = shallowRef(new Set<string>());
 
     /** colKey → 表头列索引映射（表头或 colKey 方案变化时自动重建） */
     const colKeyToIndexMap = computed(() => {

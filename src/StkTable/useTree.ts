@@ -57,7 +57,7 @@ export function useTree(
      * en: Whether a row is expandable: children exist, or in lazy mode the data marks hasChildren
      */
     function isExpandable(row: DT): boolean {
-        if (row.children !== undefined) return true;
+        if (row.children !== void 0) return true;
         if (!isLazy()) return false;
         const { hasChildField }: TreeConfig = props.treeConfig;
         return Boolean((row as any)[hasChildField || 'hasChildren']);
@@ -344,9 +344,9 @@ export function useTree(
         // }
     }
 
-    function recursionFlat(data: DT[] | undefined, level: number, parent?: DT): DT[] {
-        if (!data) return [];
-        let result: DT[] = [];
+    /** 递归展平并写入共享结果数组：避免每层 concat 复制导致深/宽树 O(n²) */
+    function recursionFlat(data: DT[] | undefined, level: number, parent: DT | undefined, result: DT[]) {
+        if (!data) return;
         for (let i = 0; i < data.length; i++) {
             const item = data[i];
             result.push(item);
@@ -366,11 +366,9 @@ export function useTree(
                 }
             }
             if (item.__T_EXP__) {
-                const res = recursionFlat(item.children, level + 1, item);
-                result = result.concat(res);
+                recursionFlat(item.children, level + 1, item, result);
             }
         }
-        return result;
     }
 
     /**
@@ -380,7 +378,8 @@ export function useTree(
      * @returns
      */
     function flatTreeData(data: DT[]) {
-        const result = recursionFlat(data, 0);
+        const result: DT[] = [];
+        recursionFlat(data, 0, void 0, result);
         isFirstLoad = false;
         return result;
     }
@@ -397,19 +396,24 @@ export function useTree(
         }
     }
 
+    /** 收集展开节点后代到共享结果数组：避免逐层 concat 造成 O(n²) 复制 */
+    function collectExpandedChildren(row: DT, level: number, result: DT[]) {
+        if (!row.children) return;
+        for (let i = 0; i < row.children.length; i++) {
+            const child = row.children[i];
+            result.push(child);
+            const childLv = level + 1;
+            if (child.__T_EXP__ && child.children) {
+                collectExpandedChildren(child, childLv, result);
+            } else {
+                setNodeExpanded(child, false, childLv, row);
+            }
+        }
+    }
+
     function expandNode(row: DT, level: number) {
-        let result: DT[] = [];
-        row.children &&
-            row.children.forEach((child: DT) => {
-                result.push(child);
-                const childLv = level + 1;
-                if (child.__T_EXP__ && child.children) {
-                    const res = expandNode(child, childLv);
-                    result = result.concat(res);
-                } else {
-                    setNodeExpanded(child, false, childLv, row);
-                }
-            });
+        const result: DT[] = [];
+        collectExpandedChildren(row, level, result);
         return result;
     }
 

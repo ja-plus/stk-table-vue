@@ -146,3 +146,37 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - 新增单测：`silentScroll.test.js`（scrollbar DOM 模式窗内微滚 render=0）、`fixedColClassMapRender.test.js`（固定列稳定区间微滚 render=0）。
 - `pnpm exec vitest run`：33 文件 / 360 用例通过；`pnpm test:types` 通过。
 - `node test/perf/browserPerf.mjs`：所有断言通过；scrollbar DOM 微滚与固定列稳定区间微滚「窗口未变却重渲染」均为 0。
+
+---
+
+## 2026-12-21 性能优化第二批：autoRowHeight 建树/索引与树形展平 O(n²) 修复
+
+落地内容（保持最小改动）：
+- `useVirtualScroll` 行高树缓存 `keyIndex` 改为懒构建（`Map | null`）：首次挂载/数据替换不再为全量行 eager 构建 `String(rowKeyGen(row))` 映射；仅 `setAutoHeight` 按 rowKey 定位或测量兜底时按需构建。
+- `getAutoRowHeight` 在 `autoRowHeightMap` 为空时跳过 `rowKeyGen`/`String`/Map 查询（变高建树逐行调用是挂载热点）；建树循环不再创建全量 keyIndex Map，修剪仅在已有实测行高时执行。
+- 变高测量优先用 `tr.dataset.rowI` 定位绝对行索引，`tr.offsetHeight` 单次读取；异常才回退懒 keyIndex。
+- `getRowsHeight` 在变高/展开行模式下改为 Fenwick 树 `query(count)` O(log n)。
+- `useTree` 的 `recursionFlat` 与 `expandNode` 改为共享结果数组 push，消除逐层 `concat` 的 O(n²) 复制；顺序与层级语义不变。
+
+说明：曾实现过常量高度 `buildUniform` 快速通道与独立高度求值分支（50K mount 约 246→116ms），
+但代码量偏大；已按简洁优先回退为上面的最小实现，仍保留明显收益。
+
+验证与基准（happy-dom `scrollPerf.test.js`，基线与改动交替 3 轮取中位数）：
+- autoRowHeight_10k mount：45.0ms → 34.1ms
+- autoRowHeight_50k mount：246.0ms → 180.5ms
+- autoRowHeight 滚动重算（scrollMid/scrollDeep）保持 0.02~0.03ms；setHeight 微秒级波动属噪声
+- 新增单测：`autoRowHeightVirtualScroll.test.js`（getRowsHeight 树查询、data-row-i 测量、数据替换后 setAutoHeight 懒索引）、`treeFlattenOrder.test.js`（先序展平/expandNode 顺序）
+- `pnpm exec vitest run`：34 文件 / 366 用例通过；`pnpm test:types` 通过；`node test/perf/browserPerf.mjs` 通过。
+
+---
+
+## 2026-12-21 合并单元格路径优化
+
+落地内容：
+- `useMergeCells`：`hiddenCellMap` / `hoverRowMap` / `hoverMergedCells` / `activeMergedCells` 改用 `shallowRef`，避免深层响应式代理；`hiddenCellMap`/`hoverRowMap` 只在 `buildHiddenCellMap` 中整体替换并同步填充完成，无需逐项响应。
+- `useMaxRowSpan.updateMaxRowSpan`：每行先求局部最大 rowspan，只有 `>1` 的行才调用 `rowKeyGen` 并写入 Map，普通行跳过 rowKeyGen/Map 操作。
+- 未把 `updateMaxRowSpan` 接到共享 `mergeCellsCache`：那会让挂载时创建 N × 合并列数的缓存条目，增加内存与 GC；当前优化保持零额外缓存条目。
+- 新增 `test/mergeCellsHover.test.js` 回归 shallowRef 下合并单元格 hover/active 类更新。
+
+验证：
+- A/B（与上一提交对照，happy-dom scrollPerf 3 轮中位数）：合并类场景 mount 小幅下降（如 `mergeCells_colspan` 15.25→13.38ms、`all_features` 20.4→19.13ms），滚动重算维持 0.01~0.02ms；测试全量通过。

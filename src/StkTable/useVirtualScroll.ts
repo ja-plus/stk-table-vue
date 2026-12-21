@@ -633,38 +633,55 @@ export function useVirtualScroll(
     let rowHeightTreeCache: {
         data: PrivateRowDT[] | null;
         tree: RowHeightFenwickTree;
-        keyIndex: Map<string, number>;
+        keyIndex: Map<string, number> | null;
         heightFn: ((row?: PrivateRowDT) => number) | null;
     } = {
         data: null,
         tree: new RowHeightFenwickTree(0),
-        keyIndex: new Map(),
+        keyIndex: null,
         heightFn: null,
     };
+
+    /** 懒构建 rowKey → index 映射（仅 setAutoHeight 按 rowKey 定位或测量兜底时使用） */
+    function getRowHeightKeyIndex(cache: typeof rowHeightTreeCache) {
+        if (cache.keyIndex) return cache.keyIndex;
+        const map = new Map<string, number>();
+        const data = cache.data;
+        if (data) {
+            for (let i = 0; i < data.length; i++) map.set(String(rowKeyGen(data[i])), i);
+        }
+        cache.keyIndex = map;
+        return map;
+    }
 
     /**
      * 获取行高 Fenwick 树缓存。dataSourceCopy 引用或行高函数变化（如 rowHeight / expectedHeight prop 变更）时 O(n) 重建：
      * 各行高度取 getRowHeightFn(row) 当前值（实测/setAutoHeight 值 → expectedHeight → 默认行高），
      * 并顺带修剪 autoRowHeightMap（删除不在新数据中的行键，防止内存无限残留）。
+     * keyIndex 不再 eager 构建：避免 50K 行首次挂载/数据替换时的大量字符串键与 Map 开销。
      */
     function getRowHeightTreeCache(data: PrivateRowDT[]) {
         const heightFn = getRowHeightFn.value;
         if (rowHeightTreeCache.data === data && rowHeightTreeCache.heightFn === heightFn) return rowHeightTreeCache;
         const len = data.length;
         const heights = new Float64Array(len);
-        const keyIndex = new Map<string, number>();
+        const seenKeys = autoRowHeightMap.size ? new Set<string>() : null;
         for (let i = 0; i < len; i++) {
             const row = data[i];
-            keyIndex.set(String(rowKeyGen(row)), i);
             heights[i] = heightFn(row);
+            if (seenKeys) {
+                const key = String(rowKeyGen(row));
+                if (autoRowHeightMap.has(key)) seenKeys.add(key);
+            }
+        }
+        if (seenKeys) {
+            for (const key of autoRowHeightMap.keys()) {
+                if (!seenKeys.has(key)) autoRowHeightMap.delete(key);
+            }
         }
         const tree = new RowHeightFenwickTree(len);
         tree.build(heights);
-        // 修剪：不在新数据中的行键的行高（仅发生在数据变化的低频时刻）
-        for (const key of autoRowHeightMap.keys()) {
-            if (!keyIndex.has(key)) autoRowHeightMap.delete(key);
-        }
-        rowHeightTreeCache = { data, tree, keyIndex, heightFn };
+        rowHeightTreeCache = { data, tree, keyIndex: null, heightFn };
         return rowHeightTreeCache;
     }
 
@@ -673,7 +690,7 @@ export function useVirtualScroll(
         return {
             mapSize: autoRowHeightMap.size,
             mapKeys: [...autoRowHeightMap.keys()],
-            cacheSize: rowHeightTreeCache.keyIndex.size,
+            cacheSize: rowHeightTreeCache.tree.size,
             total: rowHeightTreeCache.tree.total,
         };
     }
@@ -683,7 +700,10 @@ export function useVirtualScroll(
         const key = String(rowKey);
         // 行在当前数据中则对树做单点更新，使定位/总高立即生效；行键不在当前数据中时仅更新 Map
         const cache = rowHeightTreeCache;
-        const idx = cache.data === dataSourceCopy.value ? cache.keyIndex.get(key) : void 0;
+        let idx: number | undefined;
+        if (cache.data === dataSourceCopy.value && cache.data) {
+            idx = getRowHeightKeyIndex(cache).get(key);
+        }
         const row = idx === void 0 || !cache.data ? void 0 : cache.data[idx];
         const oldHeight = row ? getRowHeightFn.value(row) : 0;
         if (!height) {
@@ -702,7 +722,7 @@ export function useVirtualScroll(
 
     /**
      * 前 count 行的累计高度（即第 count 行（0 起始）顶部的偏移量）。
-     * 固定行高直接相乘；变高/展开行逐行累加（实测/setAutoHeight 值 → expectedHeight → rowHeight）。
+     * 固定行高直接相乘；变高/展开行直接查 Fenwick 树前缀和 O(log n)（与逐行累加同源）。
      */
     function getRowsHeight(count: number) {
         const data = dataSourceCopy.value;
@@ -710,19 +730,15 @@ export function useVirtualScroll(
         if (end <= 0) return 0;
         const heightFn = getRowHeightFn.value;
         if (!props.autoRowHeight && !hasExpandCol.value) return end * heightFn();
-        let sum = 0;
-        for (let i = 0; i < end; i++) {
-            sum += heightFn(data[i]);
-        }
-        return sum;
+        return getRowHeightTreeCache(data).tree.query(end);
     }
 
     function getAutoRowHeight(row?: PrivateRowDT) {
         if (!row) return;
-        const rowKey = rowKeyGen(row);
-        const storedHeight = autoRowHeightMap.get(String(rowKey));
-        if (storedHeight) {
-            return storedHeight;
+        // Map 为空时跳过 rowKeyGen/String 查询：变高建树逐行调用是主要热点
+        if (autoRowHeightMap.size) {
+            const storedHeight = autoRowHeightMap.get(String(rowKeyGen(row)));
+            if (storedHeight) return storedHeight;
         }
         const expectedHeight: AutoRowHeightConfig<PrivateRowDT>['expectedHeight'] = props.autoRowHeight?.expectedHeight;
         if (expectedHeight) {
@@ -760,7 +776,7 @@ export function useVirtualScroll(
         vsValue.scrollTop = sTop;
 
         // relative 模式固定表头样式响应式依赖 scrollTop，保留触发；其余模式静默写入
-        assignVs(virtualScroll, vsValue, isRelativeMode.value ? undefined : SILENT_Y_KEYS);
+        assignVs(virtualScroll, vsValue, isRelativeMode.value ? void 0 : SILENT_Y_KEYS);
 
         if (!virtual_on.value) {
             // github #34 init
@@ -789,19 +805,24 @@ export function useVirtualScroll(
             if (autoRowHeight && trRef.value) {
                 // Batch DOM measurements for better performance
                 const trElements = trRef.value;
-                const { tree, keyIndex } = treeCache;
+                const { tree } = treeCache;
                 const heightFn = getRowHeightFn.value;
                 for (let i = 0, len = trElements.length; i < len; i++) {
                     const tr = trElements[i];
                     const rowKey = tr.dataset.rowKey;
                     if (!rowKey || autoRowHeightMap.has(rowKey)) continue;
-                    const idx = keyIndex.get(rowKey);
-                    const row = idx === void 0 ? void 0 : dataSourceCopyTemp[idx];
+                    // 优先用 tr 上已有的绝对行索引，避免按 rowKey 查 keyIndex Map
+                    let idx = Number(tr.dataset.rowI);
+                    if (!Number.isInteger(idx) || !dataSourceCopyTemp[idx]) {
+                        idx = getRowHeightKeyIndex(treeCache).get(rowKey) ?? -1;
+                    }
+                    const row = idx >= 0 ? dataSourceCopyTemp[idx] : void 0;
                     // 本次测量前树中记录的高度（实测/setAutoHeight 值或估算值）
                     const oldHeight = row ? heightFn(row) : 0;
-                    autoRowHeightMap.set(rowKey, tr.offsetHeight);
+                    const measuredHeight = tr.offsetHeight;
+                    autoRowHeightMap.set(rowKey, measuredHeight);
                     // 实测高度为 0 时有效高度不变（getAutoRowHeight 忽略 0 值），跳过树更新
-                    if (idx !== void 0 && tr.offsetHeight) tree.add(idx, tr.offsetHeight - oldHeight);
+                    if (idx >= 0 && measuredHeight) tree.add(idx, measuredHeight - oldHeight);
                 }
             }
             // calculate startIndex：树上二分，累计高度（含本行）首次 >= sTop 的行，O(log n)
@@ -988,7 +1009,7 @@ export function useVirtualScroll(
         }
 
         // relative 模式固定列样式响应式依赖 scrollLeft，保留触发；其余模式静默写入
-        const silentXKeys = isRelativeMode.value ? undefined : SILENT_X_KEYS;
+        const silentXKeys = isRelativeMode.value ? void 0 : SILENT_X_KEYS;
 
         // <= 等于是因为初始化时要赋值
         if (!props.optimizeVue2Scroll || sLeft <= scrollLeft) {
