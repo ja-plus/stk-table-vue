@@ -4,6 +4,7 @@ import { StkTable } from '@/StkTable/index';
 interface ScenarioOpts {
     colCount: number;
     rowCount: number;
+    virtual?: boolean;
     virtualX: boolean;
     fixedLeft: boolean;
     fixedRight: boolean;
@@ -17,6 +18,7 @@ declare global {
         __renderCount: number;
         __renderTimeTotal: number;
         __initScenario: (opts: ScenarioOpts) => void;
+        __prepareScenario: (opts: ScenarioOpts) => void;
         __hookStkTableRender: () => boolean;
         __getRenderStats: () => { count: number; timeTotal: number };
         __readVirtualWindow: () => string;
@@ -24,7 +26,12 @@ declare global {
     }
 }
 
-function buildApp(opts: ScenarioOpts) {
+const scenarioCache = new Map<string, { cols: any[]; data: any[] }>();
+
+function prepareScenario(opts: ScenarioOpts) {
+    const key = JSON.stringify(opts);
+    const cached = scenarioCache.get(key);
+    if (cached) return cached;
     const cols = Array.from({ length: opts.colCount }, (_, i) => ({
         dataIndex: `col${i}`,
         title: `C${i}`,
@@ -43,6 +50,13 @@ function buildApp(opts: ScenarioOpts) {
         }
         return { id: i, ...cells };
     });
+    const entry = { cols, data };
+    scenarioCache.set(key, entry);
+    return entry;
+}
+
+function buildApp(opts: ScenarioOpts) {
+    const { cols, data } = prepareScenario(opts);
 
     // 实时更新场景：用 shallowRef 持有数据源，替换数组引用模拟业务侧 dataSource = [...]
     const dataSource = shallowRef(data);
@@ -61,7 +75,7 @@ function buildApp(opts: ScenarioOpts) {
             return () =>
                 h(StkTable as any, {
                     rowKey: 'id',
-                    virtual: true,
+                    virtual: (opts as any).virtual ?? true,
                     virtualX: opts.virtualX,
                     scrollbar: opts.scrollbar ?? false,
                     autoRowHeight: opts.autoRowHeight ?? false,
@@ -89,7 +103,11 @@ let vueApp = createApp(buildApp(defaultOpts));
 vueApp.mount('#app');
 
 // Playwright 通过 window 函数驱动场景
+window.__prepareScenario = (opts: ScenarioOpts) => {
+    prepareScenario(opts);
+};
 window.__initScenario = (opts: ScenarioOpts) => {
+    (window as any).__STK_FORCE_VUE_BODY__ = (opts as any).vueBody === true;
     vueApp.unmount();
     document.getElementById('app')!.innerHTML = '';
     window.__renderCount = 0;
