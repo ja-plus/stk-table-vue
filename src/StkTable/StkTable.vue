@@ -1035,6 +1035,7 @@ const [
     setAutoHeight,
     clearAllAutoHeight,
     getRowsHeight,
+    refreshRowHeightEstimates,
     clearColWidthCache,
     virtualX_tableHeaders,
     expandRowColspan,
@@ -1127,29 +1128,21 @@ const belowViewportRowCount = computed(() => {
     return count;
 });
 
-const [
-    hiddenCellMap,
-    mergeCellsWrapper,
-    hoverMergedCells,
-    updateHoverMergedCells,
-    activeMergedCells,
-    updateActiveMergedCells,
-    aboveViewportColumnMap,
-    aboveEmptyBlocks,
-    belowPhSegments,
-] = useMergeCells(
-    rowActiveProp,
-    tableHeaderLast,
-    rowKeyGen,
-    colKeyGen,
-    virtual_dataSourcePart,
-    virtualScroll,
-    virtualX_columnPart,
-    dataSourceCopy,
-    mergeCellsCache,
-    canMergeEmptyRows,
-    belowViewportRowCount,
-);
+const [hiddenCellMap, mergeCellsWrapper, hoverMergedCells, activeMergedCells, aboveViewportColumnMap, aboveEmptyBlocks, belowPhSegments] =
+    useMergeCells(
+        computed(() => (props.rowHover ? currentHoverRowKey.value : null)),
+        computed(() => (rowActiveProp.value.enabled ? currentRowKey.value : void 0)),
+        tableHeaderLast,
+        rowKeyGen,
+        colKeyGen,
+        virtual_dataSourcePart,
+        virtualScroll,
+        virtualX_columnPart,
+        dataSourceCopy,
+        mergeCellsCache,
+        canMergeEmptyRows,
+        belowViewportRowCount,
+    );
 
 const getFixedColPosition = useGetFixedColPosition(tableHeadersForCalc, colKeyGen);
 
@@ -1929,12 +1922,7 @@ function onTbodyMouseOut(e: MouseEvent) {
     const tr = getClosestTr(target);
     if (tr && (!related || !tr.contains(related))) {
         currentHoverRow = null;
-        if (props.showTrHoverClass) {
-            currentHoverRowKey.value = null;
-        }
-        if (props.rowHover) {
-            updateHoverMergedCells(void 0);
-        }
+        currentHoverRowKey.value = null;
     }
 }
 
@@ -2079,13 +2067,7 @@ function onTrMouseOver(e: MouseEvent) {
     const row = dataSourceCopy.value[rowIndex];
     if (currentHoverRow === row) return;
     currentHoverRow = row;
-    const rowKey = tr.dataset.rowKey;
-    if (props.showTrHoverClass) {
-        currentHoverRowKey.value = rowKey || null;
-    }
-    if (props.rowHover) {
-        updateHoverMergedCells(rowKey);
-    }
+    currentHoverRowKey.value = tr.dataset.rowKey ?? null;
 }
 
 /**
@@ -2102,7 +2084,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
     if (!select) {
         currentRow.value = void 0;
         currentRowKey.value = void 0;
-        updateActiveMergedCells(true);
     } else if (typeof rowKeyOrRow === 'string') {
         const findRowByKey = (data: DT[], key: string): DT | null => {
             for (let i = 0; i < data.length; i++) {
@@ -2121,7 +2102,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
         };
 
         currentRowKey.value = rowKeyOrRow;
-        updateActiveMergedCells(false, currentRowKey.value);
         const row = findRowByKey(dataSourceCopy.value || [], rowKeyOrRow);
         if (!row) {
             console.warn('setCurrentRow failed.rowKey:', rowKeyOrRow);
@@ -2131,7 +2111,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
     } else {
         currentRow.value = rowKeyOrRow;
         currentRowKey.value = rowKeyGen(rowKeyOrRow);
-        updateActiveMergedCells(false, currentRowKey.value);
     }
     if (!option.silent) {
         emits('current-change', /** no Event */ null, select ? currentRow.value : currentRowTemp, { select });
@@ -2190,7 +2169,8 @@ function resolveScrollAxis(
     if (typeof target === 'number') return target;
     let base: number | null;
     if (target.index !== void 0) {
-        // index 优先于 key
+        // index 优先于 key，非法索引与越界索引一样跳过该轴
+        if (!Number.isInteger(target.index)) return null;
         base = resolveByIndex(target.index);
     } else if (target.key !== void 0) {
         base = resolveByKey(target.key);
@@ -2305,6 +2285,8 @@ function scrollTo(options?: ScrollToOptions | number | null, leftArg?: number | 
         applyScrollPosition(options === void 0 ? 0 : options, leftArg === void 0 ? 0 : leftArg);
         return;
     }
+    // 行定位和滚动上界共用同一份最新预估，避免两次执行用户回调。
+    if (options.top !== void 0) refreshRowHeightEstimates();
     let top: number | null = resolveScrollAxis(options.top, resolveTopByIndex, resolveTopByKey);
     let left: number | null = resolveScrollAxis(options.left, resolveLeftByIndex, resolveLeftByKey);
     if (top === null && left === null) return;

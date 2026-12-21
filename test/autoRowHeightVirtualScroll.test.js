@@ -98,6 +98,16 @@ describe('RowHeightFenwickTree', () => {
         expect(tree.query(heights.length + 10)).toBe(prefix);
     });
 
+    test('小数查询只计完整行，非法更新不改变总高和前缀和', () => {
+        const tree = new RowHeightFenwickTree(3);
+        tree.build([10, 20, 30]);
+        for (const index of [-1, 0.5, 3, NaN, Infinity]) tree.add(index, 50);
+        expect(tree.query(1.5)).toBe(10);
+        expect(tree.query(NaN)).toBe(0);
+        expect(tree.query(3)).toBe(60);
+        expect(tree.total).toBe(60);
+    });
+
     test('add 单点增量更新后前缀和仍与逐行累加一致', () => {
         const heights = genHeights(500);
         const tree = new RowHeightFenwickTree(heights.length);
@@ -292,6 +302,37 @@ describe('行为：scrollHeight 精确化', () => {
         wrapper.unmount();
     });
 
+    test('树展开后 DOM 尚未更新，按旧行键测量而不覆盖新插入的行', async () => {
+        const data = genData(50);
+        data[0].children = [{ id: 'child', h: 20 }];
+        const wrapper = createWrapper(data, { columns: [{ ...columns[0], type: 'tree-node' }] });
+        await wrapper.vm.$nextTick();
+        wrapper.vm.clearAllAutoHeight();
+        const tr = wrapper.get('tbody tr[data-row-key="k1"]').element;
+        Object.defineProperty(tr, 'offsetHeight', { configurable: true, value: 80 });
+        wrapper.vm.setTreeExpand('k0', { expand: true });
+        expect(wrapper.vm.getTableData()[1].id).toBe('child');
+        expect(tr.dataset.rowI).toBe('1');
+        wrapper.vm.initVirtualScrollY();
+        const getRowsHeight = getSetupState(wrapper, 'getRowsHeight');
+        expect(getRowsHeight(2)).toBe(30 + 20);
+        expect(getRowsHeight(3)).toBe(30 + 20 + 80);
+        wrapper.unmount();
+    });
+
+    test.each([false, true])('跨行合并回退后按最终起始行计算顶部占位（stripe=%s）', stripe => {
+        const data = genData(50);
+        const mergeCells = ({ rowIndex }) => (rowIndex === 3 ? { rowspan: 5 } : void 0);
+        const wrapper = createWrapper(data, { columns: [{ ...columns[0], mergeCells }], stripe });
+        wrapper.element.scrollTop = 180;
+        wrapper.vm.initVirtualScrollY();
+        const vs = getSetupState(wrapper, 'virtualScroll');
+        expect(vs.viewportStartIndex).toBe(5);
+        expect(vs.startIndex).toBe(stripe ? 2 : 3);
+        expect(vs.offsetTop).toBe(data.slice(0, vs.startIndex).reduce((sum, row) => sum + row.h, 0));
+        wrapper.unmount();
+    });
+
     test('视口下方占位高度等于剩余行高度之和（由累计和推导）', () => {
         const data = genData(200);
         const wrapper = createWrapper(data);
@@ -335,6 +376,42 @@ describe('行为：setAutoHeight / clearAllAutoHeight 语义', () => {
         wrapper.vm.setAutoHeight('not-exist', 999);
         wrapper.vm.initVirtualScrollY();
         expect(getContentHeight(wrapper)).toBe(estimatedTotal + HEADER_HEIGHT);
+        wrapper.unmount();
+    });
+
+    test('动态估算变化后 setAutoHeight 以树内旧高度更新，清除后恢复最新估算', () => {
+        const data = genData(100).map(row => ({ ...row, h: 30 }));
+        const wrapper = createWrapper(data);
+        data[50].h = 100;
+        wrapper.vm.setAutoHeight('k50', 110);
+        expect(getContentHeight(wrapper)).toBe(3080 + HEADER_HEIGHT);
+        wrapper.vm.scrollTo({ top: { index: 60 } });
+        expect(wrapper.element.scrollTop).toBe(1880);
+        wrapper.vm.setAutoHeight('k50', null);
+        expect(getContentHeight(wrapper)).toBe(3070 + HEADER_HEIGHT);
+        wrapper.unmount();
+    });
+
+    test('未测量行的预估高度原地变化时，scrollTo 的定位和上界都采用最新值', () => {
+        const data = genData(100).map(row => ({ ...row, h: 30 }));
+        const wrapper = createWrapper(data);
+        data[50].h = 100;
+        wrapper.vm.scrollTo({ top: { key: 'k60' } });
+        expect(wrapper.element.scrollTop).toBe(1870);
+        wrapper.vm.scrollTo({ top: 9999 });
+        expect(wrapper.element.scrollTop).toBe(3070 - 300);
+        wrapper.unmount();
+    });
+
+    test('同一批数据重建行高树时，scrollTo 不会清除待插入行的预设高度', async () => {
+        const data = genData(50);
+        const wrapper = createWrapper(data, { autoRowHeight: true });
+        wrapper.vm.clearAllAutoHeight();
+        wrapper.vm.setAutoHeight('future', 80);
+        wrapper.vm.scrollTo({ top: 100 });
+        await wrapper.setProps({ dataSource: [{ id: 'future' }, ...data] });
+        wrapper.vm.scrollTo({ top: { index: 1 } });
+        expect(wrapper.element.scrollTop).toBe(80);
         wrapper.unmount();
     });
 

@@ -1,6 +1,6 @@
-import { ComputedRef, Ref, computed, shallowRef, ShallowRef, watch } from 'vue';
+import { ComputedRef, Ref, computed, ShallowRef, watch } from 'vue';
 import { MergeCellsCache } from './mergeCellsCache';
-import { ColKeyGen, MergeCellsParam, PrivateRowDT, PrivateStkTableColumn, RowActiveOption, RowKeyGen, UniqKey } from './types';
+import { ColKeyGen, MergeCellsParam, PrivateRowDT, PrivateStkTableColumn, RowKeyGen, UniqKey } from './types';
 import { pureCellKeyGen } from './utils';
 import type { VirtualScrollStore } from './useVirtualScroll';
 
@@ -11,7 +11,8 @@ type AboveViewportCell = PrivateStkTableColumn<PrivateRowDT> | { __VT_PH__: numb
 const ABOVE_VIEWPORT_PH: AboveViewportCell = { __VT_PH__: 1 };
 
 export function useMergeCells(
-    rowActiveProp: Ref<RowActiveOption<any>>,
+    hoverRowKey: Ref<UniqKey | null>,
+    activeRowKey: Ref<UniqKey | undefined>,
     tableHeaderLast: ShallowRef<PrivateStkTableColumn<PrivateRowDT>[]>,
     rowKeyGen: RowKeyGen,
     colKeyGen: ColKeyGen,
@@ -28,25 +29,19 @@ export function useMergeCells(
     /** 视口下方合并为占位 tr 的行数（渲染 rowspan 属性修正用） */
     belowViewportRowCount: Ref<number>,
 ) {
-    /**
-     * which cell need be hidden
-     * - key: rowKey
-     * - value: colKey Set
-     */
-    // 仅整体替换并整体读取，使用 shallowRef 避免深层响应式代理；
-    // 内部 Set 在 buildHiddenCellMap 中同步填充完成，无需逐项触发依赖。
-    const hiddenCellMap = shallowRef<Record<UniqKey, Set<UniqKey>> | null>(null);
-    /**
-     * hover other row and rowspan cell should be highlighted
-     * - key: rowKey
-     * - value: cellKey Set
-     */
-    const hoverRowMap = shallowRef<Record<UniqKey, Set<string>>>({});
+    // 按当前行列窗口一次构建，computed 返回的普通对象和 Set 不做深层响应式代理。
+    // 首次渲染和仅横滚时，左扩展区也必须在生成占位 td 之前拿到完整覆盖关系。
+    const mergeMaps = computed(buildHiddenCellMap);
+    const hiddenCellMap = computed(() => mergeMaps.value?.hiddenCellMap ?? null);
 
-    /** hover current row , which rowspan cells should be highlight */
-    const hoverMergedCells = shallowRef(new Set<string>());
-    /** click current row , which rowspan cells should be highlight */
-    const activeMergedCells = shallowRef(new Set<string>());
+    // 只保存行键，换窗或合并关系变化后从新映射中读取锚点，避免高亮引用旧 Set。
+    const emptySet = new Set<string>();
+    function getMergedCells(rowKey: UniqKey | null | undefined) {
+        if (rowKey === null || rowKey === void 0) return emptySet;
+        return mergeMaps.value?.hoverRowMap[rowKey] ?? emptySet;
+    }
+    const hoverMergedCells = computed(() => getMergedCells(hoverRowKey.value));
+    const activeMergedCells = computed(() => getMergedCells(activeRowKey.value));
 
     /** colKey → 表头列索引映射（表头或 colKey 方案变化时自动重建） */
     const colKeyToIndexMap = computed(() => {
@@ -203,36 +198,14 @@ export function useMergeCells(
         { flush: 'sync' },
     );
 
-    watch([virtual_dataSourcePart, tableHeaderLast], () => {
-        buildHiddenCellMap();
-    });
-
-    /**
-     * Pre-build hiddenCellMap and hoverRowMap before rendering to avoid
-     * a two-render cycle (null → populated) that causes visual flicker.
-     *
-     * Previously, the watch set hiddenCellMap.value = null, and the map was
-     * rebuilt during rendering by mergeCellsWrapper → hideCells. This meant
-     * the first render after scroll had no hidden cells (all visible), and
-     * a second render was needed to apply merges — causing flicker/jumping.
-     */
     function buildHiddenCellMap() {
-        /**
-         * 无合并列快速通道：mergeCells 是可选特性，多数表格没有合并单元格，
-         * 不应为此空转「窗口行数 × 列数」的扫描和每帧的 ref 重赋值。
-         * 仅在「有 → 无」切换时重置一次（清掉残留的隐藏/高亮状态），之后滚动帧直接返回。
-         */
-        if (!hasMergeColumn.value) {
-            if (hiddenCellMap.value) {
-                hiddenCellMap.value = null;
-                hoverRowMap.value = {};
-            }
-            return;
-        }
+        // 无合并列时不订阅滚动窗口，也不分配映射。
+        if (!hasMergeColumn.value) return null;
 
-        hiddenCellMap.value = {};
-        hoverRowMap.value = {};
-
+        const hiddenCellMap: Record<UniqKey, Set<UniqKey>> = Object.create(null);
+        const hoverRowMap: Record<UniqKey, Set<string>> = Object.create(null);
+        const headers = tableHeaderLast.value;
+        const keyGen = colKeyGen.value;
         const data = virtual_dataSourcePart.value;
         /**
          * 只遍历实际渲染的列：virtual-x 模式下即视列子集 + 固定列，
@@ -263,58 +236,28 @@ export function useMergeCells(
                 const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, leafIndex);
                 if (colspan === 1 && rowspan === 1) continue;
 
-                const rowKey = rowKeyGen(row);
-                const colKey = colKeyGen.value(col);
-                const mergedCellKey = pureCellKeyGen(rowKey, colKey);
+                const colKey = keyGen(col);
+                const startIndex = colKeyToIndexMap.value.get(colKey);
+                if (startIndex === void 0) continue;
+                const endIndex = Math.min(startIndex + colspan, headers.length);
+                const mergedCellKey = pureCellKeyGen(rowKeyGen(row), colKey);
 
                 for (let i = rowIndex; i < rowIndex + rowspan; i++) {
                     const targetRow = data[i];
                     if (!targetRow) break;
-                    hideCells(rowKeyGen(targetRow), colKey, colspan, i === rowIndex, mergedCellKey);
+                    const rowKey = rowKeyGen(targetRow);
+                    (hoverRowMap[rowKey] ??= new Set()).add(mergedCellKey);
+                    // 锚点所在行跳过锚点自身，其余行隐藏整个合并区间。
+                    const firstHidden = i === rowIndex ? startIndex + 1 : startIndex;
+                    if (firstHidden >= endIndex) continue;
+                    const hiddenSet = (hiddenCellMap[rowKey] ??= new Set());
+                    for (let c = firstHidden; c < endIndex; c++) {
+                        hiddenSet.add(keyGen(headers[c]));
+                    }
                 }
             }
         }
-    }
-
-    /**
-     * abstract the logic of hiding cells
-     */
-    function hideCells(rowKey: UniqKey, colKey: UniqKey, colspan: number, isSelfRow = false, mergeCellKey: string) {
-        const headers = tableHeaderLast.value;
-        const colKeyGenValue = colKeyGen.value;
-
-        const startIndex = colKeyToIndexMap.value.get(colKey);
-        if (startIndex === void 0) return;
-
-        // Initialize maps if needed
-        if (!hoverRowMap.value[rowKey]) {
-            hoverRowMap.value[rowKey] = new Set();
-        }
-        if (!hiddenCellMap.value) {
-            hiddenCellMap.value = {};
-        }
-        if (!hiddenCellMap.value[rowKey]) {
-            hiddenCellMap.value[rowKey] = new Set();
-        }
-
-        const hoverSet = hoverRowMap.value[rowKey];
-        const hiddenSet = hiddenCellMap.value[rowKey];
-        const endIndex = Math.min(startIndex + colspan, headers.length);
-
-        for (let i = startIndex; i < endIndex; i++) {
-            hoverSet.add(mergeCellKey);
-
-            if (isSelfRow && i === startIndex) {
-                // self row start cell does not need to be hidden
-                continue;
-            }
-
-            const nextCol = headers[i];
-            if (!nextCol) break;
-
-            const nextColKey = colKeyGenValue(nextCol);
-            hiddenSet.add(nextColKey);
-        }
+        return { hiddenCellMap, hoverRowMap };
     }
 
     /**
@@ -339,7 +282,6 @@ export function useMergeCells(
         const colKey = colKeyGen.value(col);
 
         // 返回值记忆化：命中时跳过 getMergeCellsResult、rowspan 修正循环与对象分配。
-        // hideCells 为幂等写入（buildHiddenCellMap 已在渲染前按相同输入构建），命中时跳过安全。
         let rowCache = wrapperCache.get(row);
         if (!rowCache) {
             rowCache = new Map();
@@ -350,18 +292,7 @@ export function useMergeCells(
 
         const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, colIndex);
 
-        let result: { colspan?: number; rowspan?: number } | undefined;
-        if (colspan === 1 && rowspan === 1) {
-            result = void 0;
-        } else {
-            const mergedCellKey = pureCellKeyGen(rowKeyGen(row), colKey);
-            for (let i = rowIndex; i < rowIndex + rowspan; i++) {
-                const targetRow = virtual_dataSourcePart.value[i];
-                if (!targetRow) break;
-                hideCells(rowKeyGen(targetRow), colKey, colspan, i === rowIndex, mergedCellKey);
-            }
-            result = { colspan, rowspan: adjustRowspanForMergedRows(absRowIndex, rowspan) };
-        }
+        const result = colspan === 1 && rowspan === 1 ? void 0 : { colspan, rowspan: adjustRowspanForMergedRows(absRowIndex, rowspan) };
         rowCache.set(colKey, { absRowIndex, gen: wrapperCacheGen, result });
         return result;
     }
@@ -418,11 +349,6 @@ export function useMergeCells(
             if (spanEnd <= acc) return i + 1;
         }
         return segments.length || 1;
-    }
-
-    const emptySet = new Set<string>();
-    function updateHoverMergedCells(rowKey: UniqKey | undefined) {
-        hoverMergedCells.value = rowKey === void 0 ? emptySet : hoverRowMap.value[rowKey] || emptySet;
     }
 
     /**
@@ -528,22 +454,11 @@ export function useMergeCells(
         return map;
     });
 
-    function updateActiveMergedCells(clear?: boolean, rowKey?: UniqKey) {
-        if (!rowActiveProp.value.enabled) return;
-        if (clear) {
-            activeMergedCells.value = new Set();
-            return;
-        }
-        activeMergedCells.value = (rowKey !== void 0 && hoverRowMap.value[rowKey]) || new Set(hoverMergedCells.value);
-    }
-
     return [
         hiddenCellMap,
         mergeCellsWrapper,
         hoverMergedCells,
-        updateHoverMergedCells,
         activeMergedCells,
-        updateActiveMergedCells,
         aboveViewportColumnMap,
         aboveEmptyBlocks,
         belowPhSegments,

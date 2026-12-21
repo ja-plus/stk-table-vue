@@ -300,10 +300,12 @@ export function useTree(
             return null;
         }
         for (const child of parent.children || []) {
+            if (!child) continue;
             const childKey = rowKeyGen(child);
             if (childKey === targetKey) return [...path, child];
         }
         for (const child of parent.children || []) {
+            if (!child) continue;
             const res = await walkLazyPath(child, [...path, child], targetKey);
             if (res) return res;
         }
@@ -319,6 +321,7 @@ export function useTree(
         const path: DT[] = [];
         function dfs(list: DT[]): boolean {
             for (const item of list) {
+                if (!item) continue;
                 if (rowKeyGen(item) === targetKey) {
                     path.push(item);
                     return true;
@@ -349,6 +352,7 @@ export function useTree(
         if (!data) return;
         for (let i = 0; i < data.length; i++) {
             const item = data[i];
+            if (!item) continue;
             result.push(item);
             const isExpanded = Boolean(item.__T_EXP__);
             setNodeExpanded(item, isExpanded, level, parent);
@@ -391,6 +395,7 @@ export function useTree(
     function setDescendantsToLevel(row: DT, currentLevel: number, targetLevel: number, expanded: boolean) {
         if (!row.children || currentLevel > targetLevel) return;
         for (const child of row.children) {
+            if (!child) continue;
             setNodeExpanded(child, expanded, currentLevel, row);
             setDescendantsToLevel(child, currentLevel + 1, targetLevel, expanded);
         }
@@ -399,14 +404,15 @@ export function useTree(
     /** 收集展开节点后代到共享结果数组：避免逐层 concat 造成 O(n²) 复制 */
     function collectExpandedChildren(row: DT, level: number, result: DT[]) {
         if (!row.children) return;
+        const childLv = level + 1;
         for (let i = 0; i < row.children.length; i++) {
             const child = row.children[i];
+            if (!child) continue;
             result.push(child);
-            const childLv = level + 1;
-            if (child.__T_EXP__ && child.children) {
+            const expanded = Boolean(child.__T_EXP__ && child.children);
+            setNodeExpanded(child, expanded, childLv, row);
+            if (expanded) {
                 collectExpandedChildren(child, childLv, result);
-            } else {
-                setNodeExpanded(child, false, childLv, row);
             }
         }
     }

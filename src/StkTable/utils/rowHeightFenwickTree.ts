@@ -36,15 +36,21 @@ export class RowHeightFenwickTree {
 
     /** 单点增量更新：第 index 行（0-based）高度变化 delta，O(log n) */
     add(index: number, delta: number) {
-        if (!delta) return;
+        if (!delta || !Number.isInteger(index) || index < 0 || index >= this.size) return;
         this.total += delta;
         const n = this.size;
         for (let i = index + 1; i <= n; i += i & -i) this.bit[i] += delta;
     }
 
-    /** 前 count 行的累计高度（前缀和），O(log n)；count 越界时钳制到 [0, size] */
+    /** 按树内记录的旧高度更新，避免动态预估值变化后增量失真 */
+    set(index: number, height: number) {
+        const previous = this.query(index + 1) - this.query(index);
+        this.add(index, height - previous);
+    }
+
+    /** 前 count 行的累计高度（前缀和），O(log n)；只计完整行，越界时钳制到 [0, size] */
     query(count: number): number {
-        const c = count > this.size ? this.size : count < 0 ? 0 : count;
+        const c = Math.trunc(Math.min(count, this.size));
         let sum = 0;
         for (let i = c; i > 0; i -= i & -i) sum += this.bit[i];
         return sum;

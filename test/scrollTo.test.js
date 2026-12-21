@@ -149,6 +149,20 @@ describe('scrollTo top 轴对象定位', () => {
         wrapper.unmount();
     });
 
+    test('非整数索引只跳过对应轴，变高模式也不会进入无效的前缀查询', () => {
+        const wrapper = createWrapper({ autoRowHeight: true });
+        wrapper.vm.scrollTo(120, 90);
+        for (const index of [1.5, NaN, Infinity]) {
+            wrapper.vm.scrollTo({ top: { index, key: 'k9', px: 5 }, left: 60 });
+            expect(wrapper.element.scrollTop).toBe(120);
+            expect(wrapper.element.scrollLeft).toBe(60);
+        }
+        wrapper.vm.scrollTo({ top: 80, left: { index: 1.5 } });
+        expect(wrapper.element.scrollTop).toBe(80);
+        expect(wrapper.element.scrollLeft).toBe(60);
+        wrapper.unmount();
+    });
+
     test('越界 index 与缺失 key 静默跳过', () => {
         const wrapper = createWrapper();
         wrapper.vm.scrollTo(120, 90);
