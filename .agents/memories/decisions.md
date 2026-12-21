@@ -186,3 +186,22 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - 横向换窗也会改变合并覆盖范围。改由 `computed` 按当前行列窗口构造普通对象和 Set，渲染阶段不再补写。悬浮和选中各自按行键查当前映射，避免沿用旧窗口的 Set。
 - DOM 行索引只在行键匹配时复用。测量和 `setAutoHeight` 都以树中旧值计算增量；清空高度不等于替换数据，只有后者才回收不在新数据中的键。
 - 函数型 `expectedHeight` 可能读取非响应式数据，带 `top` 的对象式 `scrollTo` 在定位和上界计算前共用一次 O(n) 刷新。常规滚动帧仍用 O(log n) 树查询，不逐行重算。
+
+---
+
+## 2026-12-21 性能优化：tbody 命令式 DOM 渲染器（分支 perf/dom-renderer）
+
+落地内容：
+- 新增 `src/StkTable/useDomBodyRenderer.ts`：命令式 DOM tbody 渲染器，按 key 增量复用 tr/td，只更新变化属性/文本；首屏用 DocumentFragment 批量插入；同步写入 `trRef` 供 autoRowHeight 测量。
+- `StkTable.vue`：tbody 模板增加 `v-if="domBodyEnabled"` 空 tbody + 原模板 `v-else` 分支；`buildDomBodyModel` 复用 `getTRProps/getTDProps/getBodyColumns` 等既有渲染语义；无合并列时按行缓存描述对象（仍读取行属性与单元格原始值以维持响应式依赖）；`--row-height` 改用 `rowHeightCss` computed 避免 virtualScroll triggerRef 触发整表重渲染。
+- 自动回退条件：`customCell`、非 `seq` 的 `col.type`（tree/expand/dragRow）、`scrollRowByRow`、`fixedMode && headless && virtual`。`areaSelection` 经单测验证可在 DOM 路径工作。
+- 基准 A/B 开关：`window.__STK_FORCE_VUE_BODY__ = true`（仅测试页使用）。
+
+关键决策：
+- 不更换 Vue 框架，也不拆 Web Component 内核：收益来自「tbody 不再走每帧 vnode 重建/patch」，保留 Vue API 与组件回退路径，重写成本与兼容风险最小。
+- `watchEffect` 用默认 pre-flush，不用 `flush: 'post'`：实测 post 队列会显著抬高 TaskDuration；首屏另用 `onMounted(sync)` 同步渲染（也满足单测同步断言）。
+- 行级缓存只在无 mergeColumns 时启用（合并涉及 hiddenCellMap/aboveViewportColumnMap 等动态结构）；缓存失效由 effect 内显式读取的响应式依赖 + 原始值比较驱动，并补充原地响应式修改与模板/ DOM 切换回归测试。
+
+验证（见 `test/perf/DOM_RENDERER_REPORT.md`）：
+- 真实 Chrome：非虚拟 500×20 mount 319→205ms；非虚拟更新帧间隔 72→21ms；30 列固定列滚动 TaskDuration -31%；4x CPU 降速 30 列滚动平均帧间隔 44.9→28.4ms；滚动换窗组件 render 60→0，DOM mutation 8→4。
+- `npx vitest run` 36 文件 / 384 用例通过；`pnpm test:types` 通过；`domEquivalence.mjs` 与 `browserPerf.mjs` 通过。

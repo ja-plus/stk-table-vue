@@ -5,3 +5,6 @@ test/perf/results/
 docs/.vitepress/cache
 docs-src/.vitepress/dist
 docs-src/.vitepress/cache
+
+# 真实浏览器 DOM 渲染基准输出（脚本生成产物，不入库）
+test/perf/domPerf-results/

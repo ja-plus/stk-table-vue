@@ -1,4 +1,8 @@
 
+## Unreleased
+* Optimize
+  - perf: table body now uses an imperative DOM tbody renderer for plain-text / `seq` columns (with incremental row & cell reuse and row-descriptor caching). Window changes no longer trigger a full component vnode re-render; scrolling DOM mutations drop to one row remove/add plus spacer height updates. Custom cells, tree/expand/dragRow columns and scrollRowByRow automatically fall back to the Vue template path. Non-virtual mount ~30% faster; non-virtual single-row updates ~3x faster; CPU-throttled 30-column scroll frame time ~35% lower.
+
 ## 1.4.0
 * Breaking Changes (customCell)
   - `customCell` now renders directly without injected slots. Import the following components from `stk-table-vue` inside your cell. Top-level table slots are unchanged.
