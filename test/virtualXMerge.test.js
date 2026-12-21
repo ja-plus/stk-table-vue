@@ -3,7 +3,7 @@
  */
 import { mount } from '@vue/test-utils';
 import { StkTable } from '@/StkTable';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 function nextFrame() {
     return new Promise(resolve => setTimeout(resolve, 50));
@@ -83,6 +83,49 @@ describe('virtual-x with mergeCells colspan', () => {
         expect(colKeys).not.toContain('c3');
         expect(wrapper.find('thead th.vt-x-left').attributes('style')).toContain('width: 0px');
     });
+});
+
+test('首次横滚到合并区中部时，左扩展区被覆盖的列不应生成额外占位 td', async () => {
+    const columns = Array.from({ length: 12 }, (_, i) => ({ title: `Col ${i}`, dataIndex: `c${i}`, width: 100 }));
+    columns[3].mergeCells = vi.fn(() => ({ colspan: 4 }));
+    const wrapper = mount(StkTable, {
+        props: { rowKey: 'id', virtualX: true, columns, dataSource: [{ id: 'a' }] },
+    });
+    await wrapper.vm.$nextTick();
+    expect(getRowTdColKeys(wrapper, 'a')).not.toContain('c3');
+
+    // 原始视口 c5..c7，左扩展区 c3、c4 中，c4 已由 c3 的 colspan 占用。
+    await scrollXTo(wrapper, 550);
+    expect(getRowTdColKeys(wrapper, 'a')).toEqual(['c3', 'c7']);
+    expect(wrapper.find('tbody tr[data-row-key="a"] td.vt-above-viewport-ph').exists()).toBe(false);
+
+    // 重新进入相同列时复用回调结果，但仍须重建窗口覆盖关系。
+    columns[3].mergeCells.mockClear();
+    await scrollXTo(wrapper, 0);
+    await scrollXTo(wrapper, 550);
+    expect(getRowTdColKeys(wrapper, 'a')).toEqual(['c3', 'c7']);
+    expect(wrapper.find('tbody tr[data-row-key="a"] td.vt-above-viewport-ph').exists()).toBe(false);
+    expect(columns[3].mergeCells).not.toHaveBeenCalled();
+    wrapper.unmount();
+});
+
+test('横滚进入新合并列时，已悬浮和选中的被覆盖行应高亮新锚点', async () => {
+    const columns = Array.from({ length: 12 }, (_, i) => ({ title: `Col ${i}`, dataIndex: `c${i}`, width: 100 }));
+    columns[3].mergeCells = ({ rowIndex }) => (rowIndex === 0 ? { rowspan: 2 } : void 0);
+    const wrapper = mount(StkTable, {
+        props: { rowKey: 'id', virtualX: true, columns, dataSource: [{ id: 'a' }, { id: 'b' }] },
+    });
+    await wrapper.vm.$nextTick();
+    expect(getRowTdColKeys(wrapper, 'a')).not.toContain('c3');
+    wrapper.vm.setCurrentRow('b');
+    await wrapper.find('tbody tr[data-row-key="b"]').trigger('mouseover');
+
+    await scrollXTo(wrapper, 250);
+    const anchor = wrapper.get('tbody tr[data-row-key="a"] td[data-col-key="c3"]');
+    expect(anchor.classes()).toContain('cell-active');
+    expect(anchor.classes()).toContain('cell-hover');
+    expect(getRowTdColKeys(wrapper, 'b')).not.toContain('c3');
+    wrapper.unmount();
 });
 
 describe('virtual + virtual-x with mergeCells colspan', () => {

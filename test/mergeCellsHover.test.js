@@ -1,9 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * 合并单元格状态改为 shallowRef 后的响应性回归：
- * hoverRowMap / hiddenCellMap 整体替换与同步填充仍能正确驱动渲染，
- * 行悬浮/选中时合并单元格应获得 cell-hover / cell-active 类。
+ * 合并映射不依赖深层响应式：行悬浮、选中或合并关系变化时，
+ * 锚点单元格应按当前行键更新 cell-hover / cell-active 类。
  */
 import { mount } from '@vue/test-utils';
 import { StkTable } from '@/StkTable';
@@ -36,8 +35,21 @@ test('合并单元格 hover / active 类随行状态更新', async () => {
     expect(mergedTd().classes()).toContain('cell-hover');
 
     // 选中第 2 行，同一合并单元格应带 active 类
-    wrapper.vm.setCurrentRow('2');
+    wrapper.vm.setCurrentRow(data[1]);
     await wrapper.vm.$nextTick();
     expect(mergedTd().classes()).toContain('cell-active');
+
+    // 选中未参与合并的行，不能沿用悬浮行的合并高亮。
+    wrapper.vm.setCurrentRow(data[2]);
+    await wrapper.vm.$nextTick();
+    expect(mergedTd().classes()).not.toContain('cell-active');
+    expect(mergedTd().classes()).toContain('cell-hover');
+
+    // 数据更新后，第 3 行也被合并覆盖，无需重新选中。
+    await wrapper.setProps({ dataSource: [{ ...data[0], rowspan: 3 }, ...data.slice(1)] });
+    expect(mergedTd().classes()).toContain('cell-active');
+    wrapper.vm.setCurrentRow();
+    await wrapper.vm.$nextTick();
+    expect(mergedTd().classes()).not.toContain('cell-active');
     wrapper.unmount();
 });
