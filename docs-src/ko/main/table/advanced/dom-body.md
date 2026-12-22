@@ -1,9 +1,9 @@
 # DOM tbody 렌더링 가속 <Badge type="warning" text="Need Register" />
 
-`domBody`는 Vue 3에서 테이블 `<tbody>`를 명령형 DOM 렌더러로 관리해 가상 스크롤, 대용량 테이블 마운트와 실시간 업데이트 성능을 높이는 선택 기능입니다. 기본값 `false`는 기존 Vue 템플릿(vnode) 경로를 유지하며 헤더, 푸터, 슬롯, 이벤트 위임은 계속 Vue가 담당합니다.
+`flash`는 선택 기능 `useDomBody`를 활성화합니다. Vue 3에서 테이블 `<tbody>`를 명령형 DOM 렌더러로 관리해 가상 스크롤, 대용량 테이블 마운트와 실시간 업데이트 성능을 높입니다. 기본값 `false`는 기존 Vue 템플릿(vnode) 경로를 유지하며 헤더, 푸터, 슬롯, 이벤트 위임은 계속 Vue가 담당합니다.
 
 ::: tip 등록 필요
-먼저 `registerFeature(useDomBody)`를 호출하고 `domBody` prop으로 활성화하세요.
+먼저 `registerFeature(useDomBody)`를 호출하고 `flash` prop으로 활성화하세요.
 :::
 
 ## 사용 방법
@@ -20,7 +20,7 @@ registerFeature(useDomBody);
     row-key="id"
     :columns="columns"
     :data-source="dataSource"
-    :dom-body="true"
+    :flash="true"
     virtual
   />
 </template>
@@ -49,11 +49,11 @@ registerFeature(useDomBody);
 
 ## 주의 사항
 
-- 기본값 `false`; feature를 등록하지 않은 채 `domBody`를 전달하면 경고 후 템플릿 경로로 폴백합니다. 대용량 데이터, 고빈도 스크롤, 실시간 갱신에서 필요할 때 활성화하세요.
-- DOM 경로의 `customCell`에는 Vue 부모 체인이 없습니다. 내장 `FilterCell` / `CheckboxCell`은 `inject`로 대응했으며, 사용자 정의 셀에서 `getCurrentInstance().parent`로 StkTable을 찾는다면 props/이벤트로 전달하거나 `domBody`를 끄세요.
+- 기본값 `false`; feature를 등록하지 않은 채 `flash`를 전달하면 경고 후 템플릿 경로로 폴백합니다. 대용량 데이터, 고빈도 스크롤, 실시간 갱신에서 필요할 때 활성화하세요.
+- DOM 경로의 `customCell`에는 Vue 부모 체인이 없습니다. 내장 `FilterCell` / `CheckboxCell`은 `inject`로 대응했으며, 사용자 정의 셀에서 `getCurrentInstance().parent`로 StkTable을 찾는다면 props/이벤트로 전달하거나 `flash`를 끄세요.
 - 참고 수치(실제 Chrome, 4x CPU 감속): 30열 고정 열 스크롤 평균 프레임 간격 44.9ms → 28.4ms, `customCell` 스크롤 32.1ms → 16.6ms, 비가상 500×20 단일 행 업데이트 72ms → 21ms(일반 CPU).
 - 재현은 `test/perf/domPerf.mjs` / `test/perf/domEquivalence.mjs`, 상세 내용은 `test/perf/DOM_RENDERER_REPORT.md` 참조.
 
 ## Props
 
-- [`domBody`](/ko/main/api/table-props.md#dombody)
+- [`flash`](/ko/main/api/table-props.md#flash)

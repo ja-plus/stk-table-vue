@@ -1,7 +1,7 @@
 # DOM tbody 渲染器性能实验报告（branch: `perf/dom-renderer`）
 
 > 目标：按「只用 DOM 实现」的要求尝试提升表格性能（不采用 canvas），并对比、迭代、量化收益。
-> 结论：**不换 Vue 框架**，在 Vue 组件内部为 tbody 增加一条命令式 DOM 渲染路径，并抽象为可选 feature `src/StkTable/features/useDomBody.ts`（`registerFeature(useDomBody)` + prop `domBody` 启用）；默认 `domBody=false` 保持原有 Vue 模板（vnode）路径不变，保留原有 API、表头/表尾、插槽和高级特性回退。
+> 结论：**不换 Vue 框架**，在 Vue 组件内部为 tbody 增加一条命令式 DOM 渲染路径，并抽象为可选 feature `src/StkTable/features/useDomBody.ts`（`registerFeature(useDomBody)` + prop `flash` 启用）；默认 `flash=false` 保持原有 Vue 模板（vnode）路径不变，保留原有 API、表头/表尾、插槽和高级特性回退。
 
 ## 结果摘要
 
@@ -35,22 +35,22 @@
    - 有合并列时关闭行缓存，走逐帧重建以保证合并/隐藏单元格正确。
 4. **阻断窗口变化触发的整表重渲染**：`--row-height` 改为 `rowHeightCss` computed（等值短路），`virtualScroll` 的 `triggerRef` 不再触发根模板重渲染；tbody 更新完全由 DOM 同步完成。
 5. **自动回退条件**（`domBodyEnabled`）：存在 `customCell`、`col.type` 非纯文本/`seq`（树形/展开/拖拽行等）、`scrollRowByRow` 激活、`fixedMode && headless && virtual` 时回退 Vue 模板；`areaSelection` 已验证可在 DOM 路径工作。
-6. **可选 feature / 基准 A/B 开关**：通过 `registerFeature(useDomBody)` + `domBody=true` 启用 DOM 路径；`domPerf.mjs --vue-body` 将 prop 置为 `false` 走默认 vnode 路径做 A/B 对比。
+6. **可选 feature / 基准 A/B 开关**：通过 `registerFeature(useDomBody)` + `flash=true` 启用 DOM 路径；`domPerf.mjs --vue-body` 将 prop `flash` 置为 `false` 走默认 vnode 路径做 A/B 对比。
 7. **保持 DOM 输出等价**：`test/perf/domEquivalence.mjs` 对比 5 类场景的 tbody 结构、属性和虚拟窗口状态，全部一致。
 
 ## 迭代三：抽象为可选 feature（默认 vnode 路径不变）
 
 - 全部 DOM 渲染逻辑（DOM 描述生成、行级缓存、reconciler、customCell 挂载上下文）从 `StkTable.vue` 抽到 `src/StkTable/features/useDomBody.ts`，按仓库现有 `useAreaSelection` feature 约定导出 `useDomBody`（带 `stkName`，可通过 `registerFeature(useDomBody)` 注册），并在 `src/StkTable/index.ts` 公开导出。
-- 新增 prop `domBody?: boolean`（默认 `false`）。未注册 feature 或 `domBody=false` 时走 `ON_DEMAND_FEATURE` 的 stub，`domBodyEnabled` 恒为 false，原 Vue 模板（vnode）tbody 路径与之前完全一致；`--row-height` 在 vnode 路径也保留原始表达式。
+- 新增 prop `flash?: boolean`（默认 `false`）。未注册 feature 或 `flash=false` 时走 `ON_DEMAND_FEATURE` 的 stub，`domBodyEnabled` 恒为 false，原 Vue 模板（vnode）tbody 路径与之前完全一致；`--row-height` 在 vnode 路径也保留原始表达式。
 - 启用方式：
 
 ```ts
 import { StkTable, registerFeature, useDomBody } from 'stk-table-vue';
 registerFeature(useDomBody);
-// <StkTable :dom-body="true" ... />
+// <StkTable :flash="true" ... />
 ```
 
-- 基准脚本 `browser-app` 启动时注册 feature，DOM 路径场景传 `domBody: true`，`--vue-body` 走默认 vnode 路径；`test/domBodyRenderer.test.js` 显式 opt-in 并新增渲染次数为 0 的断言；`test/silentScroll.test.js` 恢复原 vnode 路径 canary。
+- 基准脚本 `browser-app` 启动时注册 feature，DOM 路径场景传 `flash: true`，`--vue-body` 走默认 vnode 路径；`test/domBodyRenderer.test.js` 显式 opt-in 并新增渲染次数为 0 的断言；`test/silentScroll.test.js` 恢复原 vnode 路径 canary。
 - 未注册 feature 时 `useDomBody` 实现不进入默认包产物（`@__PURE__` + 条件注册，与 areaSelection 相同约定）。
 
 ## 迭代二：支持 customCell（以及内置自定义单元格）

@@ -188,8 +188,8 @@ const SCENARIOS = [
 
     const results = {};
     for (const s of SCENARIOS) {
-        // 显式 opt-in：DOM 路径需要 domBody:true（且 browser-app 已 registerFeature(useDomBody)）
-        s.opts = { ...s.opts, domBody: !forceVueBody };
+        // 显式 opt-in：DOM 路径需要 flash:true（且 browser-app 已 registerFeature(useDomBody)）
+        s.opts = { ...s.opts, flash: !forceVueBody };
         process.stdout.write(`Running ${s.id} ... `);
         if (s.kind !== 'mount') await setupPage(page, s.opts, cdp);
         let r;

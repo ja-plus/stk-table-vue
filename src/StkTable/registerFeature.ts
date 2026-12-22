@@ -26,7 +26,7 @@ export const ON_DEMAND_FEATURE: OnDemandFeature = {
         };
     }) as typeof useAreaSelection<any>,
     [useDomBodyName]: (ctx => {
-        if (ctx?.props?.domBody) {
+        if (ctx?.props?.flash) {
             console.warn('useDomBody is not registered');
         }
         return {

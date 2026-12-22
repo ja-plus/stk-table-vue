@@ -14,7 +14,7 @@ interface ScenarioOpts {
     autoRowHeight?: boolean;
     fixedMode?: boolean;
     customCell?: boolean;
-    domBody?: boolean;
+    flash?: boolean;
 }
 
 /** 简单的自定义单元格组件：用于 baseline 自定义单元格滚动/更新场景 */
@@ -94,7 +94,7 @@ function buildApp(opts: ScenarioOpts) {
                     scrollbar: opts.scrollbar ?? false,
                     autoRowHeight: opts.autoRowHeight ?? false,
                     fixedMode: opts.fixedMode ?? false,
-                    domBody: opts.domBody === true,
+                    flash: opts.flash === true,
                     columns: cols,
                     dataSource: dataSource.value,
                     rowHeight: 28,

@@ -1,9 +1,9 @@
 # DOM tbody Rendering Acceleration <Badge type="warning" text="Need Register" />
 
-`domBody` is an optional feature that renders the table `<tbody>` with an imperative DOM renderer on Vue 3, improving virtual scrolling, large-table mount and realtime update performance. The default `false` keeps the original Vue template (vnode) path unchanged; headers, footers, slots and delegated events are still handled by Vue.
+`flash` enables the optional `useDomBody` feature: on Vue 3 it renders the table `<tbody>` with an imperative DOM renderer, improving virtual scrolling, large-table mount and realtime update performance. The default `false` keeps the original Vue template (vnode) path unchanged; headers, footers, slots and delegated events are still handled by Vue.
 
 ::: tip Registration required
-Register the feature with `registerFeature(useDomBody)` first, then enable it with the `domBody` prop.
+Register the feature with `registerFeature(useDomBody)` first, then enable it with the `flash` prop.
 :::
 
 ## Usage
@@ -20,7 +20,7 @@ registerFeature(useDomBody);
     row-key="id"
     :columns="columns"
     :data-source="dataSource"
-    :dom-body="true"
+    :flash="true"
     virtual
   />
 </template>
@@ -49,11 +49,11 @@ Other features (fixed columns, merged cells, `virtualX`, `autoRowHeight`, area s
 
 ## Notes
 
-- Default `false`; if the feature is not registered, `domBody` warns and falls back to the template path. Enable it selectively for large datasets or high-frequency scrolling/realtime updates.
-- Custom cells rendered through the DOM path have no Vue parent chain: built-in `FilterCell` / `CheckboxCell` are adapted via `inject`; if your custom cell walks `getCurrentInstance().parent` to find StkTable, pass props/events instead or keep `domBody` off.
+- Default `false`; if the feature is not registered, `flash` warns and falls back to the template path. Enable it selectively for large datasets or high-frequency scrolling/realtime updates.
+- Custom cells rendered through the DOM path have no Vue parent chain: built-in `FilterCell` / `CheckboxCell` are adapted via `inject`; if your custom cell walks `getCurrentInstance().parent` to find StkTable, pass props/events instead or keep `flash` off.
 - Reference results (real Chrome, 4x CPU throttle): 30-column fixed scroll average frame interval 44.9ms → 28.4ms; `customCell` scroll 32.1ms → 16.6ms; non-virtual 500×20 single-row update 72ms → 21ms (normal CPU).
 - Reproduce with `test/perf/domPerf.mjs` and `test/perf/domEquivalence.mjs`; see `test/perf/DOM_RENDERER_REPORT.md` for details.
 
 ## Props
 
-- [`domBody`](/en/main/api/table-props.md#dombody)
+- [`flash`](/en/main/api/table-props.md#flash)

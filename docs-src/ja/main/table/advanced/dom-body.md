@@ -1,9 +1,9 @@
 # DOM tbody レンダリング高速化 <Badge type="warning" text="Need Register" />
 
-`domBody` は Vue 3 向けのオプション機能です。テーブルの `<tbody>` を命令的 DOM レンダラーで描画し、仮想スクロール・大量データのマウント・リアルタイム更新の性能を向上させます。デフォルトの `false` では従来の Vue テンプレート（vnode）パスを維持し、ヘッダー・フッター・スロット・イベント委譲は Vue が担当します。
+`flash` はオプション機能 `useDomBody` を有効にします。Vue 3 でテーブルの `<tbody>` を命令的 DOM レンダラーで描画し、仮想スクロール・大量データのマウント・リアルタイム更新の性能を向上させます。デフォルトの `false` では従来の Vue テンプレート（vnode）パスを維持し、ヘッダー・フッター・スロット・イベント委譲は Vue が担当します。
 
 ::: tip 登録が必要
-先に `registerFeature(useDomBody)` を呼び出し、`domBody` prop で有効化してください。
+先に `registerFeature(useDomBody)` を呼び出し、`flash` prop で有効化してください。
 :::
 
 ## 使用方法
@@ -20,7 +20,7 @@ registerFeature(useDomBody);
     row-key="id"
     :columns="columns"
     :data-source="dataSource"
-    :dom-body="true"
+    :flash="true"
     virtual
   />
 </template>
@@ -49,11 +49,11 @@ registerFeature(useDomBody);
 
 ## 注意点
 
-- デフォルトは `false`。feature 未登録で `domBody` を渡すと警告してテンプレートパスへ戻ります。大量データや高頻度スクロール・リアルタイム更新で必要に応じて有効化してください。
-- DOM パスの `customCell` には Vue の親コンポーネントチェーンがありません。組み込みの `FilterCell` / `CheckboxCell` は `inject` で対応済みです。独自のカスタムセルで `getCurrentInstance().parent` から StkTable を探している場合は、props/イベントに変更するか `domBody` を無効のままにしてください。
+- デフォルトは `false`。feature 未登録で `flash` を渡すと警告してテンプレートパスへ戻ります。大量データや高頻度スクロール・リアルタイム更新で必要に応じて有効化してください。
+- DOM パスの `customCell` には Vue の親コンポーネントチェーンがありません。組み込みの `FilterCell` / `CheckboxCell` は `inject` で対応済みです。独自のカスタムセルで `getCurrentInstance().parent` から StkTable を探している場合は、props/イベントに変更するか `flash` を無効のままにしてください。
 - 参考値（実 Chrome、4x CPU スロットル）：30 列固定列スクロールの平均フレーム間隔 44.9ms → 28.4ms、`customCell` スクロール 32.1ms → 16.6ms、非仮想 500×20 の 1 行更新 72ms → 21ms（通常 CPU）。
 - 再現は `test/perf/domPerf.mjs` / `test/perf/domEquivalence.mjs`、詳細は `test/perf/DOM_RENDERER_REPORT.md` を参照。
 
 ## Props
 
-- [`domBody`](/ja/main/api/table-props.md#dombody)
+- [`flash`](/ja/main/api/table-props.md#flash)

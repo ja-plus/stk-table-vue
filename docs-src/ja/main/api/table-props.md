@@ -575,12 +575,12 @@ viewTransition?: boolean | {
 詳しくは [View Transition 遷移動画](/ja/main/table/advanced/view-transition)
 :::
 
-### domBody
+### flash
 
 tbody を命令的 DOM で描画して高速化します（実験的、Vue 3 のみ）。デフォルトの `false` では従来の Vue テンプレート（vnode）パスを使用します。利用前に `useDomBody` の登録が必要です。
 
 ```ts
-domBody?: boolean;
+flash?: boolean;
 ```
 
 ```ts

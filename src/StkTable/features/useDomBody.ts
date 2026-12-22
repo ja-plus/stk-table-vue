@@ -417,7 +417,7 @@ function trAttrsEqual(a: any, b: any) {
 /**
  * useDomBody：DOM tbody 渲染 feature（可选注册）。
  *
- * 默认不启用：需要 registerFeature(useDomBody) 且传入 props.domBody=true。
+ * 默认不启用：需要 registerFeature(useDomBody) 且传入 props.flash=true。
  * 保持原有 Vue 模板（vnode）tbody 路径不变；支持纯文本 / seq / Vue 3 customCell 列，
  * 树形、展开、拖拽行、scrollRowByRow 等其余特性自动回退模板路径。
  */
@@ -437,7 +437,7 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
     })();
 
     const enabled = computed(() => {
-        if (!ctx.props.domBody) return false;
+        if (!ctx.props.flash) return false;
         const cols = ctx.tableHeaderLast.value;
         for (let i = 0; i < cols.length; i++) {
             const col = cols[i];

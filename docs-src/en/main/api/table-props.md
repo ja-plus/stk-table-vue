@@ -575,12 +575,12 @@ viewTransition?: boolean | {
 See [View Transition Animations](/en/main/table/advanced/view-transition)
 :::
 
-### domBody
+### flash
 
 Use imperative DOM rendering for tbody to speed up (experimental, Vue 3 only). Default `false` keeps the original Vue template (vnode) path; register `useDomBody` first.
 
 ```ts
-domBody?: boolean;
+flash?: boolean;
 ```
 
 ```ts
