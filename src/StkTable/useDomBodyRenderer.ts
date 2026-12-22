@@ -1,4 +1,4 @@
-import { onMounted, Ref, watchEffect } from 'vue';
+import { onBeforeUnmount, onMounted, Ref, watchEffect } from 'vue';
 
 type AttrValue = string | number | boolean | null | undefined;
 
@@ -9,10 +9,18 @@ export interface DomBodyCellContent {
     text: string;
 }
 
+export interface DomBodyComponentDesc {
+    type: any;
+    props: Record<string, any>;
+    slots?: Record<string, () => any>;
+}
+
 export interface DomBodyCellDesc {
     key: string;
     attrs: Record<string, AttrValue>;
     content?: DomBodyCellContent;
+    /** 自定义单元格（Vue 组件）：由外部通过 render(vnode, td) 透传挂载/更新 */
+    component?: DomBodyComponentDesc;
 }
 
 export interface DomBodyTrDesc {
@@ -30,6 +38,10 @@ export interface UseDomBodyRendererOptions {
     getModel: () => DomBodyTrDesc[];
     /** 在 DOM 更新后同步给 useVirtualScroll（autoRowHeight 通过 trRef 测量行高） */
     setTrRef?: (trs: HTMLTableRowElement[]) => void;
+    /** Vue 3：把自定义单元格组件挂载/更新到 td 容器 */
+    renderComponent?: (container: HTMLTableCellElement, desc: DomBodyComponentDesc) => void;
+    /** Vue 3：卸载 td 容器内的自定义单元格组件 */
+    unmountComponent?: (container: HTMLTableCellElement) => void;
 }
 
 interface CellRecord {
@@ -38,6 +50,7 @@ interface CellRecord {
     contentEl?: HTMLDivElement;
     contentMeta?: string;
     text?: string;
+    component?: boolean;
 }
 
 interface RowRecord {
@@ -85,7 +98,27 @@ function patchAttrs(el: Element, prev: Map<string, string>, raw: Record<string, 
     }
 }
 
-function patchContent(rec: CellRecord, content: DomBodyCellContent | undefined) {
+function patchContent(
+    rec: CellRecord,
+    content: DomBodyCellContent | undefined,
+    options: Pick<UseDomBodyRendererOptions, 'renderComponent' | 'unmountComponent'>,
+    component?: DomBodyComponentDesc,
+) {
+    if (component) {
+        if (rec.contentEl) {
+            rec.contentEl.remove();
+            rec.contentEl = void 0;
+            rec.contentMeta = void 0;
+            rec.text = void 0;
+        }
+        options.renderComponent?.(rec.el, component);
+        rec.component = true;
+        return;
+    }
+    if (rec.component) {
+        options.unmountComponent?.(rec.el);
+        rec.component = false;
+    }
     if (!content) {
         if (rec.contentEl) {
             rec.contentEl.remove();
@@ -118,18 +151,18 @@ function patchContent(rec: CellRecord, content: DomBodyCellContent | undefined) 
     }
 }
 
-function createCell(desc: DomBodyCellDesc): CellRecord {
+function createCell(desc: DomBodyCellDesc, options: UseDomBodyRendererOptions): CellRecord {
     const td = document.createElement('td');
     const record: CellRecord = {
         el: td,
         attrs: new Map(),
     };
     patchAttrs(td, record.attrs, desc.attrs);
-    patchContent(record, desc.content);
+    patchContent(record, desc.content, options, desc.component);
     return record;
 }
 
-function createRow(desc: DomBodyTrDesc): RowRecord {
+function createRow(desc: DomBodyTrDesc, options: UseDomBodyRendererOptions): RowRecord {
     const tr = document.createElement('tr');
     const record: RowRecord = {
         el: tr,
@@ -140,7 +173,7 @@ function createRow(desc: DomBodyTrDesc): RowRecord {
     patchAttrs(tr, record.attrs, desc.attrs);
     const cells = desc.cells;
     for (let i = 0; i < cells.length; i++) {
-        const cell = createCell(cells[i]);
+        const cell = createCell(cells[i], options);
         record.cells.set(cells[i].key, cell);
         tr.appendChild(cell.el);
     }
@@ -149,7 +182,25 @@ function createRow(desc: DomBodyTrDesc): RowRecord {
     return record;
 }
 
-function syncCells(tr: HTMLTableRowElement, record: RowRecord, cells: DomBodyCellDesc[]) {
+function disposeCell(cell: CellRecord, options: UseDomBodyRendererOptions) {
+    if (cell.component) {
+        options.unmountComponent?.(cell.el);
+        cell.component = false;
+    }
+    cell.el.remove();
+}
+
+function disposeRow(record: RowRecord, options: UseDomBodyRendererOptions) {
+    for (const cell of record.cells.values()) {
+        if (cell.component) {
+            options.unmountComponent?.(cell.el);
+            cell.component = false;
+        }
+    }
+    record.el.remove();
+}
+
+function syncCells(tr: HTMLTableRowElement, record: RowRecord, cells: DomBodyCellDesc[], options: UseDomBodyRendererOptions) {
     const seen = new Set<string>();
     const ordered: CellRecord[] = [];
     for (let i = 0; i < cells.length; i++) {
@@ -157,18 +208,18 @@ function syncCells(tr: HTMLTableRowElement, record: RowRecord, cells: DomBodyCel
         seen.add(desc.key);
         let cell = record.cells.get(desc.key);
         if (!cell) {
-            cell = createCell(desc);
+            cell = createCell(desc, options);
             record.cells.set(desc.key, cell);
         } else {
             patchAttrs(cell.el, cell.attrs, desc.attrs);
-            patchContent(cell, desc.content);
+            patchContent(cell, desc.content, options, desc.component);
         }
         ordered.push(cell);
     }
     // 移除不再存在的单元格
     for (const [key, cell] of record.cells) {
         if (!seen.has(key)) {
-            cell.el.remove();
+            disposeCell(cell, options);
             record.cells.delete(key);
         }
     }
@@ -206,6 +257,9 @@ export function useDomBodyRenderer(options: UseDomBodyRendererOptions) {
     let lastDataTrs: HTMLTableRowElement[] = [];
 
     function clear() {
+        for (const record of rowRecords.values()) {
+            disposeRow(record, options);
+        }
         rowRecords = new Map();
         lastDataTrs = [];
     }
@@ -227,13 +281,13 @@ export function useDomBodyRenderer(options: UseDomBodyRendererOptions) {
             let record = rowRecords.get(desc.key);
             const kind = desc.kind === 'data' ? 'data' : 'static';
             if (!record || record.kind !== kind) {
-                if (record) record.el.remove();
-                record = createRow(desc);
+                if (record) disposeRow(record, options);
+                record = createRow(desc, options);
                 rowRecords.set(desc.key, record);
             } else if (record.lastDesc !== desc) {
                 patchAttrs(record.el, record.attrs, desc.attrs);
                 if (record.cellsArr !== desc.cells) {
-                    syncCells(record.el, record, desc.cells);
+                    syncCells(record.el, record, desc.cells, options);
                     record.cellsArr = desc.cells;
                 }
                 record.lastDesc = desc;
@@ -244,7 +298,7 @@ export function useDomBodyRenderer(options: UseDomBodyRendererOptions) {
 
         for (const [key, record] of rowRecords) {
             if (!seen.has(key)) {
-                record.el.remove();
+                disposeRow(record, options);
                 rowRecords.delete(key);
             }
         }
@@ -277,5 +331,6 @@ export function useDomBodyRenderer(options: UseDomBodyRendererOptions) {
     // onMounted 同步完成首次渲染：首屏/DOM 查询不依赖微任务时序；
     // 后续响应式变更由 flush='pre' 的 watchEffect 在渲染前增量同步。
     onMounted(sync);
+    onBeforeUnmount(clear);
     watchEffect(sync);
 }

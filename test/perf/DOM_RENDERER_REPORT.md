@@ -38,6 +38,33 @@
 6. **基准 A/B 开关**：`window.__STK_FORCE_VUE_BODY__ = true` 可强制模板路径（仅测试页设置，不是公共 API）。
 7. **保持 DOM 输出等价**：`test/perf/domEquivalence.mjs` 对比 5 类场景的 tbody 结构、属性和虚拟窗口状态，全部一致。
 
+## 迭代二：支持 customCell（以及内置自定义单元格）
+
+第一版对带 `customCell` 的列回退模板路径；第二轮让命令式 DOM 渲染器也接管自定义单元格列（Vue 3）：
+
+- **挂载方式**：复用 Vue 3 的 `render(vnode, td)` 将组件直接挂载到 `td` 单元格（不是 `createApp`，避免额外应用实例开销）；保留原有 `class="table-cell-wrapper"`、`tabindex="-1"`、props 与 `stkFoldIcon/stkTreeIndent/stkDragIcon` 插槽语义。组件实例在 DOM 路径中随单元格复用，滚动保留行时不重建、不丢失内部状态；行/单元格移除、回退模板、表格卸载时统一 `render(null, td)` 卸载，避免泄漏。
+- **组件上下文兼容**：命令式挂载的组件没有 Vue 父组件链，内置 `FilterCell` / `CheckboxCell` 通过 `getCurrentInstance().parent` 查找 StkTable 会失效。新增内部注入键 `STK_TABLE_INSTANCE_KEY`（`src/StkTable/context.ts`）：
+  - StkTable setup 里 `provide` 自身实例；
+  - 命令式挂载的 vnode 使用扩展后的 `appContext.provides`（`Object.create(appContext.provides)` 继承应用级 provide）注入实例；
+  - 内置 FilterCell / CheckboxCell 查找实例时优先 `inject`，再回退 parent 链（模板路径行为不变）。
+  - 注：用户自定义单元格若自行通过 `getCurrentInstance().parent` 链查找 StkTable，在 DOM 路径中不可用；内置自定义单元格已适配。
+- **响应式更新**：行级缓存的原始值对比范围包含 customCell 列的 `row[col.dataIndex]`；值变化时重建该行描述并通过 `render(newVnode, td)` 增量更新组件 props，而不是卸载重建。
+- **Vue 2.7 兼容**：通过 `import * as VueRuntime from 'vue'` 动态检测 `render` 是否存在；Vue 2.7 没有该 API 时 `domBodyEnabled=false` 自动回退模板路径。`h/getCurrentInstance/provide/inject` 均已在源码现有 Vue 2.7 兼容用法范围内。
+- **其他**：空数据提示改为 `noDataVisible` computed（等值短路，避免内部 `dataSourceCopy` 变化时无意义重渲染）；`domPerf.mjs` / `domEquivalence.mjs` 增加 customCell 场景；`test/domBodyRenderer.test.js` 增加自定义组件 props 更新、内部状态保持、卸载/回退卸载等回归用例。
+
+### 迭代二结果（真实 Chrome）
+
+| 场景 | Vue 模板 | DOM 路径 | 变化 |
+|---|---|---|---|
+| 10K×10 customCell 滚动 TaskDuration（正常 CPU） | 849ms | 708ms | -17% |
+| 非虚拟 500×20 原地更新 TaskDuration（正常 CPU，迭代一数据） | 808.7ms | 230.3ms | 约 -72% |
+| 4x CPU 降速：10K×10 customCell 滚动平均帧间隔 | 32.1ms（~31fps） | 16.6ms（~60fps） | **约 -48%** |
+| 4x CPU 降速：10K×10 customCell 滚动 TaskDuration | 3893ms | 1547ms | **-60%** |
+| 4x CPU 降速：10K×10 customCell 更新平均帧间隔 | 25.8ms | 16.5ms | -36% |
+| 4x CPU 降速：10K×10 customCell 更新 TaskDuration | 802ms | 336ms | **-58%** |
+
+验证：`npx vitest run` 36 文件 / **386 用例全部通过**；`pnpm test:types` 通过；`domEquivalence.mjs` 6 个场景（含 customCell）DOM/模板输出等价；`browserPerf.mjs` 通过。
+
 ## 迭代记录
 
 - **v1（正确性优先）**：初版命令式 DOM 渲染器跑通 380/381 单测（唯一失败是旧 canary 断言「窗口变化必须触发组件重渲染」，已按新架构更新）。
@@ -54,7 +81,7 @@
 
 ## 已知边界与后续方向
 
-- 自定义单元格（`customCell`）、树形/展开/拖拽行仍走 Vue 模板，这类表暂时拿不到本次收益；后续若需要，可在 DOM 单元格内桥接 Vue 组件挂载（需同时兼容 Vue 3 与 2.7），或做混合渲染。
+- 树形/展开/拖拽行（`type: 'tree-node' | 'expand' | 'dragRow'`）与 `scrollRowByRow` 仍走 Vue 模板；Vue 2.7 消费方存在 `customCell` 列时也自动回退模板路径。自定义单元格在 Vue 3 已由 DOM 渲染器接管；若需要 Vue 2.7 的 customCell DOM 路径，需要额外实现 Vue 2.7 的组件挂载适配。
 - 原生 `<table>` 的布局/绘制仍是剩余主成本（非虚拟表尤其明显，单靠 JS 无法消除）；进一步优化需从减少参与布局的单元格（虚拟滚动/固定行高）、真实浏览器下验证 `contain`/`content-visibility` 或改成 div/grid 渲染方向入手，canvas 方案按要求不采用。
 - 只有在明确要做「跨框架渲染内核」产品时才考虑拆 headless core + Web Component/vanilla 适配层；本次实验不需要承担该重写成本。
 

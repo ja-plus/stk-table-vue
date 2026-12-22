@@ -318,7 +318,7 @@
                 @drag-start="onVerticalScrollbarMouseDown"
             />
         </div>
-        <div v-if="(!dataSourceCopy || !dataSourceCopy.length) && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
+        <div v-if="noDataVisible && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
             <slot name="empty">暂无数据</slot>
         </div>
         <slot name="customBottom"></slot>
@@ -372,7 +372,8 @@ export default {
  *
  * @author japlus
  */
-import { computed, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
+import { computed, getCurrentInstance, h, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
+import * as VueRuntime from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import PlainBodyRow from './components/PlainBodyRow.vue';
@@ -443,8 +444,9 @@ import { useTree } from './useTree';
 // import { useIndexResolver } from './useIndexResolver';
 import { useVirtualScroll } from './useVirtualScroll';
 import { useWheeling } from './useWheeling';
+import { STK_TABLE_INSTANCE_KEY } from './context';
 import { useDomBodyRenderer } from './useDomBodyRenderer';
-import type { DomBodyCellContent, DomBodyCellDesc, DomBodyTrDesc } from './useDomBodyRenderer';
+import type { DomBodyCellContent, DomBodyCellDesc, DomBodyComponentDesc, DomBodyTrDesc } from './useDomBodyRenderer';
 import { createStkTableId, getCalculatedColWidth } from './utils/constRefUtils';
 import { getClosestColKey, getClosestTd, getClosestTr, getClosestTrIndex, rafThrottle, transformWidthToStr } from './utils/index';
 
@@ -855,6 +857,19 @@ const trRef = ref<HTMLTableRowElement[]>();
 const runFlip = useFlip(props, tableContainerRef);
 provide('stkTheme', computed(() => props.theme));
 
+/** 当前 StkTable 实例：供内置/自定义单元格 inject 使用（DOM 渲染器挂载组件时需要通过 vnode.appContext 注入） */
+const stkTableInstance = getCurrentInstance();
+provide(STK_TABLE_INSTANCE_KEY, stkTableInstance);
+const vueRender = (VueRuntime as any).render;
+const canRenderCustomCell = typeof vueRender === 'function';
+const domCellAppContext = (() => {
+    const appContext = stkTableInstance?.appContext;
+    if (!appContext) return void 0;
+    const provides = Object.create(appContext.provides || {});
+    provides[STK_TABLE_INSTANCE_KEY as any] = stkTableInstance;
+    return { ...appContext, provides };
+})();
+
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
 
@@ -908,6 +923,9 @@ const rowActiveProp = computed<Required<RowActiveOption<DT>>>(() => {
 });
 
 const dataSourceCopy = shallowRef<DT[]>([]);
+
+/** 空数据态：computed 等值短路，dataSource 替换但非空时不触发整表重渲染（DOM tbody 自行增量更新） */
+const noDataVisible = computed(() => !dataSourceCopy.value || !dataSourceCopy.value.length);
 
 const rowKeyGenComputed = computed(() => {
     const { rowKey } = props;
@@ -1319,8 +1337,8 @@ const bodyRenderItems = computed<BodyRenderItem[]>(() => {
 
 /**
  * tbody 命令式 DOM 渲染开关。
- * 仅当所有列都是纯文本/序号列、非按行滚动模式时才启用；
- * 自定义单元格、树形、展开、拖拽行等依赖 Vue 组件/slot 的场景自动回退模板渲染。
+ * 支持纯文本 / 序号 / Vue 3 customCell 列；树形、展开、拖拽行与 scrollRowByRow 等
+ * 依赖特殊渲染的场景自动回退模板渲染；Vue 2.7 无 render API，存在 customCell 时回退模板。
  * 性能基准可通过 window.__STK_FORCE_VUE_BODY__ 临时强制走模板路径做 A/B 对比。
  */
 const domBodyEnabled = computed(() => {
@@ -1328,7 +1346,8 @@ const domBodyEnabled = computed(() => {
     const cols = tableHeaderLast.value;
     for (let i = 0; i < cols.length; i++) {
         const col = cols[i];
-        if (col.customCell) return false;
+        // 自定义单元格通过 Vue render 挂载到 td；Vue 2.7 无 render API，回退模板
+        if (col.customCell && !canRenderCustomCell) return false;
         if (col.type && col.type !== 'seq') return false;
     }
     if (isSRBRActive.value) return false;
@@ -1400,6 +1419,7 @@ function buildDomCells(row: PrivateRowDT, rowIndex: number, cols: any[], canCach
     }
     const colKeyFn = colKeyGen.value;
     const emptyFn = getEmptyCellText.value;
+    const treeExpandable = isTreeExpandable(row);
     for (let c = 0; c < cols.length; c++) {
         const col = cols[c] as PrivateStkTableColumn<PrivateRowDT>;
         if (col.__VT_C_SP__) {
@@ -1412,6 +1432,44 @@ function buildDomCells(row: PrivateRowDT, rowIndex: number, cols: any[], canCach
         }
         if (!canCacheRows && shouldHideCell(row, col)) continue;
         const attrs = getTDProps(row, col, rowIndex, col.__LF_S__ ?? 0);
+        if (col.customCell) {
+            const value = row[col.dataIndex];
+            values.push(value);
+            valueCols.push(col);
+            const colIndex = col.__LF_S__ ?? 0;
+            const expanded = row.__EXP__;
+            const treeExpanded = Boolean(row.__T_EXP__);
+            const component: DomBodyComponentDesc = {
+                type: col.customCell,
+                props: {
+                    class: 'table-cell-wrapper',
+                    tabindex: '-1',
+                    col,
+                    colIndex,
+                    row,
+                    rowIndex: absIndex,
+                    cellValue: value,
+                    expanded,
+                    'tree-expanded': row.__T_EXP__,
+                    level: row.__T_LV__ || 0,
+                    expandable: treeExpandable,
+                    'tree-loading': Boolean(row.__T_LOADING__),
+                    'show-guide': col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0,
+                },
+                slots: {
+                    stkFoldIcon: () =>
+                        h(TreeFoldIcon, {
+                            expandable: col.type === 'expand' || treeExpandable,
+                            loading: col.type === 'tree-node' && Boolean(row.__T_LOADING__),
+                            expanded: col.type === 'tree-node' ? treeExpanded : Boolean(expanded),
+                        }),
+                    stkTreeIndent: () => h(TreeIndent, { level: row.__T_LV__ || 0, showGuide: props.treeConfig?.showGuide }),
+                    stkDragIcon: () => h(DragHandle, { onDragstart: (e: any) => onTrDragStart(e, absIndex) }),
+                },
+            };
+            cells.push({ key: colKeyFn(col), attrs, component });
+            continue;
+        }
         let content: DomBodyCellContent;
         if (!col.type) {
             const value = row[col.dataIndex];
@@ -1610,6 +1668,14 @@ useDomBodyRenderer({
     getModel: buildDomBodyModel,
     setTrRef: trs => {
         trRef.value = trs;
+    },
+    renderComponent: (container, desc) => {
+        const vnode = h(desc.type, desc.props, desc.slots);
+        if (domCellAppContext) vnode.appContext = domCellAppContext as any;
+        vueRender(vnode, container);
+    },
+    unmountComponent: container => {
+        vueRender(null, container);
     },
 });
 
