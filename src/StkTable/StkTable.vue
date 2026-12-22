@@ -33,7 +33,7 @@
         }"
         :tabindex="areaSelectionConfig.enabled || virtual_on ? 0 : void 0"
         :style="{
-            '--row-height': rowHeightCss,
+            '--row-height': domBodyEnabled ? rowHeightCss : props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
             '--header-row-height': props.headerRowHeight + 'px',
             '--footer-row-height': props.footerRowHeight + 'px',
             '--highlight-duration': props.highlightConfig.duration && props.highlightConfig.duration + 's',
@@ -372,8 +372,7 @@ export default {
  *
  * @author japlus
  */
-import { computed, getCurrentInstance, h, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
-import * as VueRuntime from 'vue';
+import { computed, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import PlainBodyRow from './components/PlainBodyRow.vue';
@@ -390,7 +389,7 @@ import {
     IS_LEGACY_MODE,
 } from './const';
 import type { FilterStatus } from './custom-cells/FilterCell/types';
-import { useAreaSelectionName } from './features';
+import { useAreaSelectionName, useDomBodyName } from './features';
 import { ON_DEMAND_FEATURE } from './registerFeature';
 import {
     AreaSelectionConfig,
@@ -444,9 +443,6 @@ import { useTree } from './useTree';
 // import { useIndexResolver } from './useIndexResolver';
 import { useVirtualScroll } from './useVirtualScroll';
 import { useWheeling } from './useWheeling';
-import { STK_TABLE_INSTANCE_KEY } from './context';
-import { useDomBodyRenderer } from './useDomBodyRenderer';
-import type { DomBodyCellContent, DomBodyCellDesc, DomBodyComponentDesc, DomBodyTrDesc } from './useDomBodyRenderer';
 import { createStkTableId, getCalculatedColWidth } from './utils/constRefUtils';
 import { getClosestColKey, getClosestTd, getClosestTr, getClosestTrIndex, rafThrottle, transformWidthToStr } from './utils/index';
 
@@ -626,6 +622,12 @@ const props = withDefaults(
          * 实验性功能配置
          */
         experimental?: ExperimentalConfig;
+        /**
+         * 使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。
+         * 需要先 `registerFeature(useDomBody)`。默认 false 使用 Vue 模板（vnode）路径。
+         * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
+         */
+        domBody?: boolean;
         /** 表格底部合计行数据 */
         footerData?: DT[];
         /** 表格底部配置 */
@@ -684,6 +686,7 @@ const props = withDefaults(
         scrollRowByRow: false,
         scrollbar: false,
         experimental: () => ({}),
+        domBody: false,
         footerConfig: () => ({ position: 'bottom' }),
         viewTransition: true,
     },
@@ -856,19 +859,6 @@ const trRef = ref<HTMLTableRowElement[]>();
 /** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
 const runFlip = useFlip(props, tableContainerRef);
 provide('stkTheme', computed(() => props.theme));
-
-/** 当前 StkTable 实例：供内置/自定义单元格 inject 使用（DOM 渲染器挂载组件时需要通过 vnode.appContext 注入） */
-const stkTableInstance = getCurrentInstance();
-provide(STK_TABLE_INSTANCE_KEY, stkTableInstance);
-const vueRender = (VueRuntime as any).render;
-const canRenderCustomCell = typeof vueRender === 'function';
-const domCellAppContext = (() => {
-    const appContext = stkTableInstance?.appContext;
-    if (!appContext) return void 0;
-    const provides = Object.create(appContext.provides || {});
-    provides[STK_TABLE_INSTANCE_KEY as any] = stkTableInstance;
-    return { ...appContext, provides };
-})();
 
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
@@ -1335,351 +1325,7 @@ const bodyRenderItems = computed<BodyRenderItem[]>(() => {
     return items;
 });
 
-/**
- * tbody 命令式 DOM 渲染开关。
- * 支持纯文本 / 序号 / Vue 3 customCell 列；树形、展开、拖拽行与 scrollRowByRow 等
- * 依赖特殊渲染的场景自动回退模板渲染；Vue 2.7 无 render API，存在 customCell 时回退模板。
- * 性能基准可通过 window.__STK_FORCE_VUE_BODY__ 临时强制走模板路径做 A/B 对比。
- */
-const domBodyEnabled = computed(() => {
-    if (typeof window !== 'undefined' && (window as any).__STK_FORCE_VUE_BODY__) return false;
-    const cols = tableHeaderLast.value;
-    for (let i = 0; i < cols.length; i++) {
-        const col = cols[i];
-        // 自定义单元格通过 Vue render 挂载到 td；Vue 2.7 无 render API，回退模板
-        if (col.customCell && !canRenderCustomCell) return false;
-        if (col.type && col.type !== 'seq') return false;
-    }
-    if (isSRBRActive.value) return false;
-    // 固定模式 + 无表头时 padding-top 行需要真实 td 撑列宽，交回模板处理
-    if (props.fixedMode && props.headless && virtual_on.value && !isExperimentalScrollY.value) return false;
-    return true;
-});
-
-const domTbodyRef = ref<HTMLTableSectionElement>();
-
-/** 文本显示与 Vue 模板插值 toDisplayString 对齐（字符串/数字/布尔/数组/普通对象） */
-function domDisplayText(value: any) {
-    if (typeof value === 'string') return value;
-    if (value == null) return '';
-    if (Array.isArray(value) || (typeof value === 'object' && (typeof value.toString !== 'function' || value.toString === Object.prototype.toString))) {
-        try {
-            return JSON.stringify(value, null, 2);
-        } catch {
-            return String(value);
-        }
-    }
-    return String(value);
-}
-
-/**
- * 行级渲染缓存（仅无合并列时启用）。
- * 滚动换窗时保留行的 DOM/描述对象直接复用：仍显式读取行属性与单元格值以维持
- * Vue 响应式依赖追踪，但不重新分配描述对象、样式 Map 与文本。
- */
-interface DomRowCacheEntry {
-    row: any;
-    colsRef: any[];
-    absIndex: number;
-    csm: any;
-    fixedCls: any;
-    selectedKey: any;
-    cellActive: boolean;
-    emptyFn: any;
-    seqStart: any;
-    colKeyFn: any;
-    values: any[];
-    valueCols: any[];
-    cells: DomBodyCellDesc[];
-    trAttrs: any;
-    trDesc: DomBodyTrDesc;
-}
-const domRowCache = new Map<string | number, DomRowCacheEntry>();
-let domStaticCache = new Map<string | number, DomBodyTrDesc>();
-
-function trAttrsEqual(a: any, b: any) {
-    return (
-        a.id === b.id &&
-        a.class === b.class &&
-        a.style === b.style &&
-        a['data-row-key'] === b['data-row-key'] &&
-        a['data-row-i'] === b['data-row-i']
-    );
-}
-
-function buildDomCells(row: PrivateRowDT, rowIndex: number, cols: any[], canCacheRows: boolean) {
-    const cells: DomBodyCellDesc[] = [];
-    const values: any[] = [];
-    const valueCols: any[] = [];
-    const virtualX = virtualX_on.value;
-    const seqStart = props.seqConfig?.startIndex || 0;
-    const absIndex = getAbsoluteRowIndex(rowIndex);
-    if (virtualX) {
-        cells.push({ key: '__dom_vt_x_left__', attrs: { class: 'vt-x-left' } });
-    }
-    const colKeyFn = colKeyGen.value;
-    const emptyFn = getEmptyCellText.value;
-    const treeExpandable = isTreeExpandable(row);
-    for (let c = 0; c < cols.length; c++) {
-        const col = cols[c] as PrivateStkTableColumn<PrivateRowDT>;
-        if (col.__VT_C_SP__) {
-            cells.push({ key: `spacer-${c}`, attrs: { class: 'vt-x-spacer', colspan: col.__VT_C_SP__ } });
-            continue;
-        }
-        if (col.__VT_PH__) {
-            cells.push({ key: `ph-${c}`, attrs: { class: 'vt-above-viewport-ph', colspan: col.__VT_PH__ } });
-            continue;
-        }
-        if (!canCacheRows && shouldHideCell(row, col)) continue;
-        const attrs = getTDProps(row, col, rowIndex, col.__LF_S__ ?? 0);
-        if (col.customCell) {
-            const value = row[col.dataIndex];
-            values.push(value);
-            valueCols.push(col);
-            const colIndex = col.__LF_S__ ?? 0;
-            const expanded = row.__EXP__;
-            const treeExpanded = Boolean(row.__T_EXP__);
-            const component: DomBodyComponentDesc = {
-                type: col.customCell,
-                props: {
-                    class: 'table-cell-wrapper',
-                    tabindex: '-1',
-                    col,
-                    colIndex,
-                    row,
-                    rowIndex: absIndex,
-                    cellValue: value,
-                    expanded,
-                    'tree-expanded': row.__T_EXP__,
-                    level: row.__T_LV__ || 0,
-                    expandable: treeExpandable,
-                    'tree-loading': Boolean(row.__T_LOADING__),
-                    'show-guide': col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0,
-                },
-                slots: {
-                    stkFoldIcon: () =>
-                        h(TreeFoldIcon, {
-                            expandable: col.type === 'expand' || treeExpandable,
-                            loading: col.type === 'tree-node' && Boolean(row.__T_LOADING__),
-                            expanded: col.type === 'tree-node' ? treeExpanded : Boolean(expanded),
-                        }),
-                    stkTreeIndent: () => h(TreeIndent, { level: row.__T_LV__ || 0, showGuide: props.treeConfig?.showGuide }),
-                    stkDragIcon: () => h(DragHandle, { onDragstart: (e: any) => onTrDragStart(e, absIndex) }),
-                },
-            };
-            cells.push({ key: colKeyFn(col), attrs, component });
-            continue;
-        }
-        let content: DomBodyCellContent;
-        if (!col.type) {
-            const value = row[col.dataIndex];
-            values.push(value);
-            valueCols.push(col);
-            content = {
-                className: 'table-cell-wrapper',
-                tabindex: '-1',
-                title: value ? String(value) : '',
-                text: value != null ? domDisplayText(value) : domDisplayText(emptyFn(col, row)),
-            };
-        } else {
-            content = {
-                className: 'table-cell-wrapper',
-                tabindex: '-1',
-                text: String(seqStart + absIndex + 1),
-            };
-        }
-        cells.push({ key: colKeyFn(col), attrs, content });
-    }
-    if (virtualX) {
-        cells.push({ key: '__dom_vt_x_right__', attrs: { class: 'vt-x-right' } });
-    }
-    return { cells, values, valueCols };
-}
-
-/** 生成 tbody 的描述模型（响应式依赖在 watchEffect 中自动收集） */
-function buildDomBodyModel(): DomBodyTrDesc[] {
-    const rows: DomBodyTrDesc[] = [];
-    const experimentalY = isExperimentalScrollY.value;
-    const virtualX = virtualX_on.value;
-    const items = bodyRenderItems.value;
-
-    // 合并列/树形占位场景涉及 hiddenCellMap、aboveViewportColumnMap 等动态结构，走无缓存路径
-    let canCacheRows = maxRowSpan.size === 0;
-    if (canCacheRows) {
-        const lastHeaders = tableHeaderLast.value;
-        for (let i = 0; i < lastHeaders.length; i++) {
-            if (lastHeaders[i].mergeCells) {
-                canCacheRows = false;
-                break;
-            }
-        }
-    }
-    if (!canCacheRows) {
-        domRowCache.clear();
-    }
-
-    const nextStaticCache = new Map<string | number, DomBodyTrDesc>();
-    const pushStatic = (key: string | number, attrs: Record<string, any>) => {
-        let desc = domStaticCache.get(key);
-        if (!desc || !trAttrsEqual(desc.attrs, attrs)) {
-            desc = { key, attrs, cells: [] };
-        }
-        nextStaticCache.set(key, desc);
-        rows.push(desc);
-    };
-    if (!experimentalY && virtual_on.value && !isSRBRActive.value) {
-        pushStatic('__dom_padding_top__', { class: 'padding-top-tr', style: paddingTopStyle.value });
-    }
-
-    // 全局单元格属性依赖快照：任一变化则重建所有行的单元格描述
-    const csm = cellStyleMap.value;
-    const fixedCls = fixedColClassMap.value;
-    const selectedKey = currentSelectedCellKey.value;
-    const cellActive = props.cellActive;
-    const emptyFn = getEmptyCellText.value;
-    const seqStart = props.seqConfig?.startIndex || 0;
-    const colKeyFn = colKeyGen.value;
-    const seenRowKeys = new Set<string | number>();
-
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (item.type === 'row') {
-            const row = item.row as PrivateRowDT;
-            const rowIndex = item.rowIndex;
-            const absIndex = getAbsoluteRowIndex(rowIndex);
-            const cols = getBodyColumns(row, rowIndex);
-            const trAttrs = getTRProps(row, rowIndex);
-            const key = item.key;
-            if (canCacheRows) seenRowKeys.add(key);
-
-            if (canCacheRows) {
-                let entry = domRowCache.get(key);
-                if (entry && entry.row === row) {
-                    // 仍读取行/单元格值以维持响应式依赖
-                    let cellsDirty =
-                        entry.colsRef !== cols ||
-                        entry.absIndex !== absIndex ||
-                        entry.csm !== csm ||
-                        entry.fixedCls !== fixedCls ||
-                        entry.selectedKey !== selectedKey ||
-                        entry.cellActive !== cellActive ||
-                        entry.emptyFn !== emptyFn ||
-                        entry.seqStart !== seqStart ||
-                        entry.colKeyFn !== colKeyFn ||
-                        entry.trAttrs === void 0;
-                    if (!cellsDirty && entry.valueCols.length) {
-                        const values = entry.values;
-                        for (let v = 0; v < entry.valueCols.length; v++) {
-                            const nextValue = row[entry.valueCols[v].dataIndex];
-                            if (nextValue !== values[v]) {
-                                cellsDirty = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (!cellsDirty) {
-                        if (trAttrsEqual(entry.trAttrs, trAttrs)) {
-                            rows.push(entry.trDesc);
-                        } else {
-                            entry.trAttrs = trAttrs;
-                            entry.trDesc = { key, kind: 'data', attrs: trAttrs, cells: entry.cells };
-                            rows.push(entry.trDesc);
-                        }
-                        continue;
-                    }
-                    // 单元格内容/属性变化：重建该行
-                    const built = buildDomCells(row, rowIndex, cols, true);
-                    entry.colsRef = cols;
-                    entry.absIndex = absIndex;
-                    entry.csm = csm;
-                    entry.fixedCls = fixedCls;
-                    entry.selectedKey = selectedKey;
-                    entry.cellActive = cellActive;
-                    entry.emptyFn = emptyFn;
-                    entry.seqStart = seqStart;
-                    entry.colKeyFn = colKeyFn;
-                    entry.values = built.values;
-                    entry.valueCols = built.valueCols;
-                    entry.cells = built.cells;
-                    entry.trAttrs = trAttrs;
-                    entry.trDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
-                    rows.push(entry.trDesc);
-                } else {
-                    const built = buildDomCells(row, rowIndex, cols, true);
-                    const desc: DomBodyTrDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
-                    entry = {
-                        row,
-                        colsRef: cols,
-                        absIndex,
-                        csm,
-                        fixedCls,
-                        selectedKey,
-                        cellActive,
-                        emptyFn,
-                        seqStart,
-                        colKeyFn,
-                        values: built.values,
-                        valueCols: built.valueCols,
-                        cells: built.cells,
-                        trAttrs,
-                        trDesc: desc,
-                    };
-                    domRowCache.set(key, entry);
-                    rows.push(desc);
-                }
-            } else {
-                const built = buildDomCells(row, rowIndex, cols, false);
-                rows.push({ key, kind: 'data', attrs: trAttrs, cells: built.cells });
-            }
-        } else if (item.type === 'above-ph') {
-            pushStatic(item.key, {
-                class: 'vt-above-viewport-ph-row',
-                'data-above-count': item.count,
-                style: `height: calc(var(--row-height) * ${item.count})`,
-            });
-        } else {
-            pushStatic(item.key, {
-                class: 'vt-below-viewport-ph',
-                'data-below-count': item.count,
-                style: `height: calc(var(--row-height) * ${item.count})`,
-            });
-        }
-    }
-    if (canCacheRows) {
-        // 清理离开窗口的行缓存
-        for (const key of domRowCache.keys()) {
-            if (!seenRowKeys.has(key)) domRowCache.delete(key);
-        }
-    }
-    if (!experimentalY) {
-        if (virtual_on.value && !isSRBRActive.value) {
-            pushStatic('__dom_offset_bottom__', { style: offsetBottomStyle.value });
-        }
-        if (SRBRBottomHeight.value) {
-            pushStatic('__dom_srbr_bottom__', { style: SRBRBottomStyle.value });
-        }
-    }
-    domStaticCache = nextStaticCache;
-    return rows;
-}
-
-useDomBodyRenderer({
-    tbodyRef: domTbodyRef,
-    getModel: buildDomBodyModel,
-    setTrRef: trs => {
-        trRef.value = trs;
-    },
-    renderComponent: (container, desc) => {
-        const vnode = h(desc.type, desc.props, desc.slots);
-        if (domCellAppContext) vnode.appContext = domCellAppContext as any;
-        vueRender(vnode, container);
-    },
-    unmountComponent: container => {
-        vueRender(null, container);
-    },
-});
-
-/** 行高 CSS 变量：computed 等值短路，避免 virtualScroll triggerRef 在窗口变化时触发整表重渲染 */
+/** 行高 CSS 变量：仅在 DOM tbody 路径使用 computed 等值短路，避免 virtualScroll triggerRef 在窗口变化时触发整表重渲染 */
 const rowHeightCss = computed(() => (props.autoRowHeight ? void 0 : virtualScroll.value.rowHeight + 'px'));
 
 watch(
@@ -1920,6 +1566,35 @@ const plainBodyCells = computed(() => {
         const key = colKeyGen.value(col);
         return { col, key, className: getTDBaseClass(col, fixedClasses.get(key)), style: styles.get(key) };
     });
+});
+
+/** 可选 DOM tbody 渲染 feature：未注册或 domBody=false 时返回 disabled，模板路径完全不变 */
+const { enabled: domBodyEnabled, tbodyRef: domTbodyRef } = ON_DEMAND_FEATURE[useDomBodyName]({
+    props,
+    trRef,
+    tableHeaderLast,
+    bodyRenderItems,
+    virtual_on,
+    virtualX_on,
+    isExperimentalScrollY,
+    isSRBRActive,
+    paddingTopStyle,
+    offsetBottomStyle,
+    SRBRBottomHeight,
+    SRBRBottomStyle,
+    maxRowSpan,
+    colKeyGen,
+    cellStyleMap,
+    fixedColClassMap,
+    currentSelectedCellKey,
+    getTRProps,
+    getTDProps,
+    getBodyColumns,
+    shouldHideCell,
+    getEmptyCellText,
+    getAbsoluteRowIndex,
+    isTreeExpandable,
+    onTrDragStart,
 });
 
 /**

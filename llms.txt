@@ -88,6 +88,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32, address: 'NY' }];
 | `scrollbar` | `boolean\|ScrollbarOptions` | `false` | `false` / 不传 / `mode: 'native'` 使用主表原生滚动条；`true` / `mode: 'dom'` 使用 DOM 滑块（`width` / `height` / `minWidth` / `minHeight` 仅对此模式生效）；`mode: 'native-proxy'` 启用独立原生滚动区，与主表双向同步，保留浏览器与系统外观。 |
 | `optimizeVue2Scroll` | `boolean` | `false` | Vue2.7 滚动优化 |
 | `experimental` | `{scrollY?: boolean}` | `{}` | `scrollY`：用 transform 模拟滚动（实验） |
+| `domBody` | `boolean` | `false` | 命令式 DOM 渲染 tbody 加速（实验，Vue 3）；需先 `registerFeature(useDomBody)`。纯文本/`seq`/`customCell` 生效，其余特性自动回退模板路径 |
 
 ### 2.4 交互
 
@@ -269,7 +270,8 @@ areaSelection: {
 
 ```ts
 // 组件与特性
-import { StkTable, useAreaSelection, registerFeature } from 'stk-table-vue';
+import { StkTable, useAreaSelection, useDomBody, registerFeature } from 'stk-table-vue';
+// 可选 DOM tbody 加速（实验，Vue 3）：registerFeature(useDomBody) + prop domBody，默认 false 走 vnode 模板路径
 // 内置单元格工厂（均需再调用一次拿到组件）
 import { createFilterCell, createEditableCell, createCheckboxCell, createNumberCell, createChangeCell, formatNumber } from 'stk-table-vue';
 // 工具

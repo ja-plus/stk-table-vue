@@ -575,6 +575,21 @@ viewTransition?: boolean | {
 See [View Transition Animations](/en/main/table/advanced/view-transition)
 :::
 
+### domBody
+
+Use imperative DOM rendering for tbody to speed up (experimental, Vue 3 only). Default `false` keeps the original Vue template (vnode) path; register `useDomBody` first.
+
+```ts
+domBody?: boolean;
+```
+
+```ts
+import { registerFeature, useDomBody } from 'stk-table-vue';
+registerFeature(useDomBody);
+```
+
+Supports plain-text / `seq` / `customCell` columns; tree/expand/dragRow columns and `scrollRowByRow` fall back to the template path automatically.
+
 ### experimental
 
 Experimental configuration

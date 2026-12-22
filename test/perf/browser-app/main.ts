@@ -1,5 +1,7 @@
 import { createApp, defineComponent, h, nextTick, shallowRef } from 'vue';
-import { StkTable } from '@/StkTable/index';
+import { StkTable, registerFeature, useDomBody } from '@/StkTable/index';
+
+registerFeature(useDomBody);
 
 interface ScenarioOpts {
     colCount: number;
@@ -12,6 +14,7 @@ interface ScenarioOpts {
     autoRowHeight?: boolean;
     fixedMode?: boolean;
     customCell?: boolean;
+    domBody?: boolean;
 }
 
 /** 简单的自定义单元格组件：用于 baseline 自定义单元格滚动/更新场景 */
@@ -91,6 +94,7 @@ function buildApp(opts: ScenarioOpts) {
                     scrollbar: opts.scrollbar ?? false,
                     autoRowHeight: opts.autoRowHeight ?? false,
                     fixedMode: opts.fixedMode ?? false,
+                    domBody: opts.domBody === true,
                     columns: cols,
                     dataSource: dataSource.value,
                     rowHeight: 28,
@@ -119,7 +123,6 @@ window.__prepareScenario = (opts: ScenarioOpts) => {
     prepareScenario(opts);
 };
 window.__initScenario = (opts: ScenarioOpts) => {
-    (window as any).__STK_FORCE_VUE_BODY__ = (opts as any).vueBody === true;
     vueApp.unmount();
     document.getElementById('app')!.innerHTML = '';
     window.__renderCount = 0;
