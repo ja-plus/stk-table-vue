@@ -590,6 +590,9 @@ registerFeature(useDomBody);
 
 Supports plain-text / `seq` / `customCell` columns; tree/expand/dragRow columns and `scrollRowByRow` fall back to the template path automatically.
 
+See [DOM Rendering Acceleration](/en/main/table/advanced/dom-body) for details.
+
+
 ### experimental
 
 Experimental configuration

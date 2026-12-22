@@ -590,6 +590,9 @@ registerFeature(useDomBody);
 
 プレーンテキスト / `seq` / `customCell` 列に対応し、ツリー・展開・ドラッグ行・`scrollRowByRow` は自動的にテンプレートパスへフォールバックします。
 
+詳細は [DOM レンダリング高速化](/ja/main/table/advanced/dom-body) を参照してください。
+
+
 ### experimental
 
 実験的機能設定

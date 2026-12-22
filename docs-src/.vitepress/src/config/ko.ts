@@ -82,6 +82,7 @@ export const koConfig = defineConfig({
                                     { text: '행/셀 강조', link: '/table/advanced/highlight' },
                                     { text: '가상 리스트 (대량 데이터)', link: '/table/advanced/virtual' },
                                     { text: '가변 행 높이 가상 리스트', link: '/table/advanced/auto-height-virtual' },
+                                    { text: 'DOM 렌더링 가속', link: '/table/advanced/dom-body' },
                                     { text: '영역 선택', link: '/table/advanced/area-selection' },
                                     { text: '열 너비 변경', link: '/table/advanced/column-resize' },
                                     { text: '열 드래그 정렬', link: '/table/advanced/header-drag' },

@@ -585,6 +585,9 @@ registerFeature(useDomBody);
 
 支持纯文本 / `seq` / `customCell` 列；树形、展开、拖拽行、`scrollRowByRow` 等自动回退模板路径。
 
+详见 [DOM 渲染加速](/main/table/advanced/dom-body)。
+
+
 ### experimental
 
 实验性功能配置

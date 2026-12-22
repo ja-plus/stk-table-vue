@@ -82,6 +82,7 @@ export const enConfig = defineConfig({
                                     { text: 'Highlight Rows & Cells', link: '/table/advanced/highlight' },
                                     { text: 'Virtual List (Large Data)', link: '/table/advanced/virtual' },
                                     { text: 'Variable Row Height Virtual List', link: '/table/advanced/auto-height-virtual' },
+                                    { text: 'DOM Rendering Acceleration', link: '/table/advanced/dom-body' },
                                     { text: 'Area Selection', link: '/table/advanced/area-selection' },
                                     { text: 'Column Resize', link: '/table/advanced/column-resize' },
                                     { text: 'Column Drag Reorder', link: '/table/advanced/header-drag' },
