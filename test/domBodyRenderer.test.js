@@ -4,13 +4,16 @@
  * 命令式 DOM tbody 渲染器回归用例：
  * - 纵向滚动复用保留行 tr/td，不重建 DOM；
  * - 响应式原地修改行数据能触发单元格文本更新（行级缓存不丢依赖跟踪）；
- * - 切到自定义单元格列时自动回退模板渲染，切回后恢复 DOM 渲染。
+ * - 显式 opt-in（registerFeature(useDomBody) + domBody）后接管纯文本 / customCell 单元格；
+ * - customCell 组件挂载、props 更新、状态保持与卸载。
  */
 import { mount } from '@vue/test-utils';
 import { h, inject, nextTick, reactive, ref } from 'vue';
-import { StkTable } from '@/StkTable';
+import { StkTable, registerFeature, useDomBody } from '@/StkTable';
 import { STK_TABLE_INSTANCE_KEY } from '@/StkTable/context';
 import { describe, expect, test } from 'vitest';
+
+registerFeature(useDomBody);
 
 const ROW_HEIGHT = 28;
 function nextFrame() {
@@ -37,7 +40,7 @@ const makeData = n => new Array(n).fill(0).map((_, i) => ({ id: i, name: `name-$
 describe('DOM tbody renderer', () => {
     test('滚动跨行：保留行的 tr/td 元素复用', async () => {
         const wrapper = mount(StkTable, {
-            props: { rowKey: 'id', virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
+            props: { rowKey: 'id', domBody: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
         });
         mockContainerHeight(wrapper, 300);
         await scrollYTo(wrapper, 5 * ROW_HEIGHT);
@@ -68,7 +71,7 @@ describe('DOM tbody renderer', () => {
     test('原地修改响应式行数据：单元格文本更新（缓存不丢依赖）', async () => {
         const data = reactive(makeData(100));
         const wrapper = mount(StkTable, {
-            props: { rowKey: 'id', virtual: true, columns, dataSource: data, rowHeight: ROW_HEIGHT },
+            props: { rowKey: 'id', domBody: true, virtual: true, columns, dataSource: data, rowHeight: ROW_HEIGHT },
         });
         mockContainerHeight(wrapper, 300);
         await nextTick();
@@ -98,6 +101,7 @@ describe('DOM tbody renderer', () => {
         const wrapper = mount(StkTable, {
             props: {
                 rowKey: 'id',
+                domBody: true,
                 virtual: true,
                 columns: customColumns,
                 dataSource: data,
@@ -142,6 +146,7 @@ describe('DOM tbody renderer', () => {
         const wrapper = mount(StkTable, {
             props: {
                 rowKey: 'id',
+                domBody: true,
                 virtual: true,
                 columns: [{ title: 'name', dataIndex: 'name', width: 120, customCell: StatefulCell }],
                 dataSource: makeData(200),
@@ -163,6 +168,23 @@ describe('DOM tbody renderer', () => {
         expect(mountCount).toBeGreaterThanOrEqual(before);
     });
 
+    test('domBody 路径滚动换窗不触发组件重渲染', async () => {
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', domBody: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
+        });
+        mockContainerHeight(wrapper, 300);
+        await scrollYTo(wrapper, 5 * ROW_HEIGHT);
+        const instance = wrapper.vm.$;
+        const original = instance.render;
+        let count = 0;
+        instance.render = function (...args) {
+            count++;
+            return original.apply(this, args);
+        };
+        await scrollYTo(wrapper, 6 * ROW_HEIGHT);
+        expect(count).toBe(0);
+    });
+
     test('回退模板或组件卸载时卸载 customCell 组件实例', async () => {
         let unmounted = 0;
         const Cell = {
@@ -176,6 +198,7 @@ describe('DOM tbody renderer', () => {
         const wrapper = mount(StkTable, {
             props: {
                 rowKey: 'id',
+                domBody: true,
                 virtual: true,
                 columns: [{ title: 'name', dataIndex: 'name', width: 120, customCell: Cell }],
                 dataSource: makeData(10),

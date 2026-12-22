@@ -1,9 +1,11 @@
 import { computed, ref } from 'vue';
-import { useAreaSelection, useAreaSelectionName } from './features';
+import { useAreaSelection, useAreaSelectionName, useDomBodyName } from './features';
+import type { UseDomBodyContext, UseDomBodyResult } from './features/useDomBody';
 import { MY_FN_NAME } from './features/const';
 
 type OnDemandFeature = {
     [useAreaSelectionName]: typeof useAreaSelection<any>;
+    [useDomBodyName]: (ctx: UseDomBodyContext) => UseDomBodyResult;
 };
 
 export const ON_DEMAND_FEATURE: OnDemandFeature = {
@@ -23,6 +25,15 @@ export const ON_DEMAND_FEATURE: OnDemandFeature = {
             copy: () => '',
         };
     }) as typeof useAreaSelection<any>,
+    [useDomBodyName]: (ctx => {
+        if (ctx?.props?.domBody) {
+            console.warn('useDomBody is not registered');
+        }
+        return {
+            enabled: computed(() => false),
+            tbodyRef: ref<HTMLTableSectionElement | undefined>(),
+        };
+    }) as (ctx: UseDomBodyContext) => UseDomBodyResult,
 };
 
 type Feature = OnDemandFeature[keyof OnDemandFeature];

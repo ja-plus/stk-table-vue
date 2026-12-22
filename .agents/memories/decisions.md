@@ -225,3 +225,16 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - 4x CPU 降速 customCell 滚动平均帧间隔 32.1→16.6ms（TaskDuration 3893→1547ms，-60%）；customCell 更新平均帧间隔 25.8→16.5ms（Task 802→336ms，-58%）。
 - 正常 CPU customCell 滚动 TaskDuration 849→708ms（-17%）；非虚拟更新收益保持。
 - `npx vitest run`：36 文件 / 386 用例通过；`pnpm test:types` 通过；`domEquivalence.mjs` 6 场景（含 customCell）通过；`browserPerf.mjs` 通过。
+
+---
+
+## 2026-12-22 DOM 渲染器迭代三：抽成可选 feature + 显式 opt-in
+
+落地内容：
+- 将原 `src/StkTable/useDomBodyRenderer.ts` 与 `StkTable.vue` 内的 DOM 描述模型/行缓存/render 桥接全部收拢到 `src/StkTable/features/useDomBody.ts`，导出 `useDomBody` / `useDomBodyName`（`@__PURE__ Object.assign` 挂 `MY_FN_NAME`），并从 `src/StkTable/index.ts` 公开导出。
+- `registerFeature.ts` 的 `ON_DEMAND_FEATURE` 增加 `useDomBody` 槽位与 disabled stub（未注册且传了 `domBody` 时 warn 并回退模板）。
+- StkTable 新增 prop `domBody?: boolean`（默认 false）；`ON_DEMAND_FEATURE[useDomBodyName](ctx)` 只在 setup 取 `{ enabled, tbodyRef }`，模板 tbody 仍保留 `v-if/v-else` 双分支；vnode 路径下 `--row-height` 保留原表达式，默认行为与改动前一致。
+- `useDomBody` 内通过 `getCurrentInstance().appContext` 构造自定义单元格 vnode 的 `appContext`（provides 注入 `STK_TABLE_INSTANCE_KEY`），不再在 StkTable setup 无条件 provide；内置单元格 inject 优先、parent 链兜底。
+- 基准/测试：browser-app 注册 feature 并传 `domBody`；domPerf `--vue-body` 将 prop 置 false；domEquivalence 切换 `domBody`；domBodyRenderer 测试全部 opt-in 并新增滚动 render=0 用例；silentScroll 恢复原 vnode canary。
+
+取舍：采用与 `useAreaSelection` 相同的“注册 + prop”双开关模式（默认 bundle 不包含 DOM feature 实现，vnode 路径不变）。

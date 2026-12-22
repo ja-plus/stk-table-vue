@@ -80,7 +80,7 @@ pnpm perf --no-serve
 # DOM tbody 渲染器路径
 node test/perf/domPerf.mjs --label=dom
 
-# 强制走 Vue 模板路径做 A/B 对比（通过 window.__STK_FORCE_VUE_BODY__）
+# 强制走 Vue 模板路径做 A/B 对比（DOM 路径通过 registerFeature(useDomBody) + prop domBody 启用）
 node test/perf/domPerf.mjs --label=vue --vue-body
 
 # 模拟 4x CPU 降速（测量掉帧/帧间隔）

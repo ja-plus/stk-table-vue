@@ -570,6 +570,21 @@ viewTransition?: boolean | {
 详见 [过渡动画](/main/table/advanced/view-transition)
 :::
 
+### domBody
+
+使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。默认 `false` 使用原有 Vue 模板（vnode）路径；需要先注册 `useDomBody` 功能。
+
+```ts
+domBody?: boolean;
+```
+
+```ts
+import { registerFeature, useDomBody } from 'stk-table-vue';
+registerFeature(useDomBody);
+```
+
+支持纯文本 / `seq` / `customCell` 列；树形、展开、拖拽行、`scrollRowByRow` 等自动回退模板路径。
+
 ### experimental
 
 实验性功能配置
