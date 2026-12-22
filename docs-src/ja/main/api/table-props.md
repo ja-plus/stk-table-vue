@@ -577,20 +577,20 @@ viewTransition?: boolean | {
 
 ### flash
 
-tbody を命令的 DOM で描画して高速化します（実験的、Vue 3 のみ）。デフォルトの `false` では従来の Vue テンプレート（vnode）パスを使用します。利用前に `useDomBody` の登録が必要です。
+tbody を命令的 DOM で描画して高速化します（実験的、Vue 3 のみ）。デフォルトの `false` では従来の Vue テンプレート（vnode）パスを使用します。利用前に `useFlash` の登録が必要です。
 
 ```ts
 flash?: boolean;
 ```
 
 ```ts
-import { registerFeature, useDomBody } from 'stk-table-vue';
-registerFeature(useDomBody);
+import { registerFeature, useFlash } from 'stk-table-vue';
+registerFeature(useFlash);
 ```
 
 プレーンテキスト / `seq` / `customCell` 列に対応し、ツリー・展開・ドラッグ行・`scrollRowByRow` は自動的にテンプレートパスへフォールバックします。
 
-詳細は [DOM レンダリング高速化](/ja/main/table/advanced/dom-body) を参照してください。
+詳細は [DOM レンダリング高速化](/ja/main/table/advanced/flash) を参照してください。
 
 
 ### experimental

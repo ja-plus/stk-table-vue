@@ -1,17 +1,17 @@
 # DOM tbody 渲染加速 <Badge type="warning" text="Need Register" />
 
-`flash` 用于开启可选 feature `useDomBody`：在 Vue 3 下把表格的 `<tbody>` 改由命令式 DOM 渲染器维护，用于提升虚拟滚动、大表挂载和实时更新性能。默认 `false` 保持原有 Vue 模板（vnode）路径不变；表头、表尾、插槽、事件委托等仍由 Vue 负责。
+`flash` 用于开启可选 feature `useFlash`：在 Vue 3 下把表格的 `<tbody>` 改由命令式 DOM 渲染器维护，用于提升虚拟滚动、大表挂载和实时更新性能。默认 `false` 保持原有 Vue 模板（vnode）路径不变；表头、表尾、插槽、事件委托等仍由 Vue 负责。
 
 ::: tip 需要注册
-该功能需要先调用 `registerFeature(useDomBody)` 注册，再通过 prop `flash` 启用。
+该功能需要先调用 `registerFeature(useFlash)` 注册，再通过 prop `flash` 启用。
 :::
 
 ## 启用方式
 
 ```ts
-import { registerFeature, useDomBody } from 'stk-table-vue';
+import { registerFeature, useFlash } from 'stk-table-vue';
 
-registerFeature(useDomBody);
+registerFeature(useFlash);
 ```
 
 ```vue

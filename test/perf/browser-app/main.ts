@@ -1,7 +1,7 @@
 import { createApp, defineComponent, h, nextTick, shallowRef } from 'vue';
-import { StkTable, registerFeature, useDomBody } from '@/StkTable/index';
+import { StkTable, registerFeature, useFlash } from '@/StkTable/index';
 
-registerFeature(useDomBody);
+registerFeature(useFlash);
 
 interface ScenarioOpts {
     colCount: number;

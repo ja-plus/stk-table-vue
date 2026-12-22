@@ -4,16 +4,16 @@
  * 命令式 DOM tbody 渲染器回归用例：
  * - 纵向滚动复用保留行 tr/td，不重建 DOM；
  * - 响应式原地修改行数据能触发单元格文本更新（行级缓存不丢依赖跟踪）；
- * - 显式 opt-in（registerFeature(useDomBody) + flash）后接管纯文本 / customCell 单元格；
+ * - 显式 opt-in（registerFeature(useFlash) + flash）后接管纯文本 / customCell 单元格；
  * - customCell 组件挂载、props 更新、状态保持与卸载。
  */
 import { mount } from '@vue/test-utils';
 import { h, inject, nextTick, reactive, ref } from 'vue';
-import { StkTable, registerFeature, useDomBody } from '@/StkTable';
+import { StkTable, registerFeature, useFlash } from '@/StkTable';
 import { STK_TABLE_INSTANCE_KEY } from '@/StkTable/context';
 import { describe, expect, test } from 'vitest';
 
-registerFeature(useDomBody);
+registerFeature(useFlash);
 
 const ROW_HEIGHT = 28;
 function nextFrame() {
@@ -208,7 +208,7 @@ describe('DOM tbody renderer', () => {
         await nextTick();
         expect(wrapper.findAll('.leak-cell').length).toBeGreaterThan(0);
 
-        // 切到依赖模板路径的列类型（tree-node）：domBodyEnabled=false，旧组件必须卸载
+        // 切到依赖模板路径的列类型（tree-node）：flashEnabled=false，旧组件必须卸载
         await wrapper.setProps({ columns: [{ title: 'name', dataIndex: 'name', width: 120, type: 'tree-node' }] });
         await nextTick();
         expect(unmounted).toBeGreaterThan(0);

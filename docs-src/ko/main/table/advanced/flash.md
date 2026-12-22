@@ -1,17 +1,17 @@
 # DOM tbody 렌더링 가속 <Badge type="warning" text="Need Register" />
 
-`flash`는 선택 기능 `useDomBody`를 활성화합니다. Vue 3에서 테이블 `<tbody>`를 명령형 DOM 렌더러로 관리해 가상 스크롤, 대용량 테이블 마운트와 실시간 업데이트 성능을 높입니다. 기본값 `false`는 기존 Vue 템플릿(vnode) 경로를 유지하며 헤더, 푸터, 슬롯, 이벤트 위임은 계속 Vue가 담당합니다.
+`flash`는 선택 기능 `useFlash`를 활성화합니다. Vue 3에서 테이블 `<tbody>`를 명령형 DOM 렌더러로 관리해 가상 스크롤, 대용량 테이블 마운트와 실시간 업데이트 성능을 높입니다. 기본값 `false`는 기존 Vue 템플릿(vnode) 경로를 유지하며 헤더, 푸터, 슬롯, 이벤트 위임은 계속 Vue가 담당합니다.
 
 ::: tip 등록 필요
-먼저 `registerFeature(useDomBody)`를 호출하고 `flash` prop으로 활성화하세요.
+먼저 `registerFeature(useFlash)`를 호출하고 `flash` prop으로 활성화하세요.
 :::
 
 ## 사용 방법
 
 ```ts
-import { registerFeature, useDomBody } from 'stk-table-vue';
+import { registerFeature, useFlash } from 'stk-table-vue';
 
-registerFeature(useDomBody);
+registerFeature(useFlash);
 ```
 
 ```vue

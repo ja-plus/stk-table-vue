@@ -192,8 +192,8 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 ## 2026-12-21 性能优化：tbody 命令式 DOM 渲染器（分支 perf/dom-renderer）
 
 落地内容：
-- 新增 `src/StkTable/useDomBodyRenderer.ts`：命令式 DOM tbody 渲染器，按 key 增量复用 tr/td，只更新变化属性/文本；首屏用 DocumentFragment 批量插入；同步写入 `trRef` 供 autoRowHeight 测量。
-- `StkTable.vue`：tbody 模板增加 `v-if="domBodyEnabled"` 空 tbody + 原模板 `v-else` 分支；`buildDomBodyModel` 复用 `getTRProps/getTDProps/getBodyColumns` 等既有渲染语义；无合并列时按行缓存描述对象（仍读取行属性与单元格原始值以维持响应式依赖）；`--row-height` 改用 `rowHeightCss` computed 避免 virtualScroll triggerRef 触发整表重渲染。
+- 新增 `src/StkTable/useFlash.ts`：命令式 DOM tbody 渲染器，按 key 增量复用 tr/td，只更新变化属性/文本；首屏用 DocumentFragment 批量插入；同步写入 `trRef` 供 autoRowHeight 测量。
+- `StkTable.vue`：tbody 模板增加 `v-if="flashEnabled"` 空 tbody + 原模板 `v-else` 分支；`buildFlashModel` 复用 `getTRProps/getTDProps/getBodyColumns` 等既有渲染语义；无合并列时按行缓存描述对象（仍读取行属性与单元格原始值以维持响应式依赖）；`--row-height` 改用 `rowHeightCss` computed 避免 virtualScroll triggerRef 触发整表重渲染。
 - 自动回退条件：`customCell`、非 `seq` 的 `col.type`（tree/expand/dragRow）、`scrollRowByRow`、`fixedMode && headless && virtual`。`areaSelection` 经单测验证可在 DOM 路径工作。
 - 基准 A/B 开关：`window.__STK_FORCE_VUE_BODY__ = true`（仅测试页使用）。
 
@@ -211,7 +211,7 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 ## 2026-12-22 DOM 渲染器迭代二：接管 customCell（Vue 3）
 
 落地内容：
-- `useDomBodyRenderer.ts` 支持 `component` 单元格：通过 `render(vnode, td)` 挂载/更新 Vue 3 自定义单元格组件；单元格/行移除、回退模板、组件卸载时 `render(null, td)` 卸载；在 `td` 容器内增量 patch props 而非重建组件实例。
+- `useFlash.ts` 支持 `component` 单元格：通过 `render(vnode, td)` 挂载/更新 Vue 3 自定义单元格组件；单元格/行移除、回退模板、组件卸载时 `render(null, td)` 卸载；在 `td` 容器内增量 patch props 而非重建组件实例。
 - 新增 `src/StkTable/context.ts` 的 `STK_TABLE_INSTANCE_KEY`：StkTable setup `provide` 自身实例；命令式自定义单元格 vnode 使用扩展 `appContext`（`provides = Object.create(appContext.provides)` + key）注入实例；内置 `createFilterCell` / `createCheckboxCell` 查找 StkTable 实例时优先 `inject`，再回退 parent 链。
 - customCell 列的 `cellValue` 纳入行缓存原始值对比，原地修改响应式行数据会增量更新组件 props；新增 5 个 DOM 渲染器回归用例（props 更新、内部状态保持、卸载/回退卸载、列切换等）。
 - 空数据提示改为 `noDataVisible` computed 等值短路（内部 dataSourceCopy 变更不再无意义重渲染）。
@@ -231,17 +231,24 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 ## 2026-12-22 DOM 渲染器迭代三：抽成可选 feature + 显式 opt-in
 
 落地内容：
-- 将原 `src/StkTable/useDomBodyRenderer.ts` 与 `StkTable.vue` 内的 DOM 描述模型/行缓存/render 桥接全部收拢到 `src/StkTable/features/useDomBody.ts`，导出 `useDomBody` / `useDomBodyName`（`@__PURE__ Object.assign` 挂 `MY_FN_NAME`），并从 `src/StkTable/index.ts` 公开导出。
-- `registerFeature.ts` 的 `ON_DEMAND_FEATURE` 增加 `useDomBody` 槽位与 disabled stub（未注册且传了 `flash` 时 warn 并回退模板）。
-- StkTable 新增 prop `flash?: boolean`（默认 false）；`ON_DEMAND_FEATURE[useDomBodyName](ctx)` 只在 setup 取 `{ enabled, tbodyRef }`，模板 tbody 仍保留 `v-if/v-else` 双分支；vnode 路径下 `--row-height` 保留原表达式，默认行为与改动前一致。
-- `useDomBody` 内通过 `getCurrentInstance().appContext` 构造自定义单元格 vnode 的 `appContext`（provides 注入 `STK_TABLE_INSTANCE_KEY`），不再在 StkTable setup 无条件 provide；内置单元格 inject 优先、parent 链兜底。
-- 基准/测试：browser-app 注册 feature 并传 `flash`；domPerf `--vue-body` 将 prop 置 false；domEquivalence 切换 `flash`；domBodyRenderer 测试全部 opt-in 并新增滚动 render=0 用例；silentScroll 恢复原 vnode canary。
+- 将原 `src/StkTable/useFlash.ts` 与 `StkTable.vue` 内的 DOM 描述模型/行缓存/render 桥接全部收拢到 `src/StkTable/features/useFlash.ts`，导出 `useFlash` / `useFlashName`（`@__PURE__ Object.assign` 挂 `MY_FN_NAME`），并从 `src/StkTable/index.ts` 公开导出。
+- `registerFeature.ts` 的 `ON_DEMAND_FEATURE` 增加 `useFlash` 槽位与 disabled stub（未注册且传了 `flash` 时 warn 并回退模板）。
+- StkTable 新增 prop `flash?: boolean`（默认 false）；`ON_DEMAND_FEATURE[useFlashName](ctx)` 只在 setup 取 `{ enabled, tbodyRef }`，模板 tbody 仍保留 `v-if/v-else` 双分支；vnode 路径下 `--row-height` 保留原表达式，默认行为与改动前一致。
+- `useFlash` 内通过 `getCurrentInstance().appContext` 构造自定义单元格 vnode 的 `appContext`（provides 注入 `STK_TABLE_INSTANCE_KEY`），不再在 StkTable setup 无条件 provide；内置单元格 inject 优先、parent 链兜底。
+- 基准/测试：browser-app 注册 feature 并传 `flash`；domPerf `--vue-body` 将 prop 置 false；domEquivalence 切换 `flash`；flashRenderer 测试全部 opt-in 并新增滚动 render=0 用例；silentScroll 恢复原 vnode canary。
 
 取舍：采用与 `useAreaSelection` 相同的“注册 + prop”双开关模式（默认 bundle 不包含 DOM feature 实现，vnode 路径不变）。
 
 
 ---
 
-## 2026-12-22 prop 重命名：`domBody` → `flash`
+## 2026-12-22 prop 重命名：`flash` → `flash`
 
-公开 prop 由 `domBody` 重命名为 `flash`（默认仍为 false），用于开启 `useDomBody` feature；同步更新 `StkTable.vue`、feature 实现、registerFeature stub、文档/四语言 API、llms、测试与基准脚本。内部 feature 名称 `useDomBody`、内部标识 `domBodyEnabled` / `domTbodyRef` / 文档页路径 `table/advanced/dom-body` 保持不变。
+公开 prop 由 `domBody` 重命名为 `flash`（默认仍为 false），用于开启 DOM tbody 渲染 feature；同步更新 `StkTable.vue`、feature 实现、registerFeature stub、文档/四语言 API、llms、测试与基准脚本。随后 feature hook 由 `useDomBody` 重命名为 `useFlash`，内部类型/标识统一为 `Flash*` / `flashEnabled` / `flashTbodyRef`，文档页及路由由 `table/advanced/dom-body` 改为 `table/advanced/flash`。
+
+
+---
+
+## 2026-12-22 feature 重命名：`useDomBody` → `useFlash`
+
+公开 feature/hook 统一由 `useDomBody` 重命名为 `useFlash`（导出 `useFlash` / `useFlashName`，文件 `src/StkTable/features/useFlash.ts`）；内部类型与标识同步改为 `FlashRenderItem` / `FlashCellDesc` / `FlashTrDesc` / `createFlashRenderer` / `flashEnabled` / `flashTbodyRef` 等。VitePress 文档页由 `table/advanced/dom-body` 改为 `table/advanced/flash`，四语言侧边栏、API 链接、测试与性能脚本同步更新；prop 仍为 `flash`。

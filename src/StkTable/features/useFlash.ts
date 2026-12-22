@@ -10,45 +10,45 @@ import { MY_FN_NAME } from './const';
 
 type AttrValue = string | number | boolean | null | undefined;
 
-export type DomBodyRenderItem =
+export type FlashRenderItem =
     | { type: 'row'; row: any; rowIndex: number; key: string | number }
     | { type: 'above-ph'; count: number; key: string }
     | { type: 'below-ph'; count: number; key: string };
 
-interface DomBodyCellContent {
+interface FlashCellContent {
     className: string;
     tabindex?: string;
     title?: string;
     text: string;
 }
 
-interface DomBodyComponentDesc {
+interface FlashComponentDesc {
     type: any;
     props: Record<string, any>;
     slots?: Record<string, () => any>;
 }
 
-interface DomBodyCellDesc {
+interface FlashCellDesc {
     key: string;
     attrs: Record<string, AttrValue>;
-    content?: DomBodyCellContent;
+    content?: FlashCellContent;
     /** 自定义单元格（Vue 组件）：通过 render(vnode, td) 透传挂载/更新 */
-    component?: DomBodyComponentDesc;
+    component?: FlashComponentDesc;
 }
 
-interface DomBodyTrDesc {
+interface FlashTrDesc {
     key: string | number;
     /** 数据行（需要写入 trRef 供 autoRowHeight 测量） */
     kind?: 'data';
     attrs: Record<string, AttrValue>;
-    cells: DomBodyCellDesc[];
+    cells: FlashCellDesc[];
 }
 
-interface DomBodyRendererOptions {
+interface FlashRendererOptions {
     tbodyRef: Ref<HTMLTableSectionElement | null | undefined>;
-    getModel: () => DomBodyTrDesc[];
+    getModel: () => FlashTrDesc[];
     setTrRef?: (trs: HTMLTableRowElement[]) => void;
-    renderComponent?: (container: HTMLTableCellElement, desc: DomBodyComponentDesc) => void;
+    renderComponent?: (container: HTMLTableCellElement, desc: FlashComponentDesc) => void;
     unmountComponent?: (container: HTMLTableCellElement) => void;
 }
 
@@ -67,16 +67,16 @@ interface RowRecord {
     attrs: Map<string, string>;
     cells: Map<string, CellRecord>;
     /** 上次同步使用的行描述引用（命中缓存时跳过整行工作） */
-    lastDesc?: DomBodyTrDesc;
+    lastDesc?: FlashTrDesc;
     /** 上次同步的单元格描述数组引用（行属性变化时可跳过单元格同步） */
-    cellsArr?: DomBodyCellDesc[];
+    cellsArr?: FlashCellDesc[];
 }
 
-export interface UseDomBodyContext {
+export interface UseFlashContext {
     props: any;
     trRef: Ref<HTMLTableRowElement[] | undefined>;
     tableHeaderLast: Ref<any[]>;
-    bodyRenderItems: ComputedRef<DomBodyRenderItem[]>;
+    bodyRenderItems: ComputedRef<FlashRenderItem[]>;
     virtual_on: ComputedRef<boolean>;
     virtualX_on: ComputedRef<boolean>;
     isExperimentalScrollY: ComputedRef<boolean | undefined>;
@@ -100,7 +100,7 @@ export interface UseDomBodyContext {
     onTrDragStart: (e: any, rowIndex: number) => void;
 }
 
-export interface UseDomBodyResult {
+export interface UseFlashResult {
     enabled: ComputedRef<boolean>;
     tbodyRef: Ref<HTMLTableSectionElement | undefined>;
 }
@@ -141,9 +141,9 @@ function patchAttrs(el: Element, prev: Map<string, string>, raw: Record<string, 
 
 function patchContent(
     rec: CellRecord,
-    content: DomBodyCellContent | undefined,
-    options: Pick<DomBodyRendererOptions, 'renderComponent' | 'unmountComponent'>,
-    component?: DomBodyComponentDesc,
+    content: FlashCellContent | undefined,
+    options: Pick<FlashRendererOptions, 'renderComponent' | 'unmountComponent'>,
+    component?: FlashComponentDesc,
 ) {
     if (component) {
         if (rec.contentEl) {
@@ -192,7 +192,7 @@ function patchContent(
     }
 }
 
-function createCell(desc: DomBodyCellDesc, options: DomBodyRendererOptions): CellRecord {
+function createCell(desc: FlashCellDesc, options: FlashRendererOptions): CellRecord {
     const td = document.createElement('td');
     const record: CellRecord = {
         el: td,
@@ -203,7 +203,7 @@ function createCell(desc: DomBodyCellDesc, options: DomBodyRendererOptions): Cel
     return record;
 }
 
-function createRow(desc: DomBodyTrDesc, options: DomBodyRendererOptions): RowRecord {
+function createRow(desc: FlashTrDesc, options: FlashRendererOptions): RowRecord {
     const tr = document.createElement('tr');
     const record: RowRecord = {
         el: tr,
@@ -223,7 +223,7 @@ function createRow(desc: DomBodyTrDesc, options: DomBodyRendererOptions): RowRec
     return record;
 }
 
-function disposeCell(cell: CellRecord, options: DomBodyRendererOptions) {
+function disposeCell(cell: CellRecord, options: FlashRendererOptions) {
     if (cell.component) {
         options.unmountComponent?.(cell.el);
         cell.component = false;
@@ -231,7 +231,7 @@ function disposeCell(cell: CellRecord, options: DomBodyRendererOptions) {
     cell.el.remove();
 }
 
-function disposeRow(record: RowRecord, options: DomBodyRendererOptions) {
+function disposeRow(record: RowRecord, options: FlashRendererOptions) {
     for (const cell of record.cells.values()) {
         if (cell.component) {
             options.unmountComponent?.(cell.el);
@@ -241,7 +241,7 @@ function disposeRow(record: RowRecord, options: DomBodyRendererOptions) {
     record.el.remove();
 }
 
-function syncCells(tr: HTMLTableRowElement, record: RowRecord, cells: DomBodyCellDesc[], options: DomBodyRendererOptions) {
+function syncCells(tr: HTMLTableRowElement, record: RowRecord, cells: FlashCellDesc[], options: FlashRendererOptions) {
     const seen = new Set<string>();
     const ordered: CellRecord[] = [];
     for (let i = 0; i < cells.length; i++) {
@@ -290,7 +290,7 @@ function arraysEqual(a: HTMLTableRowElement[], b: HTMLTableRowElement[]) {
  * - 组件模板不再订阅行窗口，窗口变化不触发整表 vnode 重建；
  * - 单元格事件仍由 tbody 委托处理器通过 data-row-i / data-col-key 解析，与模板路径 DOM 契约一致。
  */
-function createDomBodyRenderer(options: DomBodyRendererOptions) {
+function createFlashRenderer(options: FlashRendererOptions) {
     let rowRecords = new Map<string | number, RowRecord>();
     let lastDataTrs: HTMLTableRowElement[] = [];
 
@@ -373,7 +373,7 @@ function createDomBodyRenderer(options: DomBodyRendererOptions) {
     watchEffect(sync);
 }
 
-interface DomRowCacheEntry {
+interface FlashRowCacheEntry {
     row: any;
     colsRef: any[];
     absIndex: number;
@@ -386,12 +386,12 @@ interface DomRowCacheEntry {
     colKeyFn: any;
     values: any[];
     valueCols: any[];
-    cells: DomBodyCellDesc[];
+    cells: FlashCellDesc[];
     trAttrs: any;
-    trDesc: DomBodyTrDesc;
+    trDesc: FlashTrDesc;
 }
 
-function domDisplayText(value: any) {
+function flashDisplayText(value: any) {
     if (typeof value === 'string') return value;
     if (value == null) return '';
     if (Array.isArray(value) || (typeof value === 'object' && (typeof value.toString !== 'function' || value.toString === Object.prototype.toString))) {
@@ -415,20 +415,20 @@ function trAttrsEqual(a: any, b: any) {
 }
 
 /**
- * useDomBody：DOM tbody 渲染 feature（可选注册）。
+ * useFlash：DOM tbody 渲染 feature（可选注册）。
  *
- * 默认不启用：需要 registerFeature(useDomBody) 且传入 props.flash=true。
+ * 默认不启用：需要 registerFeature(useFlash) 且传入 props.flash=true。
  * 保持原有 Vue 模板（vnode）tbody 路径不变；支持纯文本 / seq / Vue 3 customCell 列，
  * 树形、展开、拖拽行、scrollRowByRow 等其余特性自动回退模板路径。
  */
-function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
+function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
     const tbodyRef = ref<HTMLTableSectionElement>();
     const instance = getCurrentInstance();
     const vueRender = (VueRuntime as any).render;
     const canRenderCustomCell = typeof vueRender === 'function';
 
     // 命令式挂载的自定义单元格没有 Vue 父组件链：复制 appContext 并在 provides 上注入 StkTable 实例
-    const domCellAppContext = (() => {
+    const flashCellAppContext = (() => {
         const appContext = instance?.appContext;
         if (!appContext) return void 0;
         const provides = Object.create(appContext.provides || {});
@@ -451,11 +451,11 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
         return true;
     });
 
-    const domRowCache = new Map<string | number, DomRowCacheEntry>();
-    let domStaticCache = new Map<string | number, DomBodyTrDesc>();
+    const flashRowCache = new Map<string | number, FlashRowCacheEntry>();
+    let flashStaticCache = new Map<string | number, FlashTrDesc>();
 
-    function buildDomCells(row: any, rowIndex: number, cols: any[], canCacheRows: boolean) {
-        const cells: DomBodyCellDesc[] = [];
+    function buildFlashCells(row: any, rowIndex: number, cols: any[], canCacheRows: boolean) {
+        const cells: FlashCellDesc[] = [];
         const values: any[] = [];
         const valueCols: any[] = [];
         const virtualX = ctx.virtualX_on.value;
@@ -486,7 +486,7 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                 const colIndex = col.__LF_S__ ?? 0;
                 const expanded = row.__EXP__;
                 const treeExpanded = Boolean(row.__T_EXP__);
-                const component: DomBodyComponentDesc = {
+                const component: FlashComponentDesc = {
                     type: col.customCell,
                     props: {
                         class: 'table-cell-wrapper',
@@ -517,7 +517,7 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                 cells.push({ key: colKeyFn(col), attrs, component });
                 continue;
             }
-            let content: DomBodyCellContent;
+            let content: FlashCellContent;
             if (!col.type) {
                 const value = row[col.dataIndex];
                 values.push(value);
@@ -526,7 +526,7 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                     className: 'table-cell-wrapper',
                     tabindex: '-1',
                     title: value ? String(value) : '',
-                    text: value != null ? domDisplayText(value) : domDisplayText(emptyFn(col, row)),
+                    text: value != null ? flashDisplayText(value) : flashDisplayText(emptyFn(col, row)),
                 };
             } else {
                 content = {
@@ -543,8 +543,8 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
         return { cells, values, valueCols };
     }
 
-    function buildDomBodyModel(): DomBodyTrDesc[] {
-        const rows: DomBodyTrDesc[] = [];
+    function buildFlashModel(): FlashTrDesc[] {
+        const rows: FlashTrDesc[] = [];
         const experimentalY = ctx.isExperimentalScrollY.value;
         const items = ctx.bodyRenderItems.value;
 
@@ -560,12 +560,12 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
             }
         }
         if (!canCacheRows) {
-            domRowCache.clear();
+            flashRowCache.clear();
         }
 
-        const nextStaticCache = new Map<string | number, DomBodyTrDesc>();
+        const nextStaticCache = new Map<string | number, FlashTrDesc>();
         const pushStatic = (key: string | number, attrs: Record<string, any>) => {
-            let desc = domStaticCache.get(key);
+            let desc = flashStaticCache.get(key);
             if (!desc || !trAttrsEqual(desc.attrs, attrs)) {
                 desc = { key, attrs, cells: [] };
             }
@@ -598,7 +598,7 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                 if (canCacheRows) seenRowKeys.add(key);
 
                 if (canCacheRows) {
-                    let entry = domRowCache.get(key);
+                    let entry = flashRowCache.get(key);
                     if (entry && entry.row === row) {
                         // 仍读取行/单元格值以维持响应式依赖
                         let cellsDirty =
@@ -633,7 +633,7 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                             continue;
                         }
                         // 单元格内容/属性变化：重建该行
-                        const built = buildDomCells(row, rowIndex, cols, true);
+                        const built = buildFlashCells(row, rowIndex, cols, true);
                         entry.colsRef = cols;
                         entry.absIndex = absIndex;
                         entry.csm = csm;
@@ -650,8 +650,8 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                         entry.trDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
                         rows.push(entry.trDesc);
                     } else {
-                        const built = buildDomCells(row, rowIndex, cols, true);
-                        const desc: DomBodyTrDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
+                        const built = buildFlashCells(row, rowIndex, cols, true);
+                        const desc: FlashTrDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
                         entry = {
                             row,
                             colsRef: cols,
@@ -669,11 +669,11 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                             trAttrs,
                             trDesc: desc,
                         };
-                        domRowCache.set(key, entry);
+                        flashRowCache.set(key, entry);
                         rows.push(desc);
                     }
                 } else {
-                    const built = buildDomCells(row, rowIndex, cols, false);
+                    const built = buildFlashCells(row, rowIndex, cols, false);
                     rows.push({ key, kind: 'data', attrs: trAttrs, cells: built.cells });
                 }
             } else if (item.type === 'above-ph') {
@@ -692,8 +692,8 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
         }
         if (canCacheRows) {
             // 清理离开窗口的行缓存
-            for (const key of domRowCache.keys()) {
-                if (!seenRowKeys.has(key)) domRowCache.delete(key);
+            for (const key of flashRowCache.keys()) {
+                if (!seenRowKeys.has(key)) flashRowCache.delete(key);
             }
         }
         if (!experimentalY) {
@@ -704,19 +704,19 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
                 pushStatic('__dom_srbr_bottom__', { style: ctx.SRBRBottomStyle.value });
             }
         }
-        domStaticCache = nextStaticCache;
+        flashStaticCache = nextStaticCache;
         return rows;
     }
 
-    createDomBodyRenderer({
+    createFlashRenderer({
         tbodyRef,
-        getModel: buildDomBodyModel,
+        getModel: buildFlashModel,
         setTrRef: trs => {
             ctx.trRef.value = trs;
         },
         renderComponent: (container, desc) => {
             const vnode = h(desc.type, desc.props, desc.slots);
-            if (domCellAppContext) vnode.appContext = domCellAppContext as any;
+            if (flashCellAppContext) vnode.appContext = flashCellAppContext as any;
             vueRender(vnode, container);
         },
         unmountComponent: container => {
@@ -727,9 +727,9 @@ function useDomBodyImpl(ctx: UseDomBodyContext): UseDomBodyResult {
     return { enabled, tbodyRef };
 }
 
-export const useDomBodyName = 'useDomBody';
+export const useFlashName = 'useFlash';
 
 // 挂载特性名供 registerFeature 识别（与 useAreaSelection 相同的 @__PURE__ 约定，便于未注册时摇树）
-export const useDomBody: (ctx: UseDomBodyContext) => UseDomBodyResult = /* @__PURE__ */ Object.assign(useDomBodyImpl, {
-    [MY_FN_NAME]: useDomBodyName,
+export const useFlash: (ctx: UseFlashContext) => UseFlashResult = /* @__PURE__ */ Object.assign(useFlashImpl, {
+    [MY_FN_NAME]: useFlashName,
 });
