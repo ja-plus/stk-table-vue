@@ -575,12 +575,12 @@ viewTransition?: boolean | {
 자세한 내용은 [View Transition 전환 애니메이션](/ko/main/table/advanced/view-transition)
 :::
 
-### domBody
+### flash
 
 명령형 DOM으로 tbody를 렌더링해 성능을 높입니다(실험적, Vue 3 전용). 기본값 `false`는 기존 Vue 템플릿(vnode) 경로를 유지하며, 사용 전에 `useDomBody` 등록이 필요합니다.
 
 ```ts
-domBody?: boolean;
+flash?: boolean;
 ```
 
 ```ts

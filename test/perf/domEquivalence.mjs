@@ -97,7 +97,7 @@ function waitStable() {
 }
 
 async function snapshot(vueBody, s) {
-    await page.evaluate(o => window.__initScenario(o), { ...s.opts, domBody: !vueBody });
+    await page.evaluate(o => window.__initScenario(o), { ...s.opts, flash: !vueBody });
     await page.waitForTimeout(60);
     await waitStable();
     if (s.scroll) {

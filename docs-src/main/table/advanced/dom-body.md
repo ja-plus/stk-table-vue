@@ -1,9 +1,9 @@
 # DOM tbody 渲染加速 <Badge type="warning" text="Need Register" />
 
-`domBody` 是一个可选 feature：在 Vue 3 下把表格的 `<tbody>` 改由命令式 DOM 渲染器维护，用于提升虚拟滚动、大表挂载和实时更新性能。默认 `false` 保持原有 Vue 模板（vnode）路径不变；表头、表尾、插槽、事件委托等仍由 Vue 负责。
+`flash` 用于开启可选 feature `useDomBody`：在 Vue 3 下把表格的 `<tbody>` 改由命令式 DOM 渲染器维护，用于提升虚拟滚动、大表挂载和实时更新性能。默认 `false` 保持原有 Vue 模板（vnode）路径不变；表头、表尾、插槽、事件委托等仍由 Vue 负责。
 
 ::: tip 需要注册
-该功能需要先调用 `registerFeature(useDomBody)` 注册，再通过 prop `domBody` 启用。
+该功能需要先调用 `registerFeature(useDomBody)` 注册，再通过 prop `flash` 启用。
 :::
 
 ## 启用方式
@@ -20,7 +20,7 @@ registerFeature(useDomBody);
     row-key="id"
     :columns="columns"
     :data-source="dataSource"
-    :dom-body="true"
+    :flash="true"
     virtual
   />
 </template>
@@ -49,11 +49,11 @@ registerFeature(useDomBody);
 
 ## 注意事项
 
-- 默认 `false`，未注册 feature 时传 `domBody` 会给出提示并回退模板路径；建议在大量数据、高频滚动或实时刷新场景按需开启。
-- `customCell` 在 DOM 路径中没有 Vue 父组件链：内置 `FilterCell` / `CheckboxCell` 已通过 `inject` 适配；若自定义单元格自行通过 `getCurrentInstance().parent` 查找 StkTable，请改用 props/事件传递，或暂不开启 `domBody`。
+- 默认 `false`，未注册 feature 时传 `flash` 会给出提示并回退模板路径；建议在大量数据、高频滚动或实时刷新场景按需开启。
+- `customCell` 在 DOM 路径中没有 Vue 父组件链：内置 `FilterCell` / `CheckboxCell` 已通过 `inject` 适配；若自定义单元格自行通过 `getCurrentInstance().parent` 查找 StkTable，请改用 props/事件传递，或暂不开启 `flash`。
 - 参考收益（真实 Chrome，4x CPU 降速）：30 列固定列滚动平均帧间隔 44.9ms → 28.4ms；`customCell` 滚动 32.1ms → 16.6ms；非虚拟 500 行 × 20 列单行更新 72ms → 21ms（正常 CPU）。
 - 可运行仓库内 `test/perf/domPerf.mjs`、`test/perf/domEquivalence.mjs` 自行复现，详细记录见 `test/perf/DOM_RENDERER_REPORT.md`。
 
 ## Props
 
-- [`domBody`](/main/api/table-props.md#dombody)
+- [`flash`](/main/api/table-props.md#flash)

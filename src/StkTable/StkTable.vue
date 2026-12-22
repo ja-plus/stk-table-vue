@@ -627,7 +627,7 @@ const props = withDefaults(
          * 需要先 `registerFeature(useDomBody)`。默认 false 使用 Vue 模板（vnode）路径。
          * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
          */
-        domBody?: boolean;
+        flash?: boolean;
         /** 表格底部合计行数据 */
         footerData?: DT[];
         /** 表格底部配置 */
@@ -686,7 +686,7 @@ const props = withDefaults(
         scrollRowByRow: false,
         scrollbar: false,
         experimental: () => ({}),
-        domBody: false,
+        flash: false,
         footerConfig: () => ({ position: 'bottom' }),
         viewTransition: true,
     },
@@ -1568,7 +1568,7 @@ const plainBodyCells = computed(() => {
     });
 });
 
-/** 可选 DOM tbody 渲染 feature：未注册或 domBody=false 时返回 disabled，模板路径完全不变 */
+/** 可选 DOM tbody 渲染 feature：未注册或 flash=false 时返回 disabled，模板路径完全不变 */
 const { enabled: domBodyEnabled, tbodyRef: domTbodyRef } = ON_DEMAND_FEATURE[useDomBodyName]({
     props,
     trRef,
