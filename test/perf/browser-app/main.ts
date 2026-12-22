@@ -10,7 +10,17 @@ interface ScenarioOpts {
     fixedRight: boolean;
     scrollbar?: boolean;
     autoRowHeight?: boolean;
+    fixedMode?: boolean;
+    customCell?: boolean;
 }
+
+/** 简单的自定义单元格组件：用于 baseline 自定义单元格滚动/更新场景 */
+const SimpleCell = defineComponent({
+    props: ['row', 'col', 'cellValue'],
+    setup(props) {
+        return () => h('div', { class: 'table-cell-wrapper' }, props.cellValue != null ? String(props.cellValue) : '');
+    },
+});
 
 declare global {
     interface Window {
@@ -38,6 +48,7 @@ function prepareScenario(opts: ScenarioOpts) {
         width: 120,
         ...(i === 0 && opts.fixedLeft ? { fixed: 'left' as const } : {}),
         ...(i === opts.colCount - 1 && opts.fixedRight ? { fixed: 'right' as const } : {}),
+        ...(opts.customCell ? { customCell: SimpleCell } : {}),
     }));
 
     const data = Array.from({ length: opts.rowCount }, (_, i) => {
@@ -79,6 +90,7 @@ function buildApp(opts: ScenarioOpts) {
                     virtualX: opts.virtualX,
                     scrollbar: opts.scrollbar ?? false,
                     autoRowHeight: opts.autoRowHeight ?? false,
+                    fixedMode: opts.fixedMode ?? false,
                     columns: cols,
                     dataSource: dataSource.value,
                     rowHeight: 28,

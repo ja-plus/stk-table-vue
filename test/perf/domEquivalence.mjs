@@ -32,6 +32,7 @@ const scenarios = [
     { id: 'virtualY_10col', opts: { colCount: 10, rowCount: 5000, virtualX: false, fixedLeft: false, fixedRight: false }, scroll: { axis: 'y', top: 3000 } },
     { id: 'virtualY_30col_fixed', opts: { colCount: 30, rowCount: 5000, virtualX: false, fixedLeft: true, fixedRight: true }, scroll: { axis: 'y', top: 3000 } },
     { id: 'virtualX_30col', opts: { colCount: 30, rowCount: 1000, virtualX: true, fixedLeft: true, fixedRight: true }, scroll: { axis: 'x', left: 2400 } },
+    { id: 'virtualY_customCell', opts: { colCount: 10, rowCount: 5000, virtualX: false, fixedLeft: true, fixedRight: false, customCell: true }, scroll: { axis: 'y', top: 3000 } },
     { id: 'autoRowHeight', opts: { colCount: 10, rowCount: 5000, virtualX: false, fixedLeft: false, fixedRight: false, autoRowHeight: true }, scroll: { axis: 'y', top: 4000 } },
     { id: 'non_virtual_300x10', opts: { colCount: 10, rowCount: 300, virtual: false, virtualX: false, fixedLeft: true, fixedRight: false }, scroll: null },
 ];
@@ -66,9 +67,39 @@ const normalize = () => {
     return { tree: ser(tbody), window: `${read('virtualScrollX')}|${read('virtualScroll')}`, heights };
 };
 
+/** 等待虚拟窗口连续 3 帧稳定，吸收 ResizeObserver / autoRowHeight 二次测量等异步时序 */
+function waitStable() {
+    return page.evaluate(
+        () =>
+            new Promise(resolve => {
+                let last = '';
+                let quiet = 0;
+                let frames = 0;
+                function tick() {
+                    const state = document.querySelector('.stk-table')?.__vueParentComponent?.setupState;
+                    const read = key => {
+                        const t = state?.[key];
+                        const v = t?.value ?? t;
+                        return v ? `${v.startIndex},${v.endIndex},${v.offsetLeft ?? v.offsetTop}` : '';
+                    };
+                    const cur = `${read('virtualScrollX')}|${read('virtualScroll')}`;
+                    if (cur === last) quiet++;
+                    else {
+                        quiet = 0;
+                        last = cur;
+                    }
+                    if (quiet >= 3 || ++frames > 120) resolve();
+                    else requestAnimationFrame(tick);
+                }
+                requestAnimationFrame(tick);
+            })
+    );
+}
+
 async function snapshot(vueBody, s) {
     await page.evaluate(o => window.__initScenario(o), { ...s.opts, vueBody });
-    await page.waitForTimeout(80);
+    await page.waitForTimeout(60);
+    await waitStable();
     if (s.scroll) {
         await page.evaluate(scroll => {
             const el = document.querySelector('.stk-table');
@@ -76,8 +107,7 @@ async function snapshot(vueBody, s) {
             else el.scrollLeft = scroll.left;
             el.dispatchEvent(new Event('scroll'));
         }, s.scroll);
-        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-        await page.waitForTimeout(80);
+        await waitStable();
     }
     return page.evaluate(normalize);
 }

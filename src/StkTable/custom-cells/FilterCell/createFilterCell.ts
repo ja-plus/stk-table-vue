@@ -1,5 +1,6 @@
 import { CustomHeaderCellProps, UniqKey } from '@/StkTable/types';
-import { computed, defineComponent, getCurrentInstance, h, markRaw, ref, VNode, watch } from 'vue';
+import { computed, defineComponent, getCurrentInstance, h, inject, markRaw, ref, VNode, watch } from 'vue';
+import { STK_TABLE_INSTANCE_KEY } from '../../context';
 import Filter from './Filter.vue';
 import type { CreateFilterCellOption, FilterComponentConfig, FilterOption, FilterStatus } from './types.js';
 
@@ -51,6 +52,8 @@ export function createFilterCell(option?: CreateFilterCellOption) {
                      * @returns
                      */
                     function findStkTableInstance(curIns: any) {
+                        const injected = inject(STK_TABLE_INSTANCE_KEY, null);
+                        if (injected) return injected;
                         let current = curIns;
                         while ((current = current.parent)) {
                             if (current.type?.name === 'StkTable') {

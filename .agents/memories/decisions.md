@@ -205,3 +205,23 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 验证（见 `test/perf/DOM_RENDERER_REPORT.md`）：
 - 真实 Chrome：非虚拟 500×20 mount 319→205ms；非虚拟更新帧间隔 72→21ms；30 列固定列滚动 TaskDuration -31%；4x CPU 降速 30 列滚动平均帧间隔 44.9→28.4ms；滚动换窗组件 render 60→0，DOM mutation 8→4。
 - `npx vitest run` 36 文件 / 384 用例通过；`pnpm test:types` 通过；`domEquivalence.mjs` 与 `browserPerf.mjs` 通过。
+
+---
+
+## 2026-12-22 DOM 渲染器迭代二：接管 customCell（Vue 3）
+
+落地内容：
+- `useDomBodyRenderer.ts` 支持 `component` 单元格：通过 `render(vnode, td)` 挂载/更新 Vue 3 自定义单元格组件；单元格/行移除、回退模板、组件卸载时 `render(null, td)` 卸载；在 `td` 容器内增量 patch props 而非重建组件实例。
+- 新增 `src/StkTable/context.ts` 的 `STK_TABLE_INSTANCE_KEY`：StkTable setup `provide` 自身实例；命令式自定义单元格 vnode 使用扩展 `appContext`（`provides = Object.create(appContext.provides)` + key）注入实例；内置 `createFilterCell` / `createCheckboxCell` 查找 StkTable 实例时优先 `inject`，再回退 parent 链。
+- customCell 列的 `cellValue` 纳入行缓存原始值对比，原地修改响应式行数据会增量更新组件 props；新增 5 个 DOM 渲染器回归用例（props 更新、内部状态保持、卸载/回退卸载、列切换等）。
+- 空数据提示改为 `noDataVisible` computed 等值短路（内部 dataSourceCopy 变更不再无意义重渲染）。
+- Vue 2.7 无 `render` API：通过 `import * as VueRuntime from 'vue'` 动态检测，检测失败时存在 customCell 自动回退模板路径。
+
+关键取舍：
+- 不用 `createApp` 挂载每个单元格（应用实例开销大、无 StkTable 上下文）；用 `render(vnode, td)` + appContext provides。
+- 不接受自定义单元格手动 `getCurrentInstance().parent` 链在 DOM 路径失效；内置组件已改用 inject，文档/报告注明该边界。
+
+验证（详见 `test/perf/DOM_RENDERER_REPORT.md`）：
+- 4x CPU 降速 customCell 滚动平均帧间隔 32.1→16.6ms（TaskDuration 3893→1547ms，-60%）；customCell 更新平均帧间隔 25.8→16.5ms（Task 802→336ms，-58%）。
+- 正常 CPU customCell 滚动 TaskDuration 849→708ms（-17%）；非虚拟更新收益保持。
+- `npx vitest run`：36 文件 / 386 用例通过；`pnpm test:types` 通过；`domEquivalence.mjs` 6 场景（含 customCell）通过；`browserPerf.mjs` 通过。

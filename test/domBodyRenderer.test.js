@@ -7,8 +7,9 @@
  * - 切到自定义单元格列时自动回退模板渲染，切回后恢复 DOM 渲染。
  */
 import { mount } from '@vue/test-utils';
-import { h, nextTick, reactive } from 'vue';
+import { h, inject, nextTick, reactive, ref } from 'vue';
 import { StkTable } from '@/StkTable';
+import { STK_TABLE_INSTANCE_KEY } from '@/StkTable/context';
 import { describe, expect, test } from 'vitest';
 
 const ROW_HEIGHT = 28;
@@ -84,32 +85,117 @@ describe('DOM tbody renderer', () => {
         expect(getCell(2).text()).toBe('changed-again');
     });
 
-    test('存在 customCell 列时回退模板渲染，切回纯文本列恢复 DOM 渲染', async () => {
-        const CustomCell = {
-            render() {
-                return h('span', { class: 'custom-cell-marker' }, 'custom');
+    test('customCell 组件挂载、响应式 props 更新与列切换', async () => {
+        const ShowCell = {
+            props: ['row', 'col', 'cellValue'],
+            setup(props) {
+                const injected = inject(STK_TABLE_INSTANCE_KEY, null);
+                return () => h('span', { class: 'custom-cell-marker' }, `${injected ? 'ok:' : 'missing:'}${props.cellValue}`);
             },
         };
-        const data = makeData(20);
+        const data = reactive(makeData(20));
+        const customColumns = [{ title: 'name', dataIndex: 'name', width: 120, customCell: ShowCell }];
         const wrapper = mount(StkTable, {
             props: {
                 rowKey: 'id',
                 virtual: true,
-                columns: [...columns, { title: 'op', dataIndex: 'op', width: 80, customCell: CustomCell }],
+                columns: customColumns,
                 dataSource: data,
                 rowHeight: ROW_HEIGHT,
             },
         });
         await nextTick();
-        expect(wrapper.findAll('.custom-cell-marker').length).toBeGreaterThan(0);
+        const getMarker = key => wrapper.find(`tbody tr[data-row-key="${key}"] .custom-cell-marker`);
+        expect(getMarker(0).text()).toBe('ok:name-0');
 
+        // 行数据原地更新：DOM 渲染器重建单元格描述并通过 Vue render 增量更新组件 props
+        data[0].name = 'changed-0';
+        await nextTick();
+        expect(getMarker(0).text()).toBe('ok:changed-0');
+
+        // 切回纯文本列
         await wrapper.setProps({ columns });
         await nextTick();
         expect(wrapper.find('.custom-cell-marker').exists()).toBe(false);
-        expect(wrapper.find('tbody tr[data-row-key="0"] td[data-col-key="name"] .table-cell-wrapper').text()).toBe('name-0');
+        expect(wrapper.find('tbody tr[data-row-key="0"] td[data-col-key="name"] .table-cell-wrapper').text()).toBe('changed-0');
 
-        await wrapper.setProps({ columns: [...columns, { title: 'op', dataIndex: 'op', width: 80, customCell: CustomCell }] });
+        // 再切回 customCell 列
+        await wrapper.setProps({ columns: customColumns });
         await nextTick();
-        expect(wrapper.findAll('.custom-cell-marker').length).toBeGreaterThan(0);
+        expect(getMarker(0).text()).toBe('ok:changed-0');
+    });
+
+    test('customCell 组件内部状态在滚动换窗保留行时保持，行移除后卸载', async () => {
+        let mountCount = 0;
+        let unmountCount = 0;
+        const StatefulCell = {
+            props: ['row', 'col', 'cellValue'],
+            setup() {
+                mountCount++;
+                const count = ref(0);
+                return () => h('button', { class: 'stateful-cell', onClick: () => count.value++ }, String(count.value));
+            },
+            unmounted() {
+                unmountCount++;
+            },
+        };
+        const wrapper = mount(StkTable, {
+            props: {
+                rowKey: 'id',
+                virtual: true,
+                columns: [{ title: 'name', dataIndex: 'name', width: 120, customCell: StatefulCell }],
+                dataSource: makeData(200),
+                rowHeight: ROW_HEIGHT,
+            },
+        });
+        mockContainerHeight(wrapper, 300);
+        await scrollYTo(wrapper, 5 * ROW_HEIGHT);
+        const before = mountCount;
+        const rowBtn = wrapper.find('tbody tr[data-row-key="6"] .stateful-cell');
+        await rowBtn.trigger('click');
+        expect(rowBtn.text()).toBe('1');
+
+        // 窗口移动一行：保留行组件实例不重建，状态保持
+        await scrollYTo(wrapper, 6 * ROW_HEIGHT);
+        expect(wrapper.find('tbody tr[data-row-key="6"] .stateful-cell').text()).toBe('1');
+        // 滚出窗口的行组件被正确卸载
+        expect(unmountCount).toBeGreaterThan(0);
+        expect(mountCount).toBeGreaterThanOrEqual(before);
+    });
+
+    test('回退模板或组件卸载时卸载 customCell 组件实例', async () => {
+        let unmounted = 0;
+        const Cell = {
+            setup() {
+                return () => h('span', { class: 'leak-cell' }, 'cell');
+            },
+            unmounted() {
+                unmounted++;
+            },
+        };
+        const wrapper = mount(StkTable, {
+            props: {
+                rowKey: 'id',
+                virtual: true,
+                columns: [{ title: 'name', dataIndex: 'name', width: 120, customCell: Cell }],
+                dataSource: makeData(10),
+                rowHeight: ROW_HEIGHT,
+            },
+        });
+        await nextTick();
+        expect(wrapper.findAll('.leak-cell').length).toBeGreaterThan(0);
+
+        // 切到依赖模板路径的列类型（tree-node）：domBodyEnabled=false，旧组件必须卸载
+        await wrapper.setProps({ columns: [{ title: 'name', dataIndex: 'name', width: 120, type: 'tree-node' }] });
+        await nextTick();
+        expect(unmounted).toBeGreaterThan(0);
+
+        // 切回 customCell 后卸载整个表格：组件实例同样需要卸载
+        await wrapper.setProps({ columns: [{ title: 'name', dataIndex: 'name', width: 120, customCell: Cell }] });
+        await nextTick();
+        unmounted = 0;
+        wrapper.unmount();
+        await nextTick();
+        expect(unmounted).toBeGreaterThan(0);
     });
 });
