@@ -33,7 +33,7 @@
         }"
         :tabindex="areaSelectionConfig.enabled || virtual_on ? 0 : void 0"
         :style="{
-            '--row-height': domBodyEnabled ? rowHeightCss : props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
+            '--row-height': flashEnabled ? rowHeightCss : props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
             '--header-row-height': props.headerRowHeight + 'px',
             '--footer-row-height': props.footerRowHeight + 'px',
             '--highlight-duration': props.highlightConfig.duration && props.highlightConfig.duration + 's',
@@ -160,8 +160,8 @@
                 </component>
 
                 <tbody
-                    v-if="domBodyEnabled"
-                    ref="domTbodyRef"
+                    v-if="flashEnabled"
+                    ref="flashTbodyRef"
                     class="stk-tbody-main"
                     :style="isExperimentalScrollY ? `transform:translateY(${virtualScroll.translateY}px)` : ''"
                     @click="onCellClick"
@@ -389,7 +389,7 @@ import {
     IS_LEGACY_MODE,
 } from './const';
 import type { FilterStatus } from './custom-cells/FilterCell/types';
-import { useAreaSelectionName, useDomBodyName } from './features';
+import { useAreaSelectionName, useFlashName } from './features';
 import { ON_DEMAND_FEATURE } from './registerFeature';
 import {
     AreaSelectionConfig,
@@ -624,7 +624,7 @@ const props = withDefaults(
         experimental?: ExperimentalConfig;
         /**
          * 使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。
-         * 需要先 `registerFeature(useDomBody)`。默认 false 使用 Vue 模板（vnode）路径。
+         * 需要先 `registerFeature(useFlash)`。默认 false 使用 Vue 模板（vnode）路径。
          * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
          */
         flash?: boolean;
@@ -1569,7 +1569,7 @@ const plainBodyCells = computed(() => {
 });
 
 /** 可选 DOM tbody 渲染 feature：未注册或 flash=false 时返回 disabled，模板路径完全不变 */
-const { enabled: domBodyEnabled, tbodyRef: domTbodyRef } = ON_DEMAND_FEATURE[useDomBodyName]({
+const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[useFlashName]({
     props,
     trRef,
     tableHeaderLast,

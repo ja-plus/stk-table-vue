@@ -1,17 +1,17 @@
 # DOM tbody Rendering Acceleration <Badge type="warning" text="Need Register" />
 
-`flash` enables the optional `useDomBody` feature: on Vue 3 it renders the table `<tbody>` with an imperative DOM renderer, improving virtual scrolling, large-table mount and realtime update performance. The default `false` keeps the original Vue template (vnode) path unchanged; headers, footers, slots and delegated events are still handled by Vue.
+`flash` enables the optional `useFlash` feature: on Vue 3 it renders the table `<tbody>` with an imperative DOM renderer, improving virtual scrolling, large-table mount and realtime update performance. The default `false` keeps the original Vue template (vnode) path unchanged; headers, footers, slots and delegated events are still handled by Vue.
 
 ::: tip Registration required
-Register the feature with `registerFeature(useDomBody)` first, then enable it with the `flash` prop.
+Register the feature with `registerFeature(useFlash)` first, then enable it with the `flash` prop.
 :::
 
 ## Usage
 
 ```ts
-import { registerFeature, useDomBody } from 'stk-table-vue';
+import { registerFeature, useFlash } from 'stk-table-vue';
 
-registerFeature(useDomBody);
+registerFeature(useFlash);
 ```
 
 ```vue

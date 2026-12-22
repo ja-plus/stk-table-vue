@@ -1,11 +1,11 @@
 import { computed, ref } from 'vue';
-import { useAreaSelection, useAreaSelectionName, useDomBodyName } from './features';
-import type { UseDomBodyContext, UseDomBodyResult } from './features/useDomBody';
+import { useAreaSelection, useAreaSelectionName, useFlashName } from './features';
+import type { UseFlashContext, UseFlashResult } from './features/useFlash';
 import { MY_FN_NAME } from './features/const';
 
 type OnDemandFeature = {
     [useAreaSelectionName]: typeof useAreaSelection<any>;
-    [useDomBodyName]: (ctx: UseDomBodyContext) => UseDomBodyResult;
+    [useFlashName]: (ctx: UseFlashContext) => UseFlashResult;
 };
 
 export const ON_DEMAND_FEATURE: OnDemandFeature = {
@@ -25,15 +25,15 @@ export const ON_DEMAND_FEATURE: OnDemandFeature = {
             copy: () => '',
         };
     }) as typeof useAreaSelection<any>,
-    [useDomBodyName]: (ctx => {
+    [useFlashName]: (ctx => {
         if (ctx?.props?.flash) {
-            console.warn('useDomBody is not registered');
+            console.warn('useFlash is not registered');
         }
         return {
             enabled: computed(() => false),
             tbodyRef: ref<HTMLTableSectionElement | undefined>(),
         };
-    }) as (ctx: UseDomBodyContext) => UseDomBodyResult,
+    }) as (ctx: UseFlashContext) => UseFlashResult,
 };
 
 type Feature = OnDemandFeature[keyof OnDemandFeature];

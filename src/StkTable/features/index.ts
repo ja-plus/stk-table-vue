@@ -1,2 +1,2 @@
 export { useAreaSelection, useAreaSelectionName } from './useAreaSelection';
-export { useDomBody, useDomBodyName } from './useDomBody';
+export { useFlash, useFlashName } from './useFlash';
