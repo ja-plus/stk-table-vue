@@ -590,6 +590,9 @@ registerFeature(useDomBody);
 
 일반 텍스트 / `seq` / `customCell` 열을 지원하며, 트리·펼침·행 드래그·`scrollRowByRow`는 자동으로 템플릿 경로로 폴백합니다.
 
+자세한 내용은 [DOM 렌더링 가속](/ko/main/table/advanced/dom-body)을 참고하세요.
+
+
 ### experimental
 
 실험적 기능 설정
