@@ -590,7 +590,7 @@ registerFeature(useFlash);
 
 プレーンテキスト / `seq` / `customCell` 列に対応し、ツリー・展開・ドラッグ行・`scrollRowByRow` は自動的にテンプレートパスへフォールバックします。
 
-詳細は [DOM レンダリング高速化](/ja/main/table/advanced/flash) を参照してください。
+詳細は [Flash レンダリング高速化](/ja/main/table/advanced/flash) を参照してください。
 
 
 ### experimental

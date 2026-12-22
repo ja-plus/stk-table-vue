@@ -1,4 +1,4 @@
-# DOM tbody レンダリング高速化 <Badge type="warning" text="Need Register" />
+# Flash レンダリング高速化 <Badge type="warning" text="Need Register" />
 
 `flash` はオプション機能 `useFlash` を有効にします。Vue 3 でテーブルの `<tbody>` を命令的 DOM レンダラーで描画し、仮想スクロール・大量データのマウント・リアルタイム更新の性能を向上させます。デフォルトの `false` では従来の Vue テンプレート（vnode）パスを維持し、ヘッダー・フッター・スロット・イベント委譲は Vue が担当します。
 

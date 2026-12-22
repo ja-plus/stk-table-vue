@@ -590,7 +590,7 @@ registerFeature(useFlash);
 
 Supports plain-text / `seq` / `customCell` columns; tree/expand/dragRow columns and `scrollRowByRow` fall back to the template path automatically.
 
-See [DOM Rendering Acceleration](/en/main/table/advanced/flash) for details.
+See [Flash Rendering Acceleration](/en/main/table/advanced/flash) for details.
 
 
 ### experimental
