@@ -1,4 +1,4 @@
-# DOM tbody 渲染加速 <Badge type="warning" text="Need Register" />
+# Flash 渲染加速 <Badge type="warning" text="Need Register" />
 
 `flash` 用于开启可选 feature `useFlash`：在 Vue 3 下把表格的 `<tbody>` 改由命令式 DOM 渲染器维护，用于提升虚拟滚动、大表挂载和实时更新性能。默认 `false` 保持原有 Vue 模板（vnode）路径不变；表头、表尾、插槽、事件委托等仍由 Vue 负责。
 

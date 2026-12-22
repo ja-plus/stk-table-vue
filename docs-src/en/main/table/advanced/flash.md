@@ -1,4 +1,4 @@
-# DOM tbody Rendering Acceleration <Badge type="warning" text="Need Register" />
+# Flash Rendering Acceleration <Badge type="warning" text="Need Register" />
 
 `flash` enables the optional `useFlash` feature: on Vue 3 it renders the table `<tbody>` with an imperative DOM renderer, improving virtual scrolling, large-table mount and realtime update performance. The default `false` keeps the original Vue template (vnode) path unchanged; headers, footers, slots and delegated events are still handled by Vue.
 
