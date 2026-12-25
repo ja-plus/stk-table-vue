@@ -168,6 +168,69 @@ describe('DOM tbody renderer', () => {
         expect(mountCount).toBeGreaterThanOrEqual(before);
     });
 
+    test('横向换列只渲染新进入的 customCell，保留列仍响应数据变化', async () => {
+        const renders = [];
+        const unmounted = [];
+        const Cell = markRaw({
+            props: ['col', 'cellValue'],
+            setup(props, { slots }) {
+                return () => {
+                    renders.push(props.col.dataIndex);
+                    const hasLegacySlots = ['stkFoldIcon', 'stkTreeIndent', 'stkDragIcon'].some(key => slots[key]);
+                    return h('span', { 'data-legacy-slots': hasLegacySlots }, props.cellValue);
+                };
+            },
+            unmounted() {
+                unmounted.push(this.col.dataIndex);
+            },
+        });
+        const customColumns = Array.from({ length: 8 }, (_, i) => ({ dataIndex: `col${i}`, width: 150, customCell: Cell }));
+        customColumns[0].fixed = 'left';
+        customColumns[7].fixed = 'right';
+        const row = reactive({ id: 0, col2: 'original' });
+        let updateOnScroll = false;
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtualX: true, fixedMode: true, columns: customColumns, dataSource: [row] },
+            attrs: {
+                onScrollX() {
+                    if (updateOnScroll) row.col2 = 'updated';
+                },
+            },
+        });
+
+        async function scroll(left) {
+            wrapper.element.scrollLeft = left;
+            wrapper.element.dispatchEvent(new Event('scroll'));
+            await nextFrame();
+            await nextTick();
+        }
+        const getCell = key => wrapper.get(`tbody td[data-col-key="${key}"] .table-cell-wrapper`);
+
+        try {
+            Object.defineProperty(wrapper.element, 'clientWidth', { configurable: true, value: 580 });
+            wrapper.vm.initVirtualScrollX();
+            await scroll(10);
+            const retained = getCell('col2').element;
+            renders.length = 0;
+            unmounted.length = 0;
+
+            await scroll(160);
+            expect(renders).toEqual(['col4']);
+            expect(unmounted).toEqual(['col1']);
+            expect(getCell('col2').element).toBe(retained);
+            expect(getCell('col2').attributes('data-legacy-slots')).toBe('false');
+
+            renders.length = 0;
+            updateOnScroll = true;
+            await scroll(10);
+            expect(renders.sort()).toEqual(['col1', 'col2']);
+            expect(getCell('col2').element).toBe(retained);
+            expect(getCell('col2').text()).toBe('updated');
+        } finally {
+            wrapper.unmount();
+        }
+    });
+
     test('滚动换窗：复用旧行/单元格 DOM 槽位', async () => {
         const wrapper = mount(StkTable, {
             props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },

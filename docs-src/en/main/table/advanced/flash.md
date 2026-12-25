@@ -44,7 +44,7 @@ Other features (fixed columns, merged cells, `virtualX`, `autoRowHeight`, area s
 - **Default vnode path**: scrolling or data changes re-render the component; Vue creates vnodes for the whole `tbody` and diffs/patches them (retained rows still create vnodes).
 - **DOM path**: Vue keeps reactivity and the table shell; a `watchEffect` drives a lightweight descriptor model for `tbody`, reusing `tr`/`td` by row/column key and only patching changed attributes and text.
 - **Row cache**: retained rows still read reactive dependencies and compare raw cell values; when unchanged the same descriptor object is returned and the hook skips the whole row.
-- **customCell bridge**: custom cells are mounted and incrementally patched with Vue `render(vnode, td)`; removed cells/rows, template fallback and unmount call `render(null, td)`.
+- **customCell bridge**: like the template path, Flash does not inject the legacy slots. During horizontal virtualization, Vue can skip updates for retained cells whose props have not changed. Removed cells/rows, template fallback, and unmount call `render(null, td)`.
 - **Same DOM contract**: `data-row-i` / `data-row-key` / `data-col-key` and delegated events remain compatible with area selection, highlight and existing logic.
 
 ## Notes
