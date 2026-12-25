@@ -1,5 +1,5 @@
 
-## Unreleased
+## 1.3.3
 * Optimize (customCell)
   - perf: in `cellFixedMode: 'sticky'`, horizontal scrolling no longer re-renders the table when the virtual column window and fixed-column state stay the same. When the window changes, mounted `customCell` components with unchanged props can skip re-rendering. `relative` mode still updates fixed-column positions as you scroll (#93).
 * Behavior Changes (customCell)
