@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
 import { describe, expect, test, vi } from 'vitest';
 import { StkTable } from '@/StkTable';
 
@@ -90,11 +90,31 @@ describe('行拖动', () => {
         expect(wrapper.vm.getTableData()[0].id).toBe('r5');
         wrapper.unmount();
     });
+
+    test('customCell 的拖拽把手使用排序后的当前行号', async () => {
+        const DragCell = defineComponent({
+            setup(_, { slots }) {
+                return () => h('div', slots.stkDragIcon?.());
+            },
+        });
+        const rows = makeData(4);
+        const wrapper = mountTable({ columns: [{ ...dragCol, customCell: DragCell }, nameCol], dataSource: rows });
+        const handle = wrapper.get('tr[data-row-key="r0"] .drag-row-handle');
+
+        await wrapper.setProps({ dataSource: [...rows].reverse() });
+        expect(wrapper.get('tr[data-row-i="3"] .drag-row-handle').element).toBe(handle.element);
+
+        const dt = makeDataTransfer();
+        await handle.trigger('dragstart', { dataTransfer: dt });
+        await wrapper.get('thead th').trigger('drop', { dataTransfer: dt });
+        expect(wrapper.emitted('row-order-change')).toEqual([[3, 0]]);
+        expect(wrapper.vm.getTableData()[0].id).toBe('r0');
+        wrapper.unmount();
+    });
 });
 
 describe('表头拖拽与自定义表头冲突', () => {
     test('自定义表头内嵌 draggable 元素拖动时，不会冒泡启动整列拖动', async () => {
-        const { defineComponent, h } = await import('vue');
         const Nested = defineComponent({
             render() {
                 return h('span', { class: 'nested-drag', draggable: 'true' }, 'x');
