@@ -11,7 +11,7 @@ import { mount } from '@vue/test-utils';
 import { h, inject, markRaw, nextTick, reactive, ref } from 'vue';
 import { StkTable, registerFeature, useFlash } from '@/StkTable';
 import { STK_TABLE_INSTANCE_KEY } from '@/StkTable/context';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 registerFeature(useFlash);
 
@@ -38,6 +38,35 @@ const columns = [
 const makeData = n => new Array(n).fill(0).map((_, i) => ({ id: i, name: `name-${i}` }));
 
 describe('DOM tbody renderer', () => {
+    test('定高纵向甩滚在 rAF 前补齐可视行，scroll 事件仍只发一次', async () => {
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
+        });
+        mockContainerHeight(wrapper, 300);
+        await nextTick();
+        const raf = vi.spyOn(globalThis, 'requestAnimationFrame');
+
+        try {
+            for (const top of [100, 25]) {
+                wrapper.element.scrollTop = top * ROW_HEIGHT;
+                wrapper.element.dispatchEvent(new Event('scroll'));
+                await nextTick();
+
+                expect(wrapper.find(`tbody tr[data-row-i="${top}"]`).exists()).toBe(true);
+                expect(wrapper.emitted('scroll')).toBeUndefined();
+            }
+            expect(raf).toHaveBeenCalledTimes(1);
+            // 由测试推进当前帧，避免用计时器推测 scroll 和 rAF 的先后顺序。
+            cancelAnimationFrame(raf.mock.results[0].value);
+            raf.mock.lastCall[0](performance.now());
+            expect(wrapper.emitted('scroll')).toHaveLength(1);
+            expect(wrapper.emitted('scroll')[0][1].startIndex).toBe(25);
+        } finally {
+            raf.mockRestore();
+            wrapper.unmount();
+        }
+    });
+
     test('滚动跨行：保留行的 tr/td 元素复用', async () => {
         const wrapper = mount(StkTable, {
             props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
