@@ -379,7 +379,7 @@ function checkColumnAlignment(wrapper, colKeyToIndex) {
             // 行内已无单元格（空 tr 或提前结束）：仍需继续遍历剩余列以消耗上方 rowspan 的占用
             if (ci >= cells.length) continue;
             const cell = cells[ci++];
-            if (cell.key !== undefined) {
+            if (cell.key !== void 0) {
                 const expected = colKeyToIndex.get(cell.key);
                 if (expected !== col) {
                     errors.push(`row(${rowKey}): 单元格 ${cell.key} 落在第 ${col + 1} 列，预期第 ${expected + 1} 列`);

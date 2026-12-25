@@ -1,13 +1,29 @@
-import { createApp, defineComponent, h } from 'vue';
-import { StkTable } from '@/StkTable/index';
+import { createApp, defineComponent, h, nextTick, shallowRef } from 'vue';
+import { StkTable, registerFeature, useFlash } from '@/StkTable/index';
+
+registerFeature(useFlash);
 
 interface ScenarioOpts {
     colCount: number;
     rowCount: number;
+    virtual?: boolean;
     virtualX: boolean;
     fixedLeft: boolean;
     fixedRight: boolean;
+    scrollbar?: boolean;
+    autoRowHeight?: boolean;
+    fixedMode?: boolean;
+    customCell?: boolean;
+    flash?: boolean;
 }
+
+/** 简单的自定义单元格组件：用于 baseline 自定义单元格滚动/更新场景 */
+const SimpleCell = defineComponent({
+    props: ['row', 'col', 'cellValue'],
+    setup(props) {
+        return () => h('div', { class: 'table-cell-wrapper' }, props.cellValue != null ? String(props.cellValue) : '');
+    },
+});
 
 declare global {
     interface Window {
@@ -15,35 +31,72 @@ declare global {
         __renderCount: number;
         __renderTimeTotal: number;
         __initScenario: (opts: ScenarioOpts) => void;
+        __prepareScenario: (opts: ScenarioOpts) => void;
         __hookStkTableRender: () => boolean;
         __getRenderStats: () => { count: number; timeTotal: number };
         __readVirtualWindow: () => string;
+        __updateOneRow: (index: number) => Promise<void>;
     }
 }
 
-function buildApp(opts: ScenarioOpts) {
+const scenarioCache = new Map<string, { cols: any[]; data: any[] }>();
+
+function prepareScenario(opts: ScenarioOpts) {
+    const key = JSON.stringify(opts);
+    const cached = scenarioCache.get(key);
+    if (cached) return cached;
     const cols = Array.from({ length: opts.colCount }, (_, i) => ({
         dataIndex: `col${i}`,
         title: `C${i}`,
         width: 120,
         ...(i === 0 && opts.fixedLeft ? { fixed: 'left' as const } : {}),
         ...(i === opts.colCount - 1 && opts.fixedRight ? { fixed: 'right' as const } : {}),
+        ...(opts.customCell ? { customCell: SimpleCell } : {}),
     }));
 
-    const data = Array.from({ length: opts.rowCount }, (_, i) => ({
-        id: i,
-        ...Object.fromEntries(Array.from({ length: opts.colCount }, (_, j) => [`col${j}`, `r${i}c${j}`])),
-    }));
+    const data = Array.from({ length: opts.rowCount }, (_, i) => {
+        const cells: Record<string, string> = {};
+        for (let j = 0; j < opts.colCount; j++) {
+            // autoRowHeight 场景用长度不同的文本撑出不同行高，覆盖实测行高路径
+            cells[`col${j}`] = opts.autoRowHeight
+                ? Array.from({ length: (i % 4) + 1 }, () => `r${i}c${j}`).join(' ')
+                : `r${i}c${j}`;
+        }
+        return { id: i, ...cells };
+    });
+    const entry = { cols, data };
+    scenarioCache.set(key, entry);
+    return entry;
+}
+
+function buildApp(opts: ScenarioOpts) {
+    const { cols, data } = prepareScenario(opts);
+
+    // 实时更新场景：用 shallowRef 持有数据源，替换数组引用模拟业务侧 dataSource = [...]
+    const dataSource = shallowRef(data);
+    window.__updateOneRow = async (index: number) => {
+        const current = dataSource.value;
+        if (index < 0 || index >= current.length) return;
+        const next = current.slice();
+        const row = next[index] as Record<string, any>;
+        next[index] = { ...row, col0: `${row.col0}!` };
+        dataSource.value = next;
+        await nextTick();
+    };
 
     const App = defineComponent({
         setup() {
             return () =>
                 h(StkTable as any, {
                     rowKey: 'id',
-                    virtual: true,
+                    virtual: (opts as any).virtual ?? true,
                     virtualX: opts.virtualX,
+                    scrollbar: opts.scrollbar ?? false,
+                    autoRowHeight: opts.autoRowHeight ?? false,
+                    fixedMode: opts.fixedMode ?? false,
+                    flash: opts.flash === true,
                     columns: cols,
-                    dataSource: data,
+                    dataSource: dataSource.value,
                     rowHeight: 28,
                     style: 'height:600px',
                 });
@@ -66,6 +119,9 @@ let vueApp = createApp(buildApp(defaultOpts));
 vueApp.mount('#app');
 
 // Playwright 通过 window 函数驱动场景
+window.__prepareScenario = (opts: ScenarioOpts) => {
+    prepareScenario(opts);
+};
 window.__initScenario = (opts: ScenarioOpts) => {
     vueApp.unmount();
     document.getElementById('app')!.innerHTML = '';
@@ -103,15 +159,19 @@ window.__hookStkTableRender = () => {
 window.__getRenderStats = () => ({ count: window.__renderCount, timeTotal: +window.__renderTimeTotal.toFixed(2) });
 
 /**
- * 读出当前横向虚拟窗口（startIndex/endIndex/offsetLeft）作为指纹。
+ * 读出当前横向/纵向虚拟窗口作为指纹。
  * 基准用它区分「窗口变化导致的合法重渲染」与「窗口未变却重渲染」——
- * 后者才是 fixedColClassMap 优化要消除的，前者与位移预算有关，不能当作回归。
+ * 后者才是各项 no-op 滚动帧优化要消除的，前者与位移预算有关，不能当作回归。
  */
 window.__readVirtualWindow = () => {
     const el = document.querySelector('.stk-table') as unknown as Record<string, any> | null;
-    const vs = el?.__vueParentComponent?.setupState?.virtualScrollX;
-    const v = vs?.value ?? vs;
-    return v ? `${v.startIndex},${v.endIndex},${v.offsetLeft}` : '';
+    const state = el?.__vueParentComponent?.setupState;
+    const read = (key: string) => {
+        const target = state?.[key];
+        const v = target?.value ?? target;
+        return v ? `${v.startIndex},${v.endIndex},${v.offsetLeft ?? v.offsetTop}` : '';
+    };
+    return `${read('virtualScrollX')}|${read('virtualScroll')}`;
 };
 
 window.__ready = true;

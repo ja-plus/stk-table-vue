@@ -41,18 +41,18 @@ export function useMaxRowSpan(
 
         for (let rowIndex = 0; rowIndex < dataLength; rowIndex++) {
             const row = data[rowIndex];
-            const rowKey = rowKeyGen(row);
-            let currentMax = maxRowSpan.get(rowKey) || 0;
+            let rowMax = 1;
 
             for (let colIndex = 0; colIndex < mergeColumnsLength; colIndex++) {
                 const { col, index } = columnsWithMerge[colIndex];
                 const { rowspan = 1 } = col.mergeCells!({ row, col, rowIndex, colIndex: index }) || {};
+                if (rowspan > rowMax) rowMax = rowspan;
+            }
 
-                if (rowspan > 1 && rowspan > currentMax) {
-                    currentMax = rowspan;
-                    maxRowSpan.set(rowKey, currentMax);
-                    if (rowspan > maxRowSpanValue) maxRowSpanValue = rowspan;
-                }
+            // 仅对有跨行合并的行计算 rowKey 并写入 Map，普通行跳过 rowKeyGen/Map 操作
+            if (rowMax > 1) {
+                maxRowSpan.set(rowKeyGen(row), rowMax);
+                if (rowMax > maxRowSpanValue) maxRowSpanValue = rowMax;
             }
         }
     }

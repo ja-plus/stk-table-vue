@@ -304,9 +304,9 @@ describe('3_cell_merging', () => {
 
         const cols = [
             { dataIndex: 'id', title: 'ID', width: 80 },
-            { dataIndex: 'col0', title: 'Merge2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : undefined) },
+            { dataIndex: 'col0', title: 'Merge2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : void 0) },
             { dataIndex: 'col1', title: 'Normal', width: 120 },
-            { dataIndex: 'col2', title: 'Merge3', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : undefined) },
+            { dataIndex: 'col2', title: 'Merge3', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : void 0) },
             { dataIndex: 'col3', title: 'Normal2', width: 120 },
         ];
         const data = genData(5000);
@@ -347,9 +347,9 @@ describe('3_cell_merging', () => {
 
         const cols = [
             { dataIndex: 'id', title: 'ID', width: 80 },
-            { dataIndex: 'col0', title: 'CSp2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 4 === 0 ? { colspan: 2 } : undefined) },
+            { dataIndex: 'col0', title: 'CSp2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 4 === 0 ? { colspan: 2 } : void 0) },
             { dataIndex: 'col1', title: 'CSp2b', width: 120 },
-            { dataIndex: 'col2', title: 'CSp3', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 5 === 0 ? { colspan: 3 } : undefined) },
+            { dataIndex: 'col2', title: 'CSp3', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 5 === 0 ? { colspan: 3 } : void 0) },
             { dataIndex: 'col3', title: 'CSp3b', width: 120 },
         ];
         const data = genData(5000);
@@ -389,9 +389,9 @@ describe('3_cell_merging', () => {
 
         const cols = [
             { dataIndex: 'id', title: 'ID', width: 80 },
-            { dataIndex: 'col0', title: 'RS2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : undefined) },
-            { dataIndex: 'col1', title: 'CS2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { colspan: 2 } : undefined) },
-            { dataIndex: 'col2', title: 'RS3', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : undefined) },
+            { dataIndex: 'col0', title: 'RS2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : void 0) },
+            { dataIndex: 'col1', title: 'CS2', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { colspan: 2 } : void 0) },
+            { dataIndex: 'col2', title: 'RS3', width: 120, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : void 0) },
             { dataIndex: 'col3', title: 'Normal', width: 120 },
         ];
         const data = genData(3000);
@@ -495,14 +495,14 @@ describe('5_combined', () => {
             {
                 title: 'Group A',
                 children: [
-                    { dataIndex: 'col0', title: 'A-1', width: 100, mergeCells: features.mergeCells ? ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : undefined) : undefined },
+                    { dataIndex: 'col0', title: 'A-1', width: 100, mergeCells: features.mergeCells ? ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : void 0) : void 0 },
                     { dataIndex: 'col1', title: 'A-2', width: 100 },
                 ],
             },
             {
                 title: 'Group B',
                 children: [
-                    { dataIndex: 'col2', title: 'B-1', width: 100, mergeCells: features.mergeCells ? ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : undefined) : undefined },
+                    { dataIndex: 'col2', title: 'B-1', width: 100, mergeCells: features.mergeCells ? ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : void 0) : void 0 },
                     { dataIndex: 'col3', title: 'B-2', width: 100 },
                 ],
             },
@@ -543,8 +543,8 @@ describe('5_combined', () => {
 
         const cols = genColumns(20, 'c', 100);
         // Add mergeCells to some columns
-        cols[0].mergeCells = ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : undefined);
-        cols[5].mergeCells = ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : undefined);
+        cols[0].mergeCells = ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : void 0);
+        cols[5].mergeCells = ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : void 0);
         const data = genData(3000, 'c', 20);
 
         const mountTime = await measureAsync(async () => {
@@ -583,15 +583,15 @@ describe('5_combined', () => {
             {
                 title: 'Group A',
                 children: [
-                    { dataIndex: 'col0', title: 'A-1', width: 100, mergeCells: ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : undefined) },
+                    { dataIndex: 'col0', title: 'A-1', width: 100, mergeCells: ({ rowIndex }) => (rowIndex % 2 === 0 ? { rowspan: 2 } : void 0) },
                     { dataIndex: 'col1', title: 'A-2', width: 100 },
-                    { dataIndex: 'col2', title: 'A-3', width: 100, mergeCells: ({ rowIndex }) => (rowIndex % 4 === 0 ? { colspan: 2 } : undefined) },
+                    { dataIndex: 'col2', title: 'A-3', width: 100, mergeCells: ({ rowIndex }) => (rowIndex % 4 === 0 ? { colspan: 2 } : void 0) },
                 ],
             },
             {
                 title: 'Group B',
                 children: [
-                    { dataIndex: 'col3', title: 'B-1', width: 100, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : undefined) },
+                    { dataIndex: 'col3', title: 'B-1', width: 100, mergeCells: ({ rowIndex }) => (rowIndex % 3 === 0 ? { rowspan: 3 } : void 0) },
                     { dataIndex: 'col4', title: 'B-2', width: 100 },
                 ],
             },

@@ -1,6 +1,7 @@
 /* eslint-disable vue/one-component-per-file */
 import type { CustomCellProps } from '../../types';
-import { computed, defineComponent, getCurrentInstance, h, markRaw, watch } from 'vue';
+import { computed, defineComponent, getCurrentInstance, h, inject, markRaw, watch } from 'vue';
+import { STK_TABLE_INSTANCE_KEY } from '../../context';
 import CheckboxVue from './CheckboxCell.vue';
 
 /** createCheckboxCell 配置选项 */
@@ -43,6 +44,8 @@ export interface createCheckboxCellOptions<T = any> {
  * 查找最近的 StkTable 组件实例
  */
 function findStkTableInstance(curIns: any) {
+    const injected = inject(STK_TABLE_INSTANCE_KEY, null);
+    if (injected) return injected;
     let current = curIns;
     while ((current = current.parent)) {
         if (current.type?.name === 'StkTable') {

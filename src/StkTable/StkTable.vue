@@ -7,6 +7,7 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
+            'flash-virtual-y': flashVirtualY,
             light: props.theme === 'light',
             dark: props.theme === 'dark',
             headless,
@@ -33,7 +34,7 @@
         }"
         :tabindex="areaSelectionConfig.enabled || virtual_on ? 0 : void 0"
         :style="{
-            '--row-height': props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
+            '--row-height': flashEnabled ? rowHeightCss : props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
             '--header-row-height': props.headerRowHeight + 'px',
             '--footer-row-height': props.footerRowHeight + 'px',
             '--highlight-duration': props.highlightConfig.duration && props.highlightConfig.duration + 's',
@@ -160,6 +161,18 @@
                 </component>
 
                 <tbody
+                    v-if="flashEnabled"
+                    ref="flashTbodyRef"
+                    class="stk-tbody-main"
+                    :style="isExperimentalScrollY ? `transform:translateY(${virtualScroll.translateY}px)` : ''"
+                    @click="onCellClick"
+                    @mousedown="onCellMouseDown"
+                    @mouseover="onCellMouseOver"
+                    @mouseout="onTbodyMouseOut"
+                    @drop="onBodyDrop"
+                ></tbody>
+                <tbody
+                    v-else
                     class="stk-tbody-main"
                     :style="isExperimentalScrollY ? `transform:translateY(${virtualScroll.translateY}px)` : ''"
                     @click="onCellClick"
@@ -306,7 +319,7 @@
                 @drag-start="onVerticalScrollbarMouseDown"
             />
         </div>
-        <div v-if="(!dataSourceCopy || !dataSourceCopy.length) && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
+        <div v-if="noDataVisible && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
             <slot name="empty">暂无数据</slot>
         </div>
         <slot name="customBottom"></slot>
@@ -377,7 +390,7 @@ import {
     IS_LEGACY_MODE,
 } from './const';
 import type { FilterStatus } from './custom-cells/FilterCell/types';
-import { useAreaSelectionName } from './features';
+import { useAreaSelectionName, useFlashName } from './features';
 import { ON_DEMAND_FEATURE } from './registerFeature';
 import {
     AreaSelectionConfig,
@@ -610,6 +623,12 @@ const props = withDefaults(
          * 实验性功能配置
          */
         experimental?: ExperimentalConfig;
+        /**
+         * 使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。
+         * 需要先 `registerFeature(useFlash)`。默认 false 使用 Vue 模板（vnode）路径。
+         * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
+         */
+        flash?: boolean;
         /** 表格底部合计行数据 */
         footerData?: DT[];
         /** 表格底部配置 */
@@ -668,6 +687,7 @@ const props = withDefaults(
         scrollRowByRow: false,
         scrollbar: false,
         experimental: () => ({}),
+        flash: false,
         footerConfig: () => ({ position: 'bottom' }),
         viewTransition: true,
     },
@@ -895,6 +915,9 @@ const rowActiveProp = computed<Required<RowActiveOption<DT>>>(() => {
 
 const dataSourceCopy = shallowRef<DT[]>([]);
 
+/** 空数据态：computed 等值短路，dataSource 替换但非空时不触发整表重渲染（DOM tbody 自行增量更新） */
+const noDataVisible = computed(() => !dataSourceCopy.value || !dataSourceCopy.value.length);
+
 const rowKeyGenComputed = computed(() => {
     const { rowKey } = props;
     if (typeof rowKey === 'function') {
@@ -939,7 +962,7 @@ const SRBRBottomHeight = computed(() => {
 });
 
 const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => {
-    const options = typeof props.scrollbar === 'object' ? props.scrollbar : undefined;
+    const options = typeof props.scrollbar === 'object' ? props.scrollbar : void 0;
     const mode: ScrollbarMode = options ? (options.enabled === false ? 'native' : (options.mode ?? 'dom')) : props.scrollbar === true ? 'dom' : 'native';
     return { minHeight: 20, minWidth: 20, width: 8, height: 8, ...options, mode, enabled: mode !== 'native' };
 });
@@ -1035,6 +1058,7 @@ const [
     setAutoHeight,
     clearAllAutoHeight,
     getRowsHeight,
+    refreshRowHeightEstimates,
     clearColWidthCache,
     virtualX_tableHeaders,
     expandRowColspan,
@@ -1127,29 +1151,21 @@ const belowViewportRowCount = computed(() => {
     return count;
 });
 
-const [
-    hiddenCellMap,
-    mergeCellsWrapper,
-    hoverMergedCells,
-    updateHoverMergedCells,
-    activeMergedCells,
-    updateActiveMergedCells,
-    aboveViewportColumnMap,
-    aboveEmptyBlocks,
-    belowPhSegments,
-] = useMergeCells(
-    rowActiveProp,
-    tableHeaderLast,
-    rowKeyGen,
-    colKeyGen,
-    virtual_dataSourcePart,
-    virtualScroll,
-    virtualX_columnPart,
-    dataSourceCopy,
-    mergeCellsCache,
-    canMergeEmptyRows,
-    belowViewportRowCount,
-);
+const [hiddenCellMap, mergeCellsWrapper, hoverMergedCells, activeMergedCells, aboveViewportColumnMap, aboveEmptyBlocks, belowPhSegments] =
+    useMergeCells(
+        computed(() => (props.rowHover ? currentHoverRowKey.value : null)),
+        computed(() => (rowActiveProp.value.enabled ? currentRowKey.value : void 0)),
+        tableHeaderLast,
+        rowKeyGen,
+        colKeyGen,
+        virtual_dataSourcePart,
+        virtualScroll,
+        virtualX_columnPart,
+        dataSourceCopy,
+        mergeCellsCache,
+        canMergeEmptyRows,
+        belowViewportRowCount,
+    );
 
 const getFixedColPosition = useGetFixedColPosition(tableHeadersForCalc, colKeyGen);
 
@@ -1309,6 +1325,9 @@ const bodyRenderItems = computed<BodyRenderItem[]>(() => {
     }
     return items;
 });
+
+/** 行高 CSS 变量：仅在 DOM tbody 路径使用 computed 等值短路，避免 virtualScroll triggerRef 在窗口变化时触发整表重渲染 */
+const rowHeightCss = computed(() => (props.autoRowHeight ? void 0 : virtualScroll.value.rowHeight + 'px'));
 
 watch(
     () => props.columns,
@@ -1479,11 +1498,11 @@ function rowKeyGen(row: DT | null | undefined) {
     if (!row) return row;
 
     let key = rowKeyGenCache.get(row);
-    if (key !== undefined) return key;
+    if (key !== void 0) return key;
 
     // Check for cached key in row object
     const cachedRowKey = (row as PrivateRowDT).__R_K__;
-    if (cachedRowKey !== undefined) {
+    if (cachedRowKey !== void 0) {
         rowKeyGenCache.set(row, cachedRowKey);
         return cachedRowKey;
     }
@@ -1549,6 +1568,49 @@ const plainBodyCells = computed(() => {
         return { col, key, className: getTDBaseClass(col, fixedClasses.get(key)), style: styles.get(key) };
     });
 });
+
+/** 可选 DOM tbody 渲染 feature：未注册或 flash=false 时返回 disabled，模板路径完全不变 */
+const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[useFlashName]({
+    props,
+    trRef,
+    tableHeaderLast,
+    dataSourceCopy,
+    bodyRenderItems,
+    virtual_on,
+    virtualX_on,
+    isExperimentalScrollY,
+    isSRBRActive,
+    paddingTopStyle,
+    offsetBottomStyle,
+    SRBRBottomHeight,
+    SRBRBottomStyle,
+    maxRowSpan,
+    colKeyGen,
+    cellStyleMap,
+    fixedColClassMap,
+    currentSelectedCellKey,
+    getTRProps,
+    getTDProps,
+    getBodyColumns,
+    shouldHideCell,
+    getEmptyCellText,
+    getAbsoluteRowIndex,
+    isTreeExpandable,
+});
+
+const flashVirtualY = computed(
+    () =>
+        flashEnabled.value &&
+        virtual_on.value &&
+        !props.virtualX &&
+        !props.autoRowHeight &&
+        !props.scrollRowByRow &&
+        !props.optimizeVue2Scroll &&
+        !isExperimentalScrollY.value &&
+        !isRelativeMode.value &&
+        scrollbarOptions.value.mode === 'native' &&
+        !tableHeaderLast.value.some(col => col.mergeCells),
+);
 
 /**
  * fixed 模式下 colgroup 中单个 col 的样式。
@@ -1756,7 +1818,6 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
         };
     }
 
-    const cellKey = cellKeyGen(row, col);
     const style = cellStyleMap.value[TagType.TD].get(colKey);
     const fixedCls = fixedColClassMap.value.get(colKey);
 
@@ -1770,12 +1831,15 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
     // 完整路径：直接拼接字符串
     let cls = getTDBaseClass(col, fixedCls);
 
-    if (col.mergeCells) {
-        if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
-        if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
+    // cellKey 只在合并列或单元格选中路径下使用；普通列快速路径不生成，避免每帧每格字符串拼接
+    if (col.mergeCells || props.cellActive) {
+        const cellKey = cellKeyGen(row, col);
+        if (col.mergeCells) {
+            if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
+            if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
+        }
+        if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
     }
-
-    if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
 
     // // area selection style
     // if (areaSelectionConfig.value.enabled) {
@@ -1927,12 +1991,7 @@ function onTbodyMouseOut(e: MouseEvent) {
     const tr = getClosestTr(target);
     if (tr && (!related || !tr.contains(related))) {
         currentHoverRow = null;
-        if (props.showTrHoverClass) {
-            currentHoverRowKey.value = null;
-        }
-        if (props.rowHover) {
-            updateHoverMergedCells(void 0);
-        }
+        currentHoverRowKey.value = null;
     }
 }
 
@@ -2026,11 +2085,22 @@ let lastScrollLeft = 0;
  * @param e scrollEvent
  */
 function onTableScroll(e: Event) {
-    if (!e?.target || scrollRAFScheduled) return;
+    if (!e?.target) return;
+    const container = e.target as HTMLElement;
+    if (flashVirtualY.value) {
+        const top = container.scrollTop;
+        const { startIndex, endIndex, rowHeight, containerHeight, scrollTop } = virtualScroll.value;
+        const headerHeight = props.headless ? 0 : tableHeaderHeight.value;
+        const visibleBottom = Math.min(top + containerHeight - headerHeight, dataSourceCopy.value.length * rowHeight);
+        // 快速纵滚会让可视区先滚过已渲染的行；仅在窗口盖不住视口时提前补行。
+        if (top >= 0 && top !== scrollTop && (top < startIndex * rowHeight || visibleBottom > (endIndex + 1) * rowHeight)) {
+            updateVirtualScrollY(top);
+        }
+    }
+    if (scrollRAFScheduled) return;
     scrollRAFScheduled = true;
     requestAnimationFrame(() => {
         scrollRAFScheduled = false;
-        const container = e.target as HTMLElement;
         const { scrollTop, scrollLeft } = container;
         // 在 experimental.scrollY 模式下，纵向滚动通过 transform 模拟，DOM scrollTop 始终为 0，
         // 不能用来判断纵向滚动，否则横向滚动时会误触发纵向滚动重置
@@ -2040,7 +2110,7 @@ function onTableScroll(e: Event) {
         if (isYScroll) {
             if (isNativeRowDrag.value) {
                 updateNativeRowDrag(container, scrollTop);
-            } else {
+            } else if (!flashVirtualY.value || scrollTop !== virtualScroll.value.scrollTop) {
                 updateVirtualScrollY(scrollTop);
             }
         }
@@ -2077,13 +2147,7 @@ function onTrMouseOver(e: MouseEvent) {
     const row = dataSourceCopy.value[rowIndex];
     if (currentHoverRow === row) return;
     currentHoverRow = row;
-    const rowKey = tr.dataset.rowKey;
-    if (props.showTrHoverClass) {
-        currentHoverRowKey.value = rowKey || null;
-    }
-    if (props.rowHover) {
-        updateHoverMergedCells(rowKey);
-    }
+    currentHoverRowKey.value = tr.dataset.rowKey ?? null;
 }
 
 /**
@@ -2100,7 +2164,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
     if (!select) {
         currentRow.value = void 0;
         currentRowKey.value = void 0;
-        updateActiveMergedCells(true);
     } else if (typeof rowKeyOrRow === 'string') {
         const findRowByKey = (data: DT[], key: string): DT | null => {
             for (let i = 0; i < data.length; i++) {
@@ -2119,7 +2182,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
         };
 
         currentRowKey.value = rowKeyOrRow;
-        updateActiveMergedCells(false, currentRowKey.value);
         const row = findRowByKey(dataSourceCopy.value || [], rowKeyOrRow);
         if (!row) {
             console.warn('setCurrentRow failed.rowKey:', rowKeyOrRow);
@@ -2129,7 +2191,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
     } else {
         currentRow.value = rowKeyOrRow;
         currentRowKey.value = rowKeyGen(rowKeyOrRow);
-        updateActiveMergedCells(false, currentRowKey.value);
     }
     if (!option.silent) {
         emits('current-change', /** no Event */ null, select ? currentRow.value : currentRowTemp, { select });
@@ -2184,13 +2245,14 @@ function resolveScrollAxis(
     resolveByIndex: (index: number) => number | null,
     resolveByKey: (key: string | number) => number | null,
 ): number | null {
-    if (target === undefined) return null;
+    if (target === void 0) return null;
     if (typeof target === 'number') return target;
     let base: number | null;
-    if (target.index !== undefined) {
-        // index 优先于 key
+    if (target.index !== void 0) {
+        // index 优先于 key，非法索引与越界索引一样跳过该轴
+        if (!Number.isInteger(target.index)) return null;
         base = resolveByIndex(target.index);
-    } else if (target.key !== undefined) {
+    } else if (target.key !== void 0) {
         base = resolveByKey(target.key);
     } else {
         // 仅传 px：基准为 0
@@ -2298,11 +2360,13 @@ function scrollTo(options: ScrollToOptions): void;
 function scrollTo(options?: ScrollToOptions | number | null, leftArg?: number | null): void {
     if (!tableContainerRef.value) return;
     cancelSmoothScroll();
-    if (options === undefined || options === null || typeof options === 'number') {
+    if (options === void 0 || options === null || typeof options === 'number') {
         // 数字重载：保持既有行为
-        applyScrollPosition(options === undefined ? 0 : options, leftArg === undefined ? 0 : leftArg);
+        applyScrollPosition(options === void 0 ? 0 : options, leftArg === void 0 ? 0 : leftArg);
         return;
     }
+    // 行定位和滚动上界共用同一份最新预估，避免两次执行用户回调。
+    if (options.top !== void 0) refreshRowHeightEstimates();
     let top: number | null = resolveScrollAxis(options.top, resolveTopByIndex, resolveTopByKey);
     let left: number | null = resolveScrollAxis(options.left, resolveLeftByIndex, resolveLeftByKey);
     if (top === null && left === null) return;

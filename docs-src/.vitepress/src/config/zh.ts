@@ -108,6 +108,7 @@ export const zhConfig = defineConfig({
                                     { text: '高亮行、单元格', link: '/table/advanced/highlight', },
                                     { text: '虚拟列表(大量数据)', link: '/table/advanced/virtual', },
                                     { text: '不定行高虚拟列表', link: '/table/advanced/auto-height-virtual', },
+                                    { text: 'Flash 渲染加速', link: '/table/advanced/flash' },
                                     { text: '区域选取', link: '/table/advanced/area-selection' },
                                     { text: '列宽调整', link: '/table/advanced/column-resize', },
                                     { text: '列拖动更换顺序', link: '/table/advanced/header-drag', },

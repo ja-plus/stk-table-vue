@@ -123,7 +123,7 @@ describe('原生滚动条代理', () => {
         await nextTick();
     }
 
-    test.each([undefined, false, { mode: 'native' }, { mode: 'native-proxy', enabled: false }])('配置 %j 保留主表原生滚动条', async scrollbar => {
+    test.each([void 0, false, { mode: 'native' }, { mode: 'native-proxy', enabled: false }])('配置 %j 保留主表原生滚动条', async scrollbar => {
         const wrapper = createWrapper(genData(100), { scrollbar });
         await settle();
         expect(wrapper.classes()).not.toContain('scrollbar-on');
@@ -132,7 +132,7 @@ describe('原生滚动条代理', () => {
     });
 
     test('不传 scrollbar 时 scrollRowByRow 不升级为实验性纵滚', async () => {
-        const wrapper = createWrapper(genData(100), { scrollbar: undefined, scrollRowByRow: true });
+        const wrapper = createWrapper(genData(100), { scrollbar: void 0, scrollRowByRow: true });
         await settle();
         expect(wrapper.classes()).not.toContain('exp-scroll-y');
         wrapper.unmount();

@@ -8,6 +8,12 @@
 test/perf/
 ├── scrollPerf.test.js          # 性能测试用例（15 个场景）
 ├── run-perf-benchmark.mjs      # 跨版本自动化运行脚本
+├── browserPerf.mjs             # 真实 Chrome：Vue render 次数与耗时
+├── domPerf.mjs                 # 真实 Chrome：CDP 指标 + rAF 帧耗时（DOM/模板 A/B）
+├── domEquivalence.mjs          # 真实 Chrome：DOM 渲染器与模板输出等价性校验
+├── DOM_RENDERER_REPORT.md      # DOM tbody 渲染器优化记录与对比结果
+├── browser-app/                # 上述真实浏览器脚本的测试页
+├── domPerf-results/            # domPerf 输出目录（生成产物，已 gitignore，不入库）
 ├── README.md                   # 本文件
 └── results/                    # 测试结果输出目录（生成产物，已 gitignore，不入库）
     ├── REPORT.md               # Markdown 性能报告（含分析总结）
@@ -67,6 +73,24 @@ pnpm perf --no-serve
 8. 启动内置 http 服务（默认端口 4399，被占用时自动顺延），浏览器打开输出的 `benchmark.html` 地址即可查看图表
 
 > 提示：删除某个版本的 `results/{version}.json` 后重新运行，即可只补测该版本。
+
+### 真实浏览器 DOM 渲染基准（domPerf.mjs）
+
+```bash
+# DOM tbody 渲染器路径
+node test/perf/domPerf.mjs --label=dom
+
+# 强制走 Vue 模板路径做 A/B 对比（DOM 路径通过 registerFeature(useFlash) + prop flash 启用）
+node test/perf/domPerf.mjs --label=vue --vue-body
+
+# 模拟 4x CPU 降速（测量掉帧/帧间隔）
+node test/perf/domPerf.mjs --label=dom-cpu4 --cpu=4
+
+# 校验 DOM 路径与模板路径 DOM 输出/窗口状态一致
+node test/perf/domEquivalence.mjs
+```
+
+结果写入 `test/perf/domPerf-results/{label}.json`（已 gitignore），包含 CDP `TaskDuration`/`ScriptDuration`/`LayoutDuration`/`RecalcStyleDuration` 与 rAF 帧间隔分位数。详见 `DOM_RENDERER_REPORT.md`。
 
 ### 单独运行测试（当前版本）
 

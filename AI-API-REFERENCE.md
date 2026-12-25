@@ -96,6 +96,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 | `treeConfig` | `TreeConfig` | 树形配置 |
 | `viewTransition` | `boolean\|{colOrderChange,rowOrderChange,rowExpand,colResize,theme,duration,easing}` | 交互动画（默认 `true`：交换/展开 FLIP 位移全开；传 `false` 全关；传对象为白名单，`colResize` 默认关需显式开）；不支持/减动效自动降级。主题过渡为纯 CSS（`@property` + `transition`），默认开启、`theme: false` 可关 |
 | `experimental` | `{scrollY}` | 实验性功能（transform 模拟滚动） |
+| `flash` | `boolean` | 命令式 DOM tbody 渲染加速（实验，Vue 3；需 `registerFeature(useFlash)`，默认 false 走 vnode 模板） |
 | `rowClassName` | `fn(row,i)` | 行附加 class |
 
 ---
@@ -216,7 +217,8 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 ## 其他导出
 
 ```ts
-import { useAreaSelection, registerFeature } from 'stk-table-vue'
+import { useAreaSelection, registerFeature, useFlash } from 'stk-table-vue'
+// registerFeature(useFlash) + prop flash，可选用 DOM tbody 渲染加速
 // 工具函数
 import { binarySearch, insertToOrderedArray, strCompare, tableSort } from 'stk-table-vue'
 ```

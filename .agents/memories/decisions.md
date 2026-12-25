@@ -1,5 +1,16 @@
 # 项目决策
 
+## Flash 纯纵向虚拟滚动的合成与补窗
+
+- 定高、无合并、原生滚动条的 Flash 纯纵滚不强制 `will-change: scroll-position`。Chrome trace 中完整呈现帧增加，但主线程累计耗时可上升，不能只按 TaskDuration 判断流畅度。截图行列位置、固定列一致；文字抗锯齿像素可变化。
+- 快速纵滚仅在渲染窗口覆盖不住视口时提前补窗；滚动事件继续在 rAF 内合并发送。两者合测可避免甩滚时采样到缺行。按多行固定分组换窗虽能提高匀速平均 FPS，却加重慢帧；表体整体位移也未带来收益。
+- Chrome 生产构建 A/B（基线 `4ea4448`，1 万行 × 30 列全 `customCell`，左右固定列，4 倍 CPU 降速）：默认滚轮路径 7 轮交错测试中位数为 30.0 → 46.2 FPS，P95 50.0 → 33.4 ms，主线程累计耗时 1146 → 1403 ms；快速甩滚 5 轮均未采到缺行。
+
+## Flash 横向换列的 customCell 更新
+
+- Flash 跟随 1.4.0 模板路径移除 `stkFoldIcon`、`stkTreeIndent`、`stkDragIcon`；Vue 可跳过 props 未变的保留格，不另写比较逻辑。非响应式行或列的额外字段变化，按现有契约同时替换对象和数组。
+- Chrome 生产构建（基线 `801f4bf`，1 万行 × 50 列，左右固定列，4 倍 CPU 降速，7 轮交错中位数）：全 `customCell` 横滚 TaskDuration 1441 → 1081 ms，P95 33.4 → 16.8 ms。换入一列时保留格更新 242 → 0 次，挂载和卸载各 22 次，5 组截图一致。纯文本 11 轮复测未见稳定退化。
+
 ## 2026-12-25 普通定高虚拟行的更新边界
 
 - 纵向虚拟化生效时，普通列的响应式行由内部 `PlainBodyRow` 独立渲染；保留原生 `tr`/`td` 和事件委托。横向虚拟化、自动行高、格选中、合并、内置特殊列或自定义单元格仍走通用路径。
@@ -131,3 +142,124 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 - 缓存/派生结果不要靠命令式 `clear()` 配合 `watch` 时序失效；优先让失效成为响应式依赖的一部分（版本号 `ref` + `computed`、按数据源身份分桶）。
 
 依据：`useMergeCells.ts` 为修复「取消合并后视口上方行仍按旧合并信息渲染」，把清缓存放进 `flush: 'sync'` watch 并依赖 pre watcher 求值顺序——这类时序约定脆弱且难排查，属于拿 `watch` 做缓存失效的反面例子。同期发现 `useAutoResize.ts` 有两个做同样事情的 `watch`，以及 `watch(() => tableContainerRef, ...)`（监听 ref 对象身份而非值，回调永不触发）的死代码。
+
+---
+
+## 2026-12-21 性能优化第一批：滚动帧无意义重渲染与浏览器基准扩展
+
+落地内容：
+- `useScrollbar.updateCustomScrollbar`：`showScrollbar` 仅在 x/y 布尔值真正变化时才替换对象引用。此前每帧赋新对象，模板读取 `showScrollbar.x/y` 导致开启 `scrollbar: true`（DOM 模式）时窗内微滚动也触发整表重渲染，抵消静默滚动优化。
+- `useFixedCol.updateFixedShadow`：新增 `hasFixedColumn` computed；无固定列时清空一次残留状态后直接返回，不再每帧遍历表头与分配数组；有固定列时 `fixedShadowCols/fixedBorderLeftCols/fixedCols` 做数组浅比较，内容未变不换引用，避免 `fixedColClassMap` 重算与整表重渲染。
+- `StkTable.getTDProps`：`cellKey` 延迟到合并列或 `cellActive` 分支才生成，普通列快速路径不再每帧每格做字符串拼接。
+- `test/perf/browserApp` + `browserPerf.mjs`：扩展真实 Chrome 基准场景——scrollbar DOM 模式微滚、固定列稳定区间微滚、autoRowHeight 滚动、实时 dataSource 替换（视口内/外行）；窗口指纹同时包含横向与纵向虚拟窗口。
+
+验证：
+- 新增单测：`silentScroll.test.js`（scrollbar DOM 模式窗内微滚 render=0）、`fixedColClassMapRender.test.js`（固定列稳定区间微滚 render=0）。
+- `pnpm exec vitest run`：33 文件 / 360 用例通过；`pnpm test:types` 通过。
+- `node test/perf/browserPerf.mjs`：所有断言通过；scrollbar DOM 微滚与固定列稳定区间微滚「窗口未变却重渲染」均为 0。
+
+---
+
+## 2026-12-21 性能优化第二批：autoRowHeight 建树/索引与树形展平 O(n²) 修复
+
+落地内容（保持最小改动）：
+- `useVirtualScroll` 行高树缓存 `keyIndex` 改为懒构建（`Map | null`）：首次挂载/数据替换不再为全量行 eager 构建 `String(rowKeyGen(row))` 映射；仅 `setAutoHeight` 按 rowKey 定位或测量兜底时按需构建。
+- `getAutoRowHeight` 在 `autoRowHeightMap` 为空时跳过 `rowKeyGen`/`String`/Map 查询（变高建树逐行调用是挂载热点）；建树循环不再创建全量 keyIndex Map，修剪仅在已有实测行高时执行。
+- 变高测量优先用 `tr.dataset.rowI` 定位绝对行索引，`tr.offsetHeight` 单次读取；异常才回退懒 keyIndex。
+- `getRowsHeight` 在变高/展开行模式下改为 Fenwick 树 `query(count)` O(log n)。
+- `useTree` 的 `recursionFlat` 与 `expandNode` 改为共享结果数组 push，消除逐层 `concat` 的 O(n²) 复制；顺序与层级语义不变。
+
+说明：曾实现过常量高度 `buildUniform` 快速通道与独立高度求值分支（50K mount 约 246→116ms），
+但代码量偏大；已按简洁优先回退为上面的最小实现，仍保留明显收益。
+
+验证与基准（happy-dom `scrollPerf.test.js`，基线与改动交替 3 轮取中位数）：
+- autoRowHeight_10k mount：45.0ms → 34.1ms
+- autoRowHeight_50k mount：246.0ms → 180.5ms
+- autoRowHeight 滚动重算（scrollMid/scrollDeep）保持 0.02~0.03ms；setHeight 微秒级波动属噪声
+- 新增单测：`autoRowHeightVirtualScroll.test.js`（getRowsHeight 树查询、data-row-i 测量、数据替换后 setAutoHeight 懒索引）、`treeFlattenOrder.test.js`（先序展平/expandNode 顺序）
+- `pnpm exec vitest run`：34 文件 / 366 用例通过；`pnpm test:types` 通过；`node test/perf/browserPerf.mjs` 通过。
+
+---
+
+## 2026-12-21 合并单元格路径优化
+
+落地内容：
+- `useMergeCells`：`hiddenCellMap` / `hoverRowMap` / `hoverMergedCells` / `activeMergedCells` 改用 `shallowRef`，避免深层响应式代理；`hiddenCellMap`/`hoverRowMap` 只在 `buildHiddenCellMap` 中整体替换并同步填充完成，无需逐项响应。
+- `useMaxRowSpan.updateMaxRowSpan`：每行先求局部最大 rowspan，只有 `>1` 的行才调用 `rowKeyGen` 并写入 Map，普通行跳过 rowKeyGen/Map 操作。
+- 未把 `updateMaxRowSpan` 接到共享 `mergeCellsCache`：那会让挂载时创建 N × 合并列数的缓存条目，增加内存与 GC；当前优化保持零额外缓存条目。
+- 新增 `test/mergeCellsHover.test.js` 回归 shallowRef 下合并单元格 hover/active 类更新。
+
+验证：
+- A/B（与上一提交对照，happy-dom scrollPerf 3 轮中位数）：合并类场景 mount 小幅下降（如 `mergeCells_colspan` 15.25→13.38ms、`all_features` 20.4→19.13ms），滚动重算维持 0.01~0.02ms；测试全量通过。
+
+### 2026-12-21 回归修正
+
+- 横向换窗也会改变合并覆盖范围。改由 `computed` 按当前行列窗口构造普通对象和 Set，渲染阶段不再补写。悬浮和选中各自按行键查当前映射，避免沿用旧窗口的 Set。
+- DOM 行索引只在行键匹配时复用。测量和 `setAutoHeight` 都以树中旧值计算增量；清空高度不等于替换数据，只有后者才回收不在新数据中的键。
+- 函数型 `expectedHeight` 可能读取非响应式数据，带 `top` 的对象式 `scrollTo` 在定位和上界计算前共用一次 O(n) 刷新。常规滚动帧仍用 O(log n) 树查询，不逐行重算。
+
+---
+
+## 2026-12-21 性能优化：tbody 命令式 DOM 渲染器（分支 perf/dom-renderer）
+
+落地内容：
+- 新增 `src/StkTable/useFlash.ts`：命令式 DOM tbody 渲染器，按 key 增量复用 tr/td，只更新变化属性/文本；首屏用 DocumentFragment 批量插入；同步写入 `trRef` 供 autoRowHeight 测量。
+- `StkTable.vue`：tbody 模板增加 `v-if="flashEnabled"` 空 tbody + 原模板 `v-else` 分支；`buildFlashModel` 复用 `getTRProps/getTDProps/getBodyColumns` 等既有渲染语义；无合并列时按行缓存描述对象（仍读取行属性与单元格原始值以维持响应式依赖）；`--row-height` 改用 `rowHeightCss` computed 避免 virtualScroll triggerRef 触发整表重渲染。
+- 自动回退条件：`customCell`、非 `seq` 的 `col.type`（tree/expand/dragRow）、`scrollRowByRow`、`fixedMode && headless && virtual`。`areaSelection` 经单测验证可在 DOM 路径工作。
+- 基准 A/B 开关：`window.__STK_FORCE_VUE_BODY__ = true`（仅测试页使用）。
+
+关键决策：
+- 不更换 Vue 框架，也不拆 Web Component 内核：收益来自「tbody 不再走每帧 vnode 重建/patch」，保留 Vue API 与组件回退路径，重写成本与兼容风险最小。
+- `watchEffect` 用默认 pre-flush，不用 `flush: 'post'`：实测 post 队列会显著抬高 TaskDuration；首屏另用 `onMounted(sync)` 同步渲染（也满足单测同步断言）。
+- 行级缓存只在无 mergeColumns 时启用（合并涉及 hiddenCellMap/aboveViewportColumnMap 等动态结构）；缓存失效由 effect 内显式读取的响应式依赖 + 原始值比较驱动，并补充原地响应式修改与模板/ DOM 切换回归测试。
+
+验证（见 `test/perf/DOM_RENDERER_REPORT.md`）：
+- 真实 Chrome：非虚拟 500×20 mount 319→205ms；非虚拟更新帧间隔 72→21ms；30 列固定列滚动 TaskDuration -31%；4x CPU 降速 30 列滚动平均帧间隔 44.9→28.4ms；滚动换窗组件 render 60→0，DOM mutation 8→4。
+- `npx vitest run` 36 文件 / 384 用例通过；`pnpm test:types` 通过；`domEquivalence.mjs` 与 `browserPerf.mjs` 通过。
+
+---
+
+## 2026-12-22 DOM 渲染器迭代二：接管 customCell（Vue 3）
+
+落地内容：
+- `useFlash.ts` 支持 `component` 单元格：通过 `render(vnode, td)` 挂载/更新 Vue 3 自定义单元格组件；单元格/行移除、回退模板、组件卸载时 `render(null, td)` 卸载；在 `td` 容器内增量 patch props 而非重建组件实例。
+- 新增 `src/StkTable/context.ts` 的 `STK_TABLE_INSTANCE_KEY`：StkTable setup `provide` 自身实例；命令式自定义单元格 vnode 使用扩展 `appContext`（`provides = Object.create(appContext.provides)` + key）注入实例；内置 `createFilterCell` / `createCheckboxCell` 查找 StkTable 实例时优先 `inject`，再回退 parent 链。
+- customCell 列的 `cellValue` 纳入行缓存原始值对比，原地修改响应式行数据会增量更新组件 props；新增 5 个 DOM 渲染器回归用例（props 更新、内部状态保持、卸载/回退卸载、列切换等）。
+- 空数据提示改为 `noDataVisible` computed 等值短路（内部 dataSourceCopy 变更不再无意义重渲染）。
+- Vue 2.7 无 `render` API：通过 `import * as VueRuntime from 'vue'` 动态检测，检测失败时存在 customCell 自动回退模板路径。
+
+关键取舍：
+- 不用 `createApp` 挂载每个单元格（应用实例开销大、无 StkTable 上下文）；用 `render(vnode, td)` + appContext provides。
+- 不接受自定义单元格手动 `getCurrentInstance().parent` 链在 DOM 路径失效；内置组件已改用 inject，文档/报告注明该边界。
+
+验证（详见 `test/perf/DOM_RENDERER_REPORT.md`）：
+- 4x CPU 降速 customCell 滚动平均帧间隔 32.1→16.6ms（TaskDuration 3893→1547ms，-60%）；customCell 更新平均帧间隔 25.8→16.5ms（Task 802→336ms，-58%）。
+- 正常 CPU customCell 滚动 TaskDuration 849→708ms（-17%）；非虚拟更新收益保持。
+- `npx vitest run`：36 文件 / 386 用例通过；`pnpm test:types` 通过；`domEquivalence.mjs` 6 场景（含 customCell）通过；`browserPerf.mjs` 通过。
+
+---
+
+## 2026-12-22 DOM 渲染器迭代三：抽成可选 feature + 显式 opt-in
+
+落地内容：
+- 将原 `src/StkTable/useFlash.ts` 与 `StkTable.vue` 内的 DOM 描述模型/行缓存/render 桥接全部收拢到 `src/StkTable/features/useFlash.ts`，导出 `useFlash` / `useFlashName`（`@__PURE__ Object.assign` 挂 `MY_FN_NAME`），并从 `src/StkTable/index.ts` 公开导出。
+- `registerFeature.ts` 的 `ON_DEMAND_FEATURE` 增加 `useFlash` 槽位与 disabled stub（未注册且传了 `flash` 时 warn 并回退模板）。
+- StkTable 新增 prop `flash?: boolean`（默认 false）；`ON_DEMAND_FEATURE[useFlashName](ctx)` 只在 setup 取 `{ enabled, tbodyRef }`，模板 tbody 仍保留 `v-if/v-else` 双分支；vnode 路径下 `--row-height` 保留原表达式，默认行为与改动前一致。
+- `useFlash` 内通过 `getCurrentInstance().appContext` 构造自定义单元格 vnode 的 `appContext`（provides 注入 `STK_TABLE_INSTANCE_KEY`），不再在 StkTable setup 无条件 provide；内置单元格 inject 优先、parent 链兜底。
+- 基准/测试：browser-app 注册 feature 并传 `flash`；domPerf `--vue-body` 将 prop 置 false；domEquivalence 切换 `flash`；flashRenderer 测试全部 opt-in 并新增滚动 render=0 用例；silentScroll 恢复原 vnode canary。
+
+取舍：采用与 `useAreaSelection` 相同的“注册 + prop”双开关模式（默认 bundle 不包含 DOM feature 实现，vnode 路径不变）。
+
+
+---
+
+## 2026-12-22 prop 重命名：`flash` → `flash`
+
+公开 prop 由 `domBody` 重命名为 `flash`（默认仍为 false），用于开启 DOM tbody 渲染 feature；同步更新 `StkTable.vue`、feature 实现、registerFeature stub、文档/四语言 API、llms、测试与基准脚本。随后 feature hook 由 `useDomBody` 重命名为 `useFlash`，内部类型/标识统一为 `Flash*` / `flashEnabled` / `flashTbodyRef`，文档页及路由由 `table/advanced/dom-body` 改为 `table/advanced/flash`。
+
+
+---
+
+## 2026-12-22 feature 重命名：`useDomBody` → `useFlash`
+
+公开 feature/hook 统一由 `useDomBody` 重命名为 `useFlash`（导出 `useFlash` / `useFlashName`，文件 `src/StkTable/features/useFlash.ts`）；内部类型与标识同步改为 `FlashRenderItem` / `FlashCellDesc` / `FlashTrDesc` / `createFlashRenderer` / `flashEnabled` / `flashTbodyRef` 等。VitePress 文档页由 `table/advanced/dom-body` 改为 `table/advanced/flash`，四语言侧边栏、API 链接、测试与性能脚本同步更新；prop 仍为 `flash`。

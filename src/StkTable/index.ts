@@ -1,4 +1,4 @@
-export { useAreaSelection } from './features/index';
+export { useAreaSelection, useFlash } from './features/index';
 export { registerFeature } from './registerFeature';
 export { default as StkTable } from './StkTable.vue';
 export { default as StkDragHandle } from './components/DragHandle.vue';
