@@ -8,7 +8,7 @@
  * - customCell 组件挂载、props 更新、状态保持与卸载。
  */
 import { mount } from '@vue/test-utils';
-import { h, inject, nextTick, reactive, ref } from 'vue';
+import { h, inject, markRaw, nextTick, reactive, ref } from 'vue';
 import { StkTable, registerFeature, useFlash } from '@/StkTable';
 import { STK_TABLE_INSTANCE_KEY } from '@/StkTable/context';
 import { describe, expect, test } from 'vitest';
@@ -166,6 +166,98 @@ describe('DOM tbody renderer', () => {
         // 滚出窗口的行组件被正确卸载
         expect(unmountCount).toBeGreaterThan(0);
         expect(mountCount).toBeGreaterThanOrEqual(before);
+    });
+
+    test('滚动换窗：复用旧行/单元格 DOM 槽位', async () => {
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
+        });
+        mockContainerHeight(wrapper, 300);
+        await scrollYTo(wrapper, 5 * ROW_HEIGHT);
+
+        const getRows = () => wrapper.findAll('tbody.stk-tbody-main > tr[data-row-key]');
+        const beforeTrs = new Set(getRows().map(tr => tr.element));
+        const beforeTds = new Set(wrapper.findAll('tbody.stk-tbody-main > tr[data-row-key] td').map(td => td.element));
+        const beforeKeys = getRows().map(tr => tr.attributes('data-row-key'));
+
+        await scrollYTo(wrapper, 6 * ROW_HEIGHT);
+
+        const afterRows = getRows();
+        const afterTrs = afterRows.map(tr => tr.element);
+        const afterTds = wrapper.findAll('tbody.stk-tbody-main > tr[data-row-key] td').map(td => td.element);
+        const afterKeys = afterRows.map(tr => tr.attributes('data-row-key'));
+
+        expect(afterKeys).not.toEqual(beforeKeys);
+        expect(afterTrs.length).toBeGreaterThan(0);
+        expect(afterTrs.every(el => beforeTrs.has(el))).toBe(true);
+        expect(afterTds.every(el => beforeTds.has(el))).toBe(true);
+    });
+
+    test('非响应式行对象原地修改后替换 dataSource 数组：单元格仍刷新', async () => {
+        const data = makeData(20).map(row => markRaw(row));
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: data, rowHeight: ROW_HEIGHT },
+        });
+        await nextTick();
+        expect(wrapper.get('tbody tr[data-row-key="0"] td[data-col-key="name"] .table-cell-wrapper').text()).toBe('name-0');
+
+        data[0].name = 'changed-plain';
+        await wrapper.setProps({ dataSource: data.slice() });
+        await nextTick();
+        expect(wrapper.get('tbody tr[data-row-key="0"] td[data-col-key="name"] .table-cell-wrapper').text()).toBe('changed-plain');
+    });
+
+    test('行级依赖追踪：换窗和单格更新不重算未变化的行', async () => {
+        const reads = new Map();
+        const rows = reactive(
+            Array.from({ length: 200 }, (_, i) => {
+                let name = `name-${i}`;
+                return {
+                    id: i,
+                    get name() {
+                        reads.set(i, (reads.get(i) || 0) + 1);
+                        return name;
+                    },
+                    set name(v) {
+                        name = v;
+                    },
+                };
+            }),
+        );
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: rows, rowHeight: ROW_HEIGHT },
+        });
+        mockContainerHeight(wrapper, 300);
+        await scrollYTo(wrapper, 5 * ROW_HEIGHT);
+
+        const getVisibleKeys = () =>
+            wrapper.findAll('tbody.stk-tbody-main > tr[data-row-key]').map(tr => Number(tr.attributes('data-row-key')));
+        const beforeKeys = new Set(getVisibleKeys());
+
+        reads.clear();
+        await scrollYTo(wrapper, 6 * ROW_HEIGHT);
+        const afterKeys = getVisibleKeys();
+        const retainedKeys = afterKeys.filter(key => beforeKeys.has(key));
+        const enteredKeys = afterKeys.filter(key => !beforeKeys.has(key));
+        expect(retainedKeys.length).toBeGreaterThan(0);
+        expect(enteredKeys.length).toBeGreaterThan(0);
+        for (const key of retainedKeys) {
+            expect(reads.get(key) || 0).toBe(0);
+        }
+        for (const key of enteredKeys) {
+            expect(reads.get(key) || 0).toBeGreaterThan(0);
+        }
+
+        // 单格更新：仅重算包含该值的行
+        reads.clear();
+        const changedKey = afterKeys[0];
+        rows[changedKey].name = 'changed';
+        await nextTick();
+        expect(reads.get(changedKey)).toBeGreaterThan(0);
+        for (const key of afterKeys) {
+            if (key !== changedKey) expect(reads.get(key) || 0).toBe(0);
+        }
+        expect(wrapper.get(`tbody tr[data-row-key="${changedKey}"] td[data-col-key="name"] .table-cell-wrapper`).text()).toBe('changed');
     });
 
     test('flash 路径滚动换窗不触发组件重渲染', async () => {

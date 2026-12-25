@@ -1,4 +1,4 @@
-import { computed, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { computed, getCurrentInstance, h, isReactive, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import * as VueRuntime from 'vue';
 import DragHandle from '../components/DragHandle.vue';
@@ -76,6 +76,8 @@ export interface UseFlashContext {
     props: any;
     trRef: Ref<HTMLTableRowElement[] | undefined>;
     tableHeaderLast: Ref<any[]>;
+    /** 当前表格数据源副本：行内容 computed 读取它以在外部替换 dataSource 时重新校验非响应式行 */
+    dataSourceCopy: Ref<any[]>;
     bodyRenderItems: ComputedRef<FlashRenderItem[]>;
     virtual_on: ComputedRef<boolean>;
     virtualX_on: ComputedRef<boolean>;
@@ -231,14 +233,37 @@ function disposeCell(cell: CellRecord, options: FlashRendererOptions) {
     cell.el.remove();
 }
 
-function disposeRow(record: RowRecord, options: FlashRendererOptions) {
+function unmountRowComponents(record: RowRecord, options: FlashRendererOptions) {
     for (const cell of record.cells.values()) {
         if (cell.component) {
             options.unmountComponent?.(cell.el);
             cell.component = false;
         }
     }
+}
+
+function disposeRow(record: RowRecord, options: FlashRendererOptions) {
+    unmountRowComponents(record, options);
     record.el.remove();
+}
+
+/** 把一个已退出视口的行槽位原地复用给新行：复用 tr/td，只更新属性与单元格内容 */
+function reuseRow(record: RowRecord, desc: FlashTrDesc, options: FlashRendererOptions) {
+    record.kind = desc.kind === 'data' ? 'data' : 'static';
+    patchAttrs(record.el, record.attrs, desc.attrs);
+    syncCells(record.el, record, desc.cells, options);
+    record.lastDesc = desc;
+    record.cellsArr = desc.cells;
+    return record;
+}
+
+function takeRowFromPool(pool: RowRecord[], kind: RowRecord['kind']) {
+    for (let i = pool.length - 1; i >= 0; i--) {
+        if (pool[i].kind === kind) {
+            return pool.splice(i, 1)[0];
+        }
+    }
+    return void 0;
 }
 
 function syncCells(tr: HTMLTableRowElement, record: RowRecord, cells: FlashCellDesc[], options: FlashRendererOptions) {
@@ -293,11 +318,18 @@ function arraysEqual(a: HTMLTableRowElement[], b: HTMLTableRowElement[]) {
 function createFlashRenderer(options: FlashRendererOptions) {
     let rowRecords = new Map<string | number, RowRecord>();
     let lastDataTrs: HTMLTableRowElement[] = [];
+    /**
+     * 已退出窗口但 DOM 节点仍保留的行槽位池。
+     * 先在首轮回收行槽位，再让新进入窗口的行从池中取用，避免滚动换窗时创建/销毁 tr、td。
+     * 退出行的自定义单元格组件会在回收时卸载，复用槽位时再挂载新组件，保持组件生命周期语义。
+     */
+    let rowPool: RowRecord[] = [];
 
     function clear() {
         for (const record of rowRecords.values()) {
             disposeRow(record, options);
         }
+        rowPool = [];
         rowRecords = new Map();
         lastDataTrs = [];
     }
@@ -310,17 +342,36 @@ function createFlashRenderer(options: FlashRendererOptions) {
         }
         const descs = options.getModel();
         const seen = new Set<string | number>();
+        for (let i = 0; i < descs.length; i++) seen.add(descs[i].key);
+
+        // 先回收本轮消失的行槽位（移出 DOM 并卸载组件），供后面新进入的行复用
+        for (const [key, record] of rowRecords) {
+            if (!seen.has(key)) {
+                rowRecords.delete(key);
+                disposeRow(record, options);
+                rowPool.push(record);
+            }
+        }
+
         const ordered: RowRecord[] = [];
         const dataTrs: HTMLTableRowElement[] = [];
 
         for (let i = 0; i < descs.length; i++) {
             const desc = descs[i];
-            seen.add(desc.key);
-            let record = rowRecords.get(desc.key);
             const kind = desc.kind === 'data' ? 'data' : 'static';
-            if (!record || record.kind !== kind) {
-                if (record) disposeRow(record, options);
-                record = createRow(desc, options);
+            let record = rowRecords.get(desc.key);
+            if (record && record.kind !== kind) {
+                disposeRow(record, options);
+                rowRecords.delete(desc.key);
+                record = void 0;
+            }
+            if (!record) {
+                record = takeRowFromPool(rowPool, kind);
+                if (record) {
+                    reuseRow(record, desc, options);
+                } else {
+                    record = createRow(desc, options);
+                }
                 rowRecords.set(desc.key, record);
             } else if (record.lastDesc !== desc) {
                 patchAttrs(record.el, record.attrs, desc.attrs);
@@ -332,13 +383,6 @@ function createFlashRenderer(options: FlashRendererOptions) {
             }
             ordered.push(record);
             if (kind === 'data') dataTrs.push(record.el);
-        }
-
-        for (const [key, record] of rowRecords) {
-            if (!seen.has(key)) {
-                disposeRow(record, options);
-                rowRecords.delete(key);
-            }
         }
 
         if (!tbody.firstChild) {
@@ -364,6 +408,9 @@ function createFlashRenderer(options: FlashRendererOptions) {
             lastDataTrs = dataTrs;
             options.setTrRef?.(dataTrs);
         }
+
+        // 未被新行复用的旧槽位已在回收时移出 DOM，这里只释放引用
+        if (rowPool.length) rowPool = [];
     }
 
     // onMounted 同步完成首次渲染：首屏/DOM 查询不依赖微任务时序；
@@ -373,20 +420,31 @@ function createFlashRenderer(options: FlashRendererOptions) {
     watchEffect(sync);
 }
 
-interface FlashRowCacheEntry {
-    row: any;
-    colsRef: any[];
-    absIndex: number;
-    csm: any;
-    fixedCls: any;
-    selectedKey: any;
-    cellActive: boolean;
-    emptyFn: any;
-    seqStart: any;
-    colKeyFn: any;
+type FlashRowScope = { stop(): void };
+type FlashEffectScopeFactory = () => FlashRowScope & {
+    run<T>(fn: () => T): T | undefined;
+};
+
+/** Vue 3 / Vue 2.7 兼容：无 effectScope 时退回全量构建路径（不使用行内容 computed 缓存） */
+const createFlashEffectScope: FlashEffectScopeFactory | undefined = (VueRuntime as any).effectScope;
+
+interface FlashBuiltCells {
+    cells: FlashCellDesc[];
     values: any[];
     valueCols: any[];
-    cells: FlashCellDesc[];
+}
+
+interface FlashRowCacheEntry {
+    row: any;
+    reactive: boolean;
+    colsRef: any[];
+    absIndex: number;
+    /** 当前相对行号，只在同步时更新；不参与行内容 computed 的响应式依赖 */
+    rowIndex: number;
+    scope: FlashRowScope;
+    /** 行内容 computed：只在单元格值、列配置或全局单元格样式等依赖变化时重新生成整行单元格描述 */
+    content: ComputedRef<FlashBuiltCells>;
+    built: FlashBuiltCells;
     trAttrs: any;
     trDesc: FlashTrDesc;
 }
@@ -453,14 +511,20 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
 
     const flashRowCache = new Map<string | number, FlashRowCacheEntry>();
     let flashStaticCache = new Map<string | number, FlashTrDesc>();
+    let lastDataSourceCopy: any;
 
-    function buildFlashCells(row: any, rowIndex: number, cols: any[], canCacheRows: boolean) {
+    function buildFlashCells(
+        row: any,
+        rowIndex: number,
+        absIndex: number,
+        cols: any[],
+        canCacheRows: boolean,
+    ): FlashBuiltCells {
         const cells: FlashCellDesc[] = [];
         const values: any[] = [];
         const valueCols: any[] = [];
         const virtualX = ctx.virtualX_on.value;
         const seqStart = ctx.props.seqConfig?.startIndex || 0;
-        const absIndex = ctx.getAbsoluteRowIndex(rowIndex);
         if (virtualX) {
             cells.push({ key: '__dom_vt_x_left__', attrs: { class: 'vt-x-left' } });
         }
@@ -547,9 +611,12 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
         const rows: FlashTrDesc[] = [];
         const experimentalY = ctx.isExperimentalScrollY.value;
         const items = ctx.bodyRenderItems.value;
+        const dataSource = ctx.dataSourceCopy.value;
+        const dataSourceChanged = dataSource !== lastDataSourceCopy;
+        lastDataSourceCopy = dataSource;
 
         // 合并列/树形占位场景涉及 hiddenCellMap、aboveViewportColumnMap 等动态结构，走无缓存路径
-        let canCacheRows = ctx.maxRowSpan.size === 0;
+        let canCacheRows = !!createFlashEffectScope && ctx.maxRowSpan.size === 0;
         if (canCacheRows) {
             const lastHeaders = ctx.tableHeaderLast.value;
             for (let i = 0; i < lastHeaders.length; i++) {
@@ -560,6 +627,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             }
         }
         if (!canCacheRows) {
+            for (const entry of flashRowCache.values()) entry.scope.stop();
             flashRowCache.clear();
         }
 
@@ -576,14 +644,6 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             pushStatic('__dom_padding_top__', { class: 'padding-top-tr', style: ctx.paddingTopStyle.value });
         }
 
-        // 全局单元格属性依赖快照：任一变化则重建所有行的单元格描述
-        const csm = ctx.cellStyleMap.value;
-        const fixedCls = ctx.fixedColClassMap.value;
-        const selectedKey = ctx.currentSelectedCellKey.value;
-        const cellActive = ctx.props.cellActive;
-        const emptyFn = ctx.getEmptyCellText.value;
-        const seqStart = ctx.props.seqConfig?.startIndex || 0;
-        const colKeyFn = ctx.colKeyGen.value;
         const seenRowKeys = new Set<string | number>();
 
         for (let i = 0; i < items.length; i++) {
@@ -595,85 +655,77 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                 const cols = ctx.getBodyColumns(row, rowIndex);
                 const trAttrs = ctx.getTRProps(row, rowIndex);
                 const key = item.key;
-                if (canCacheRows) seenRowKeys.add(key);
 
                 if (canCacheRows) {
+                    seenRowKeys.add(key);
+                    const rowReactive = isReactive(row);
                     let entry = flashRowCache.get(key);
-                    if (entry && entry.row === row) {
-                        // 仍读取行/单元格值以维持响应式依赖
-                        let cellsDirty =
-                            entry.colsRef !== cols ||
-                            entry.absIndex !== absIndex ||
-                            entry.csm !== csm ||
-                            entry.fixedCls !== fixedCls ||
-                            entry.selectedKey !== selectedKey ||
-                            entry.cellActive !== cellActive ||
-                            entry.emptyFn !== emptyFn ||
-                            entry.seqStart !== seqStart ||
-                            entry.colKeyFn !== colKeyFn ||
-                            entry.trAttrs === void 0;
-                        if (!cellsDirty && entry.valueCols.length) {
-                            const values = entry.values;
-                            for (let v = 0; v < entry.valueCols.length; v++) {
-                                const nextValue = row[entry.valueCols[v].dataIndex];
-                                if (nextValue !== values[v]) {
-                                    cellsDirty = true;
-                                    break;
-                                }
+                    if (
+                        entry &&
+                        (entry.row !== row || entry.reactive !== rowReactive || entry.colsRef !== cols || entry.absIndex !== absIndex)
+                    ) {
+                        entry.scope.stop();
+                        flashRowCache.delete(key);
+                        entry = void 0;
+                    }
+                    // 非响应式行对象无法自动追踪原地修改；外部替换 dataSource 时按原始值校验并仅重建变化的行
+                    if (entry && dataSourceChanged && !rowReactive) {
+                        const values = entry.built.values;
+                        const valueCols = entry.built.valueCols;
+                        let changed = false;
+                        for (let v = 0; v < valueCols.length; v++) {
+                            if (row[valueCols[v].dataIndex] !== values[v]) {
+                                changed = true;
+                                break;
                             }
                         }
-                        if (!cellsDirty) {
-                            if (trAttrsEqual(entry.trAttrs, trAttrs)) {
-                                rows.push(entry.trDesc);
-                            } else {
-                                entry.trAttrs = trAttrs;
-                                entry.trDesc = { key, kind: 'data', attrs: trAttrs, cells: entry.cells };
-                                rows.push(entry.trDesc);
-                            }
-                            continue;
+                        if (changed) {
+                            entry.scope.stop();
+                            flashRowCache.delete(key);
+                            entry = void 0;
                         }
-                        // 单元格内容/属性变化：重建该行
-                        const built = buildFlashCells(row, rowIndex, cols, true);
-                        entry.colsRef = cols;
-                        entry.absIndex = absIndex;
-                        entry.csm = csm;
-                        entry.fixedCls = fixedCls;
-                        entry.selectedKey = selectedKey;
-                        entry.cellActive = cellActive;
-                        entry.emptyFn = emptyFn;
-                        entry.seqStart = seqStart;
-                        entry.colKeyFn = colKeyFn;
-                        entry.values = built.values;
-                        entry.valueCols = built.valueCols;
-                        entry.cells = built.cells;
-                        entry.trAttrs = trAttrs;
-                        entry.trDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
+                    }
+                    if (entry) {
+                        entry.rowIndex = rowIndex;
+                        // 读取行内容 computed：未变化时直接命中缓存，不重新读取该行所有单元格值
+                        const built = entry.content.value;
+                        const contentChanged = built !== entry.built;
+                        if (contentChanged) entry.built = built;
+                        let trChanged = false;
+                        if (!trAttrsEqual(entry.trAttrs, trAttrs)) {
+                            entry.trAttrs = trAttrs;
+                            trChanged = true;
+                        }
+                        if (contentChanged || trChanged) {
+                            entry.trDesc = { key, kind: 'data', attrs: entry.trAttrs, cells: entry.built.cells };
+                        }
                         rows.push(entry.trDesc);
                     } else {
-                        const built = buildFlashCells(row, rowIndex, cols, true);
-                        const desc: FlashTrDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
-                        entry = {
+                        const scope = createFlashEffectScope!();
+                        let newEntry!: FlashRowCacheEntry;
+                        const content = scope.run(() =>
+                            computed(() => buildFlashCells(row, newEntry.rowIndex, absIndex, cols, true)),
+                        )!;
+                        newEntry = {
                             row,
+                            reactive: rowReactive,
                             colsRef: cols,
                             absIndex,
-                            csm,
-                            fixedCls,
-                            selectedKey,
-                            cellActive,
-                            emptyFn,
-                            seqStart,
-                            colKeyFn,
-                            values: built.values,
-                            valueCols: built.valueCols,
-                            cells: built.cells,
+                            rowIndex,
+                            scope,
+                            content,
+                            built: void 0 as any,
                             trAttrs,
-                            trDesc: desc,
+                            trDesc: void 0 as any,
                         };
-                        flashRowCache.set(key, entry);
-                        rows.push(desc);
+                        const built = content.value;
+                        newEntry.built = built;
+                        newEntry.trDesc = { key, kind: 'data', attrs: trAttrs, cells: built.cells };
+                        flashRowCache.set(key, newEntry);
+                        rows.push(newEntry.trDesc);
                     }
                 } else {
-                    const built = buildFlashCells(row, rowIndex, cols, false);
+                    const built = buildFlashCells(row, rowIndex, absIndex, cols, false);
                     rows.push({ key, kind: 'data', attrs: trAttrs, cells: built.cells });
                 }
             } else if (item.type === 'above-ph') {
@@ -691,9 +743,12 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             }
         }
         if (canCacheRows) {
-            // 清理离开窗口的行缓存
-            for (const key of flashRowCache.keys()) {
-                if (!seenRowKeys.has(key)) flashRowCache.delete(key);
+            // 清理离开窗口的行缓存，并停止对应行内容 computed 的响应式订阅
+            for (const [key, entry] of flashRowCache) {
+                if (!seenRowKeys.has(key)) {
+                    entry.scope.stop();
+                    flashRowCache.delete(key);
+                }
             }
         }
         if (!experimentalY) {
@@ -722,6 +777,11 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
         unmountComponent: container => {
             vueRender(null, container);
         },
+    });
+
+    onBeforeUnmount(() => {
+        for (const entry of flashRowCache.values()) entry.scope.stop();
+        flashRowCache.clear();
     });
 
     return { enabled, tbodyRef };
