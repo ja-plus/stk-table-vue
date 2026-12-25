@@ -1,6 +1,6 @@
 # ファイル管理ツリー
 
-`tree-node` 列に `customCell` を指定してファイル管理ツリーを実装します。単列 + `headless`（ヘッダー非表示）のエクスプローラー風リストで、名前列はセル全体を自作し（フォルダ / ファイルアイコン、行内リネーム入力欄）、セル全体がドラッグ熱区になります。組み込みの「レベル別のインデント + ガイド線」と「矢印 / 遅延ローディング」はそれぞれ `stkTreeIndent`・`stkFoldIcon` スロットとして渡されます（これらは**あなたのセルコンポーネント**のスロットで、StkTable のトップレベルスロットではありません）。描画するかどうか、どこに置くかを自由に決められます。
+`tree-node` 列に `customCell` と `headless` を組み合わせたファイル管理ツリーです。名前セルでは `StkTreeIndent` でインデントとガイド線を描き、独自のフォルダーアイコン、名前の編集、セル全体のドラッグに対応します。
 
 <demo vue="demos/FileTree/index.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/demos/FileTree/index.vue"></demo>
 
@@ -23,7 +23,7 @@
 
 - セルのルート要素には `height: 100%; display: flex; align-items: center;` を指定してください。ガイド線はインデントマスの中に描画され、行の高さいっぱいに伸びるため、行高を埋める flex 行でないと線が途中で切れます。
 - 自作の展開コントロールには `data-stk-fold` が必須で、1セルにつき1個だけ指定してください。ラベルなどに付けるとそこもクリック判定対象になります。展開コントロールに当たったクリックは `cell-click` / `cell-selected` を発火しません。
-- 矢印の見た目だけ変えたい場合は `<slot name="stkFoldIcon" />` を描画すれば組み込みの矢印（遅延ローディングのプレースホルダや展開時の回転込み）がそのまま使えます。
+- 組み込み矢印を使う場合は `stk-table-vue` から `StkTreeFoldIcon` をインポートします： `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />`
 - アイコンがデフォルトの 16px より広い場合は `--tree-indent-width` を上書きし、インデントマス・コントロール枠・ガイド線のピッチが連動するようにしてください（例では `20px`）。
 
 ## Cell skeleton

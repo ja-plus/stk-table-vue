@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { h, ref, shallowRef } from 'vue';
+import { StkDragHandle } from '../../../src/StkTable';
 import StkTable from '../../StkTable.vue';
 import { StkTableColumn } from '@/StkTable/types';
 import CheckItem from '../../components/CheckItem.vue';
@@ -20,7 +21,7 @@ const columns = ref<StkTableColumn<any>[]>([
         dataIndex: '',
         align: 'center',
     },
-    { dataIndex: 'email', title: t('email') },
+    { dataIndex: 'email', title: t('email'), customCell: ({ cellValue }) => h('div', [h(StkDragHandle), cellValue]) },
     { dataIndex: 'phone', title: t('phone'), width: 150 },
 ]);
 

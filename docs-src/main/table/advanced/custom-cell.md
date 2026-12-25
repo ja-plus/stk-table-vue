@@ -8,6 +8,7 @@
 ::: warning 建议
 * `customCell` 建议套上一层元素(div,span等)，否则 &lt;td&gt; 子节点为 `TextNode` 可能导致布局问题。
 * `customCell` 的根元素请**谨慎**设置 `inline`/`inline-block`/`inline-flex` 等行内元素，此布局在**虚拟列表**中可能会撑开行高。
+* `customCell` 按 props 和响应式依赖更新。修改 `shallowRef` 中的非响应式行或列时，请同时替换变更的对象和外层数组。
 :::
 
 ### 通过vue SFC 使用
@@ -136,14 +137,14 @@ export const columns2 = [{
 ```vue [ComposedTreeCell.vue]
 <script setup lang="ts">
 import { StkTreeFoldIcon, StkTreeIndent } from 'stk-table-vue';
-import type { CustomCellProps } from 'stk-table-vue';
+import type { CustomCellProps } from 'stk-table-vue/src/StkTable/types/index';
 
 const props = defineProps<CustomCellProps<Record<string, any>>>();
 </script>
 
 <template>
     <div class="composed-tree-cell">
-        <StkTreeIndent :level="props.level ?? 0" />
+        <StkTreeIndent :level="props.level ?? 0" :show-guide="props.showGuide" />
         <StkTreeFoldIcon
             :expandable="props.expandable"
             :loading="props.treeLoading"
@@ -164,7 +165,9 @@ const props = defineProps<CustomCellProps<Record<string, any>>>();
 :::
 
 ::: tip 树节点列 / 展开列
-`tree-node` / `expand` 列同样可以配 `customCell`。内置的「按层级缩进 + 引导线」与「箭头 / 懒加载 loading」会经 `stkTreeIndent`、`stkFoldIcon` 插槽交回给你摆放，`CustomCellProps` 另提供 `level` / `expandable` / `treeLoading`。完整配方见[文件管理树](/demos/file-tree)。
+单个 `expand` 列使用：`<StkTreeFoldIcon expandable :expanded="!!expanded" />`
+
+自绘文件夹图标示例见 [文件管理树](/demos/file-tree)。
 :::
 
 `StkTreeFoldIcon` 是受控视觉组件，不负责修改树数据。在 `StkTable` 中，可展开状态会自动带有 `data-stk-fold`，由表格统一处理展开；loading 状态不会带该属性。组件样式可通过 `--tree-indent-width`、`--tree-guide-color`、`--tree-guide-width` 和 `--tree-guide-mask` 覆盖。

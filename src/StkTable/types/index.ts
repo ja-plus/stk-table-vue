@@ -153,6 +153,9 @@ export type StkTableColumn<T extends Record<string, any>> = {
     hidden?: boolean;
     /**
      * 自定义 td 渲染内容。
+     * 整格由组件渲染。树列可组合 StkTreeIndent、StkTreeFoldIcon，自绘展开控件需标记 data-stk-fold。
+     * 行拖拽把手使用 StkDragHandle，或在自绘元素上设置 data-stk-drag 和 draggable="true"。
+     * 修改非响应式行或列时，请同时替换变更的对象和外层数组。
      *
      * 组件prop入参:
      * @param props.row 一行的记录。

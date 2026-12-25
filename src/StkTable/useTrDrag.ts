@@ -39,10 +39,14 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         dt.setDragImage(created.ghost, e.clientX - created.left, created.height / 2);
     }
 
-    function onTrDragStart(e: DragEvent, rowIndex: number) {
+    function onTrDragStart(e: DragEvent) {
+        // 仅处理本表内标记的把手，避免接管业务自己的拖拽或嵌套表格。
+        const handle = (e.target as Element).closest('[data-stk-drag]');
         const tr = getClosestTr(e.target as HTMLElement);
         const dt = e.dataTransfer;
-        if (!tr || !dt) return;
+        if (!handle || !tr || tr.parentElement !== e.currentTarget || !tr.contains(handle) || !dt || e.defaultPrevented) return;
+        const rowIndex = Number(tr.dataset.rowI);
+        if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= dataSourceCopy.value.length) return;
         onTrDragEnd();
         dt.effectAllowed = 'move';
         dt.setData(DATA_TRANSFER_FORMAT, String(rowIndex));

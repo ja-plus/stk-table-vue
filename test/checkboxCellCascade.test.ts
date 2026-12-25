@@ -9,7 +9,7 @@
  */
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick, reactive } from 'vue';
-import { StkTable, createCheckboxCell } from '@/StkTable';
+import { StkTable, StkTreeFoldIcon, StkTreeIndent, createCheckboxCell } from '@/StkTable';
 import { describe, expect, test, vi } from 'vitest';
 
 /**
@@ -191,15 +191,15 @@ describe('createCheckboxCell cascade', () => {
         // 组件定义只创建一次：render 内重复生成新组件类型会导致整格重挂（Vue 按组件类型 diff）
         const checkboxCellComp = CheckboxCell();
 
-        /** 树列组合单元格：内置缩进插槽 + 内置箭头插槽 + checkbox + 名称（与 CheckboxCascadeCell.vue demo 同构） */
+        /** 树列组合单元格：缩进 + 箭头 + checkbox + 名称（与 CheckboxCascadeCell.vue demo 同构） */
         const TreeCheckCell = defineComponent({
             name: 'TreeCheckCell',
             props: ['row', 'col', 'cellValue', 'rowIndex', 'colIndex', 'expanded', 'treeExpanded', 'level', 'expandable', 'treeLoading', 'showGuide'],
-            setup(props: any, { slots }: any) {
+            setup(props: any) {
                 return () =>
                     h('div', { class: 'tree-check-cell' }, [
-                        slots.stkTreeIndent?.(),
-                        slots.stkFoldIcon?.(),
+                        h(StkTreeIndent, { level: props.level, showGuide: props.showGuide }),
+                        h(StkTreeFoldIcon, { expandable: props.expandable, loading: props.treeLoading, expanded: props.treeExpanded }),
                         h(checkboxCellComp, {
                             row: props.row,
                             col: props.col,

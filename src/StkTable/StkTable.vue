@@ -166,6 +166,7 @@
                     @mousedown="onCellMouseDown"
                     @mouseover="onCellMouseOver"
                     @mouseout="onTbodyMouseOut"
+                    @dragstart="onTrDragStart"
                     @drop="onBodyDrop"
                 >
                     <tr v-if="!isExperimentalScrollY && virtual_on && !isSRBRActive" :style="paddingTopStyle" class="padding-top-tr">
@@ -195,7 +196,15 @@
                     <!-- key 必须在 template 上：v-for 模板含多个条件分支时子节点 key 不会提升到 Fragment，
                          会导致 Fragment 无 key 走 unkeyed diff，滚动时整行重建 -->
                     <template v-for="item in bodyRenderItems" :key="item.key">
-                        <tr v-if="item.type === 'row'" ref="trRef" v-bind="getTRProps(item.row, item.rowIndex)">
+                        <PlainBodyRow
+                            v-if="item.type === 'row' && plainBodyCells && isReactive(item.row) && !item.row.__EXP_R__"
+                            v-bind="getTRProps(item.row, item.rowIndex)"
+                            :row="item.row"
+                            :cells="plainBodyCells"
+                            :get-empty-cell-text="getEmptyCellText"
+                            :data-source-version="dataSourceCopy"
+                        />
+                        <tr v-else-if="item.type === 'row'" ref="trRef" v-bind="getTRProps(item.row, item.rowIndex)">
                             <td v-if="item.row && item.row.__EXP_R__" :colspan="expandRowColspan">
                                 <div class="table-cell-wrapper" tabindex="-1">
                                     <slot name="expand" :row="item.row.__EXP_R__" :col="item.row.__EXP_C__">
@@ -216,8 +225,8 @@
                                         v-bind="getTDProps(item.row, col, item.rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0)"
                                     >
                                         <component
-                                            :is="col.customCell"
                                             v-if="col.customCell"
+                                            :is="col.customCell"
                                             class="table-cell-wrapper"
                                             tabindex="-1"
                                             :col="col"
@@ -231,22 +240,7 @@
                                             :expandable="isTreeExpandable(item.row)"
                                             :tree-loading="Boolean(item.row.__T_LOADING__)"
                                             :show-guide="col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0"
-                                        >
-                                            <template #stkFoldIcon>
-                                                <!-- 不绑 click：展开切换统一由表体委托处理，避免一次点击触发两次切换 -->
-                                                <TreeFoldIcon
-                                                    :expandable="col.type === 'expand' || isTreeExpandable(item.row)"
-                                                    :loading="col.type === 'tree-node' && Boolean(item.row.__T_LOADING__)"
-                                                    :expanded="col.type === 'tree-node' ? Boolean(item.row.__T_EXP__) : Boolean(item.row.__EXP__)"
-                                                ></TreeFoldIcon>
-                                            </template>
-                                            <template #stkTreeIndent>
-                                                <TreeIndent :level="item.row.__T_LV__ || 0" :show-guide="props.treeConfig?.showGuide" />
-                                            </template>
-                                            <template #stkDragIcon>
-                                                <DragHandle @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))" />
-                                            </template>
-                                        </component>
+                                        />
                                         <div v-else-if="!col.type" class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
                                             {{
                                                 (item.row && item.row[col.dataIndex]) != null
@@ -273,10 +267,7 @@
                                             :show-guide="props.treeConfig?.showGuide"
                                         ></TreeNodeCell>
                                         <div v-else class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
-                                            <DragHandle
-                                                v-if="col.type === 'dragRow'"
-                                                @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))"
-                                            />
+                                            <DragHandle v-if="col.type === 'dragRow'" />
                                             <TreeFoldIcon
                                                 v-else-if="col.type === 'expand'"
                                                 :expandable="true"
@@ -369,14 +360,14 @@ export default {
  *
  * @author japlus
  */
-import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
+import { computed, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
+import PlainBodyRow from './components/PlainBodyRow.vue';
 import ScrollbarThumb from './components/ScrollbarThumb.vue';
 import SortIcon from './components/SortIcon.vue';
 import TreeNodeCell from './components/TreeNodeCell.vue';
 import TreeFoldIcon from './components/TreeFoldIcon.vue';
-import TreeIndent from './components/TreeIndent.vue';
 import {
     CELL_KEY_SEPARATE,
     DEFAULT_ROW_ACTIVE_CONFIG,
@@ -939,7 +930,7 @@ const SRBRTotalHeight = computed(() => {
     const bodyHeight = dataSourceCopy.value.length * virtualScroll.value.rowHeight;
     if (!isNativeRowDrag.value) return bodyHeight + tableHeaderHeight.value;
     const headerHeight = props.headless ? 0 : tableHeaderHeight.value;
-    return bodyHeight + headerHeight + props.footerData.length * props.footerRowHeight;
+    return bodyHeight + headerHeight + props.footerData.length * Number(props.footerRowHeight);
 });
 const SRBRBottomHeight = computed(() => {
     if (!isSRBRActive.value || !props.virtual || isNativeRowDrag.value) return 0;
@@ -1514,7 +1505,7 @@ function cellKeyGen(row: DT | null | undefined, col: StkTableColumn<DT>) {
 
 const cellStyleMap = computed(() => {
     const thMap = new Map();
-    const tdMap = new Map();
+    const tdMap = new Map<string, string>();
     const tfMap = new Map();
     const { virtualX } = props;
     const headers = tableHeaders.value;
@@ -1543,6 +1534,20 @@ const cellStyleMap = computed(() => {
         [TagType.TD]: tdMap,
         [TagType.TF]: tfMap,
     };
+});
+
+/** 普通定高虚拟行共用列样式，行组件独立追踪单元格值。 */
+const plainBodyCells = computed(() => {
+    if (!virtual_on.value || props.virtualX || props.autoRowHeight || props.cellActive) return;
+    const columns = tableHeaderLast.value;
+    if (columns.some(col => col.type || col.mergeCells || col.customCell)) return;
+
+    const styles = cellStyleMap.value[TagType.TD];
+    const fixedClasses = fixedColClassMap.value;
+    return columns.map(col => {
+        const key = colKeyGen.value(col);
+        return { col, key, className: getTDBaseClass(col, fixedClasses.get(key)), style: styles.get(key) };
+    });
 });
 
 /**
@@ -1735,6 +1740,14 @@ function getTFProps(col: StkTableColumn<DT>) {
     };
 }
 
+function getTDBaseClass(col: StkTableColumn<PrivateRowDT>, fixedCls?: string) {
+    let cls = col.className || '';
+    if (fixedCls) cls += (cls && ' ') + fixedCls;
+    if (col.align === 'center') cls += (cls && ' ') + 'text-c';
+    else if (col.align === 'right') cls += (cls && ' ') + 'text-r';
+    return cls;
+}
+
 function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<PrivateRowDT>, rowIndex: number, colIndex: number) {
     const colKey = colKeyGen.value(col);
     if (!row) {
@@ -1755,11 +1768,7 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
     }
 
     // 完整路径：直接拼接字符串
-    let cls = col.className || '';
-    if (fixedCls) cls += (cls && ' ') + fixedCls;
-
-    if (col.align === 'center') cls += (cls && ' ') + 'text-c';
-    else if (col.align === 'right') cls += (cls && ' ') + 'text-r';
+    let cls = getTDBaseClass(col, fixedCls);
 
     if (col.mergeCells) {
         if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';

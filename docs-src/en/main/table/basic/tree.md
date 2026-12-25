@@ -120,9 +120,9 @@ const treeConfig = {
 
 ### Custom tree node cell via customCell (replace the expand icon)  <Badge type="tip" text="^1.2.7" />
 
-A `tree-node` column accepts `customCell` as well: you render the whole cell, while the built-in "per-level indent + guide lines" and "arrow / lazy loading" come back through the `stkTreeIndent` and `stkFoldIcon` slots (note these are slots of **your cell component**, not top-level StkTable slots), so you decide whether and where to render them.
+For a `tree-node` column, set `customCell` to `StkTreeCell` or compose `StkTreeIndent` and `StkTreeFoldIcon`. Mark your own toggle with `data-stk-fold`.
 
-Runnable examples (self-drawn folder icons, and keeping the built-in arrow while customizing the label), the placement contract and a code skeleton live in [File Management Tree](/en/demos/file-tree).
+For a custom folder icon, see [File Management Tree](/en/demos/file-tree).
 
 ## Virtual List
 

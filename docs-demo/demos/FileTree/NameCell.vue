@@ -54,7 +54,6 @@ const { inputRef, draft, isEditing, commit, cancel } = useInlineRename(props);
         @drop="onDrop"
     >
         <!-- 内置「按层级缩进 + 引导线」：由本布局决定它摆在最左侧 -->
-        <!-- <slot name="stkTreeIndent"></slot> -->
         <StkTreeIndent :level="props.level" offset="6px" show-guide></StkTreeIndent>
 
         <!-- 目录：自绘展开控件，必须带 data-stk-fold（表体按该属性委托切换），开合两态由 treeExpanded 决定 -->

@@ -1,6 +1,6 @@
 # 파일 관리 트리
 
-`tree-node` 열에 `customCell`을 지정해 파일 관리 트리를 구현합니다. 단일 열 + `headless`(헤더 숨김) 탐색기 목록으로, 이름 열은 셀 전체를 직접 그리고(폴더 / 파일 아이콘, 행 내 이름 바꾸기 입력창) 셀 전체가 드래그 핫스팟입니다. 내장 "레벨 들여쓰기 + 가이드선"과 "화살표 / 지연 로딩"은 각각 `stkTreeIndent`, `stkFoldIcon` 슬롯으로 전달됩니다(두 슬롯은 **사용자 셀 컴포넌트**의 슬롯이며 StkTable 최상위 슬롯이 아님에 주의). 렌더링 여부와 배치 위치는 자유롭게 정할 수 있습니다.
+`tree-node` 열에 `customCell`과 `headless`를 사용한 파일 관리 트리입니다. 이름 셀에서 `StkTreeIndent`로 들여쓰기와 가이드선을 표시하고 폴더 아이콘, 인라인 이름 변경, 셀 전체 드래그를 지원합니다.
 
 <demo vue="demos/FileTree/index.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/demos/FileTree/index.vue"></demo>
 
@@ -23,7 +23,7 @@
 
 - 셀 루트 요소에는 `height: 100%; display: flex; align-items: center;`가 필요합니다. 가이드선은 들여쓰기 칸 안에 그려지고 행 높이 전체로 늘어나므로, 행 높이를 채우는 flex 행이 아니면 선이 도중에 잘립니다.
 - 직접 그린 펼침 컨트롤에는 `data-stk-fold`가 필수이며 셀당 하나만 표시하십시오. 레이블 등에 붙이면 그 영역도 클릭 판정 대상이 됩니다. 펼침 컨트롤에 닿은 클릭은 `cell-click` / `cell-selected`를 발생시키지 않습니다.
-- 화살표 모양만 바꾸려면 `<slot name="stkFoldIcon" />`를 렌더링하면 내장 화살표(지연 로딩 자리표시자·펼침 회전 포함)를 그대로 쓸 수 있습니다.
+- 내장 화살표를 사용하려면 `stk-table-vue`에서 `StkTreeFoldIcon`을 가져오세요: `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />`
 - 아이콘이 기본 16px보다 넓다면 `--tree-indent-width`를 재정의해 들여쓰기 칸·컨트롤 자리·가이드선 간격이 함께 커지도록 하십시오(예시에서는 `20px`).
 
 ## 셀 골격

@@ -11,6 +11,17 @@
 
 <demo vue="advanced/row-drag/RowDrag.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/advanced/row-drag/RowDrag.vue"></demo>
 
+示例的邮箱列在 `customCell` 内使用 `StkDragHandle`。也可用 `<span data-stk-drag draggable="true">⋮</span>` 自绘把手。请让 `dragstart` 冒泡到表体。
+
+```ts
+import { h } from 'vue';
+import { StkDragHandle, type StkTableColumn } from 'stk-table-vue';
+
+const columns: StkTableColumn<{ email: string }>[] = [
+    { dataIndex: 'email', customCell: ({ cellValue }) => h('div', [h(StkDragHandle), cellValue]) },
+];
+```
+
 拖拽影像为该行在可视区内的单元格，列数多时不会把整行都抓起来。
 
 也可以自己通过原生 draggable API 来实现，下面是参考：
