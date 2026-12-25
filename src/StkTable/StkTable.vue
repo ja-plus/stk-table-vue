@@ -7,6 +7,7 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
+            'flash-virtual-y': flashVirtualY,
             light: props.theme === 'light',
             dark: props.theme === 'dark',
             headless,
@@ -1597,6 +1598,20 @@ const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[use
     isTreeExpandable,
 });
 
+const flashVirtualY = computed(
+    () =>
+        flashEnabled.value &&
+        virtual_on.value &&
+        !props.virtualX &&
+        !props.autoRowHeight &&
+        !props.scrollRowByRow &&
+        !props.optimizeVue2Scroll &&
+        !isExperimentalScrollY.value &&
+        !isRelativeMode.value &&
+        scrollbarOptions.value.mode === 'native' &&
+        !tableHeaderLast.value.some(col => col.mergeCells),
+);
+
 /**
  * fixed 模式下 colgroup 中单个 col 的样式。
  * 仅取叶子列的 width（与 cellStyleMap 中 --cw 保持一致）；未设置 width 的列不声明宽度，
@@ -2070,11 +2085,22 @@ let lastScrollLeft = 0;
  * @param e scrollEvent
  */
 function onTableScroll(e: Event) {
-    if (!e?.target || scrollRAFScheduled) return;
+    if (!e?.target) return;
+    const container = e.target as HTMLElement;
+    if (flashVirtualY.value) {
+        const top = container.scrollTop;
+        const { startIndex, endIndex, rowHeight, containerHeight, scrollTop } = virtualScroll.value;
+        const headerHeight = props.headless ? 0 : tableHeaderHeight.value;
+        const visibleBottom = Math.min(top + containerHeight - headerHeight, dataSourceCopy.value.length * rowHeight);
+        // 快速纵滚会让可视区先滚过已渲染的行；仅在窗口盖不住视口时提前补行。
+        if (top >= 0 && top !== scrollTop && (top < startIndex * rowHeight || visibleBottom > (endIndex + 1) * rowHeight)) {
+            updateVirtualScrollY(top);
+        }
+    }
+    if (scrollRAFScheduled) return;
     scrollRAFScheduled = true;
     requestAnimationFrame(() => {
         scrollRAFScheduled = false;
-        const container = e.target as HTMLElement;
         const { scrollTop, scrollLeft } = container;
         // 在 experimental.scrollY 模式下，纵向滚动通过 transform 模拟，DOM scrollTop 始终为 0，
         // 不能用来判断纵向滚动，否则横向滚动时会误触发纵向滚动重置
@@ -2084,7 +2110,7 @@ function onTableScroll(e: Event) {
         if (isYScroll) {
             if (isNativeRowDrag.value) {
                 updateNativeRowDrag(container, scrollTop);
-            } else {
+            } else if (!flashVirtualY.value || scrollTop !== virtualScroll.value.scrollTop) {
                 updateVirtualScrollY(scrollTop);
             }
         }

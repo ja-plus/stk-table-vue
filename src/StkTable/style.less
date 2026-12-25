@@ -86,6 +86,11 @@
     box-sizing: border-box;
     outline: none;
 
+    // 定高 Flash 纵滚随滚动更新表体，交由浏览器决定合成策略可减少不完整帧。
+    &.flash-virtual-y {
+        will-change: auto;
+    }
+
     /* 键盘可访问性：容器可 Tab 聚焦（虚拟滚动/区域选取时），仅键盘焦点显示焦点环，不影响鼠标交互 */
     &:focus-visible {
         outline: 2px solid var(--td-active-color);
