@@ -1595,7 +1595,6 @@ const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[use
     getEmptyCellText,
     getAbsoluteRowIndex,
     isTreeExpandable,
-    onTrDragStart,
 });
 
 /**

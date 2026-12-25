@@ -1,9 +1,6 @@
 import { computed, getCurrentInstance, h, isReactive, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import * as VueRuntime from 'vue';
-import DragHandle from '../components/DragHandle.vue';
-import TreeFoldIcon from '../components/TreeFoldIcon.vue';
-import TreeIndent from '../components/TreeIndent.vue';
 import { STK_TABLE_INSTANCE_KEY } from '../context';
 import type { PrivateRowDT, PrivateStkTableColumn } from '../types';
 import { MY_FN_NAME } from './const';
@@ -25,7 +22,6 @@ interface FlashCellContent {
 interface FlashComponentDesc {
     type: any;
     props: Record<string, any>;
-    slots?: Record<string, () => any>;
 }
 
 interface FlashCellDesc {
@@ -99,7 +95,6 @@ export interface UseFlashContext {
     getEmptyCellText: ComputedRef<(col: any, row: any) => string>;
     getAbsoluteRowIndex: (rowIndex: number) => number;
     isTreeExpandable: (row: any) => boolean;
-    onTrDragStart: (e: any, rowIndex: number) => void;
 }
 
 export interface UseFlashResult {
@@ -549,7 +544,6 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                 valueCols.push(col);
                 const colIndex = col.__LF_S__ ?? 0;
                 const expanded = row.__EXP__;
-                const treeExpanded = Boolean(row.__T_EXP__);
                 const component: FlashComponentDesc = {
                     type: col.customCell,
                     props: {
@@ -566,16 +560,6 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                         expandable: treeExpandable,
                         'tree-loading': Boolean(row.__T_LOADING__),
                         'show-guide': col.type === 'tree-node' ? ctx.props.treeConfig?.showGuide : void 0,
-                    },
-                    slots: {
-                        stkFoldIcon: () =>
-                            h(TreeFoldIcon, {
-                                expandable: col.type === 'expand' || treeExpandable,
-                                loading: col.type === 'tree-node' && Boolean(row.__T_LOADING__),
-                                expanded: col.type === 'tree-node' ? treeExpanded : Boolean(expanded),
-                            }),
-                        stkTreeIndent: () => h(TreeIndent, { level: row.__T_LV__ || 0, showGuide: ctx.props.treeConfig?.showGuide }),
-                        stkDragIcon: () => h(DragHandle, { onDragstart: (e: any) => ctx.onTrDragStart(e, absIndex) }),
                     },
                 };
                 cells.push({ key: colKeyFn(col), attrs, component });
@@ -770,7 +754,8 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             ctx.trRef.value = trs;
         },
         renderComponent: (container, desc) => {
-            const vnode = h(desc.type, desc.props, desc.slots);
+            // 与模板路径一致，不注入旧插槽，让 Vue 跳过 props 未变的组件更新。
+            const vnode = h(desc.type, desc.props);
             if (flashCellAppContext) vnode.appContext = flashCellAppContext as any;
             vueRender(vnode, container);
         },

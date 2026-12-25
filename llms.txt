@@ -215,7 +215,7 @@ areaSelection: {
 
 ### 5.1 customCell 迁移（1.4.0）
 
-表体不再注入 `stkTreeIndent`、`stkFoldIcon`、`stkDragIcon`。从 `stk-table-vue` 导入第 3.2 节的组件。树列用 `<StkTreeIndent :level="level" :show-guide="showGuide" />` 和 `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />`。单个展开列用 `<StkTreeFoldIcon expandable :expanded="!!expanded" />`。行拖拽用 `<StkDragHandle />`。
+模板和 `flash` 的表体均不再注入 `stkTreeIndent`、`stkFoldIcon`、`stkDragIcon`。从 `stk-table-vue` 导入第 3.2 节的组件。树列用 `<StkTreeIndent :level="level" :show-guide="showGuide" />` 和 `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />`。单个展开列用 `<StkTreeFoldIcon expandable :expanded="!!expanded" />`。行拖拽用 `<StkDragHandle />`。
 
 绘制引导线时单元格根元素需 `height: 100%; display: flex; align-items: center;`，避免引导线被截断。
 

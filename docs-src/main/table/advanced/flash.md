@@ -44,7 +44,7 @@ registerFeature(useFlash);
 - **默认 vnode 路径**：滚动或数据变化触发组件重渲染，Vue 为整个 `tbody` 创建 vnode 再 diff/patch（保留行也要重建 vnode）。
 - **DOM 路径**：Vue 只负责响应式与表格外壳；`tbody` 由 `watchEffect` 驱动渲染描述模型，按行 key / 列 key 复用 `tr`、`td`，只更新变化的属性与文本。
 - **行级缓存**：滚动时保留行仍读取响应式依赖并比对单元格原始值；未变化时返回同一个描述对象，Hook 直接跳过该行的 diff 与 DOM 操作。
-- **customCell 桥接**：自定义单元格由 Vue `render(vnode, td)` 挂载和增量 patch；行/单元格移除、回退模板、表格卸载时通过 `render(null, td)` 正确卸载。
+- **customCell 桥接**：自定义单元格与模板路径一样不注入旧插槽，横向换列时 Vue 可跳过 props 未变的保留单元格。行/单元格移除、回退模板或表格卸载时通过 `render(null, td)` 卸载组件。
 - **DOM 契约不变**：保留 `data-row-i` / `data-row-key` / `data-col-key` 等属性，事件委托、区域选取、高亮等既有逻辑直接兼容。
 
 ## 注意事项
