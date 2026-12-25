@@ -121,9 +121,9 @@ const treeConfig = {
 
 ### customCell로 트리 셀 커스터마이즈(펼침 아이콘 교체)  <Badge type="tip" text="^1.2.7" />
 
-`tree-node` 열에도 `customCell`을 지정할 수 있습니다. 셀 전체를 직접 렌더링하고, 내장 "레벨 들여쓰기 + 가이드선"과 "화살표 / 지연 로딩"은 각각 `stkTreeIndent`, `stkFoldIcon` 슬롯으로 받아 배치 여부와 위치를 직접 결정합니다(두 슬롯은 **사용자 셀 컴포넌트**의 슬롯이며 StkTable 최상위 슬롯이 아닙니다).
+`tree-node` 열의 `customCell`에 `StkTreeCell`을 지정하거나 `StkTreeIndent`와 `StkTreeFoldIcon`을 조합하세요. 직접 만든 펼침 버튼에는 `data-stk-fold`를 추가하세요.
 
-실행 가능한 예시(폴더 열림 / 닫힘 아이콘을 직접 그리는 경우와 내장 화살표를 두고 레이블만 커스텀하는 경우)와 배치 계약, 코드 골격은 [파일 관리 트리](/ko/demos/file-tree)에 있습니다.
+폴더 아이콘 예시: [파일 관리 트리](/ko/demos/file-tree).
 ## 가상 리스트
 
 <demo vue="basic/tree/TreeVirtualList.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/basic/tree/TreeVirtualList.vue"></demo>

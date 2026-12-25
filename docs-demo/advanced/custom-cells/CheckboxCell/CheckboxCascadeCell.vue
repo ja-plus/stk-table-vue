@@ -48,7 +48,7 @@ const checkboxAllCellComp = CheckboxAllCell();
 /**
  * 树列组合单元格：内置缩进（含引导线）+ 内置展开箭头 + 级联勾选 + 名称。
  * checkbox 部分（勾选/半选/级联写）直接复用 CheckboxCell 组件；
- * 缩进与箭头取 StkTable 为树列 customCell 提供的内置插槽，与默认树形渲染一致
+ * 通过公共组件渲染缩进和箭头，与默认树形渲染一致
  * （箭头自带 data-stk-fold，点击展开切换由表体委托，checkbox 自带 click.stop 不触发展开）。
  */
 const TreeCheckCell = defineComponent({
@@ -66,17 +66,15 @@ const TreeCheckCell = defineComponent({
         'treeLoading',
         'showGuide',
     ],
-    setup(props: any, { slots }: any) {
+    setup(props: any) {
         return () =>
             h('div', { class: 'tree-check-cell' }, [
-                slots.stkTreeIndent?.() ??
-                    h(StkTreeIndent, { level: props.level ?? 0, showGuide: props.showGuide }),
-                slots.stkFoldIcon?.() ??
-                    h(StkTreeFoldIcon, {
-                        expandable: props.expandable,
-                        loading: props.treeLoading,
-                        expanded: props.treeExpanded,
-                    }),
+                h(StkTreeIndent, { level: props.level ?? 0, showGuide: props.showGuide }),
+                h(StkTreeFoldIcon, {
+                    expandable: props.expandable,
+                    loading: props.treeLoading,
+                    expanded: props.treeExpanded,
+                }),
                 h(checkboxCellComp, {
                     row: props.row,
                     col: props.col,

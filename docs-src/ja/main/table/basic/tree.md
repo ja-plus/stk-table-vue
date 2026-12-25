@@ -120,9 +120,9 @@ const treeConfig = {
 
 ### customCell でツリーセルをカスタム（展開アイコンを差し替え）  <Badge type="tip" text="^1.2.7" />
 
-`tree-node` 列にも `customCell` を指定できます。セル全体をあなたが描画し、組み込みの「レベル別のインデント + ガイド線」と「矢印 / 遅延ローディング」はそれぞれ `stkTreeIndent`・`stkFoldIcon` スロットとして渡されます（これらは**あなたのセルコンポーネント**のスロットであり、StkTable のトップレベルスロットではありません）。
+`tree-node` 列の `customCell` に `StkTreeCell` を指定するか、`StkTreeIndent` と `StkTreeFoldIcon` を組み合わせます。独自の展開ボタンには `data-stk-fold` を付けてください。
 
-実行可能な例（フォルダ開 / 閉アイコンを自作する場合と、組み込み矢印を残してラベルだけ変える場合）、配置の契約とコード骨格は [ファイル管理ツリー](/ja/demos/file-tree) を参照してください。
+フォルダーアイコンの例：[ファイル管理ツリー](/ja/demos/file-tree)。
 
 ## 仮想リスト
 

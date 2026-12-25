@@ -166,6 +166,7 @@
                     @mousedown="onCellMouseDown"
                     @mouseover="onCellMouseOver"
                     @mouseout="onTbodyMouseOut"
+                    @dragstart="onTrDragStart"
                     @drop="onBodyDrop"
                 >
                     <tr v-if="!isExperimentalScrollY && virtual_on && !isSRBRActive" :style="paddingTopStyle" class="padding-top-tr">
@@ -223,9 +224,11 @@
                                         v-else-if="!shouldHideCell(item.row, col)"
                                         v-bind="getTDProps(item.row, col, item.rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0)"
                                     >
-                                        <CustomCellRenderer
+                                        <component
                                             v-if="col.customCell"
-                                            :cell="col.customCell"
+                                            :is="col.customCell"
+                                            class="table-cell-wrapper"
+                                            tabindex="-1"
                                             :col="col"
                                             :row="item.row"
                                             :rowIndex="getAbsoluteRowIndex(item.rowIndex)"
@@ -236,8 +239,7 @@
                                             :level="item.row.__T_LV__ || 0"
                                             :expandable="isTreeExpandable(item.row)"
                                             :tree-loading="Boolean(item.row.__T_LOADING__)"
-                                            :tree-guide="props.treeConfig?.showGuide"
-                                            :start-row-drag="onTrDragStart"
+                                            :show-guide="col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0"
                                         />
                                         <div v-else-if="!col.type" class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
                                             {{
@@ -265,10 +267,7 @@
                                             :show-guide="props.treeConfig?.showGuide"
                                         ></TreeNodeCell>
                                         <div v-else class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
-                                            <DragHandle
-                                                v-if="col.type === 'dragRow'"
-                                                @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))"
-                                            />
+                                            <DragHandle v-if="col.type === 'dragRow'" />
                                             <TreeFoldIcon
                                                 v-else-if="col.type === 'expand'"
                                                 :expandable="true"
@@ -362,7 +361,6 @@ export default {
  * @author japlus
  */
 import { computed, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
-import CustomCellRenderer from './components/CustomCellRenderer.vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import PlainBodyRow from './components/PlainBodyRow.vue';
@@ -932,7 +930,7 @@ const SRBRTotalHeight = computed(() => {
     const bodyHeight = dataSourceCopy.value.length * virtualScroll.value.rowHeight;
     if (!isNativeRowDrag.value) return bodyHeight + tableHeaderHeight.value;
     const headerHeight = props.headless ? 0 : tableHeaderHeight.value;
-    return bodyHeight + headerHeight + props.footerData.length * props.footerRowHeight;
+    return bodyHeight + headerHeight + props.footerData.length * Number(props.footerRowHeight);
 });
 const SRBRBottomHeight = computed(() => {
     if (!isSRBRActive.value || !props.virtual || isNativeRowDrag.value) return 0;
