@@ -124,8 +124,10 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 | `customHeaderCell` | `CustomCell` | 自定义 th 渲染 |
 | `customFooterCell` | `CustomCell` | 自定义 tfoot td 渲染 |
 
-> `customCell` 的 props：`{ row, col, cellValue, rowIndex, colIndex, expanded?, treeExpanded? }`。
+> `customCell` 的 props：`{ row, col, cellValue, rowIndex, colIndex, expanded?, treeExpanded?, level?, expandable?, treeLoading?, showGuide? }`。
 > 推荐用函数式组件 `(props) => h(...)`，或 `defineComponent`（props 全可选时）。
+> 1.4.0 起 `customCell` 不再接收 `stkTreeIndent` / `stkFoldIcon` / `stkDragIcon` 插槽：整格由组件渲染，树列组合 `StkTreeIndent` + `StkTreeFoldIcon`，行拖拽使用 `StkDragHandle`（或自绘 `data-stk-drag` + `draggable="true"`，让 `dragstart` 冒泡至表体）；自绘展开控件需标记 `data-stk-fold`。
+> `customCell` 按 props 与响应式依赖更新；修改 `shallowRef` 中的非响应式行/列时，需同时替换变更对象和外层数组。
 
 ### 私有字段（`@private`，勿用）
 以 `__` 开头：`__P__`(父列)、`__R_SP__`/`__C_SP__`(rowSpan/colSpan)、`__W__`(计算宽)、`__LF_S__`/`__LF_E__`(叶子列区间)、`__VT_C_SP__`(虚拟 spacer)、行数据上的 `__R_K__`/`__EXP__`/`__T_EXP__`/`__T_P_K__`/`__T_LV__`。
@@ -194,7 +196,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 
 ---
 
-## 内置自定义单元格（从包入口导出）
+## 内置自定义单元格 / 公共单元格组件（从包入口导出）
 
 | 导出 | 说明 |
 | --- | --- |
@@ -204,6 +206,10 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 | `createNumberCell(options)` | 数字格式化单元格 |
 | `createChangeCell(options)` | 涨跌单元格 |
 | `formatNumber(value, options)` | 数字格式化工具 |
+| `StkTreeCell` | 树节点默认单元格组件，可直接作为 `tree-node` 列的 `customCell` |
+| `StkTreeIndent` | 树列层级缩进与引导线组件（props：`level?` / `showGuide?` / `offset?`） |
+| `StkTreeFoldIcon` | 展开箭头 / loading / 叶子占位组件（props：`expandable?` / `loading?` / `expanded?`，可展开时输出 `data-stk-fold`） |
+| `StkDragHandle` | 行拖拽把手组件；自绘把手用 `data-stk-drag draggable="true"` |
 
 ---
 
