@@ -1573,6 +1573,7 @@ const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[use
     props,
     trRef,
     tableHeaderLast,
+    dataSourceCopy,
     bodyRenderItems,
     virtual_on,
     virtualX_on,
