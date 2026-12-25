@@ -14,6 +14,8 @@ const DATA_TRANSFER_FORMAT = 'text/plain';
  */
 export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any[]>, runFlip: FlipRunner = runFlipDirect) {
     let draggedRow: HTMLElement | null = null;
+    /** 拖拽源行业务 key：滚动复用 tr 槽位后 dataset.rowKey 会变化，必须在 dragstart 时锁定 */
+    let draggedRowKey: string | undefined;
     /** 整行拖拽影像，拖动结束即移除 */
     let dragGhost: HTMLElement | null = null;
 
@@ -52,6 +54,7 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         dt.setData(DATA_TRANSFER_FORMAT, String(rowIndex));
         tr.classList.add(TR_DRAGGING_CLASS);
         draggedRow = tr;
+        draggedRowKey = tr.dataset.rowKey;
         setRowDragImage(dt, tr, e);
     }
 
@@ -93,13 +96,14 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         oldTr?.classList.remove(TR_DRAG_OVER_CLASS);
         dragGhost?.remove();
         draggedRow = null;
+        draggedRowKey = void 0;
         oldTr = null;
         dragGhost = null;
     }
 
     function onTrDrop(e: DragEvent, rowIndex: number) {
         if (!draggedRow) return;
-        const key = draggedRow.dataset.rowKey;
+        const key = draggedRowKey;
         onTrDragEnd();
         const source = e.dataTransfer?.getData(DATA_TRANSFER_FORMAT);
         if (!source) return;

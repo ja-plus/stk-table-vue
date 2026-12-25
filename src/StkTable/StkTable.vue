@@ -208,7 +208,7 @@
                          占位 tr 以 height: calc(var(--row-height) * 行数) 保持总高度，大 rowspan 场景显著减少 DOM 节点数 -->
                     <!-- key 必须在 template 上：v-for 模板含多个条件分支时子节点 key 不会提升到 Fragment，
                          会导致 Fragment 无 key 走 unkeyed diff，滚动时整行重建 -->
-                    <template v-for="item in bodyRenderItems" :key="item.key">
+                    <template v-for="item in bodyRenderItems" :key="item.domKey ?? item.key">
                         <PlainBodyRow
                             v-if="item.type === 'row' && plainBodyCells && isReactive(item.row) && !item.row.__EXP_R__"
                             v-bind="getTRProps(item.row, item.rowIndex)"
@@ -240,6 +240,7 @@
                                         <component
                                             v-if="col.customCell"
                                             :is="col.customCell"
+                                            :key="item.key + '-' + colKeyGen(col)"
                                             class="table-cell-wrapper"
                                             tabindex="-1"
                                             :col="col"
@@ -254,12 +255,16 @@
                                             :tree-loading="Boolean(item.row.__T_LOADING__)"
                                             :show-guide="col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0"
                                         />
-                                        <div v-else-if="!col.type" class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
-                                            {{
-                                                (item.row && item.row[col.dataIndex]) != null
-                                                    ? item.row && item.row[col.dataIndex]
-                                                    : getEmptyCellText(col, item.row)
-                                            }}
+                                        <div
+                                            v-else-if="!col.type"
+                                            v-cell-text="item.row && item.row[col.dataIndex] != null ? item.row[col.dataIndex] : getEmptyCellText(col, item.row)"
+                                            class="table-cell-wrapper"
+                                            tabindex="-1"
+                                            :title="virtual_on ? void 0 : item.row[col.dataIndex] || ''"
+                                        >
+                                            <template v-if="isServer">{{
+                                                item.row && item.row[col.dataIndex] != null ? item.row[col.dataIndex] : getEmptyCellText(col, item.row)
+                                            }}</template>
                                         </div>
                                         <div v-else-if="col.type === 'seq'" class="table-cell-wrapper" tabindex="-1">
                                             {{ (props.seqConfig.startIndex || 0) + getAbsoluteRowIndex(item.rowIndex) + 1 }}
@@ -334,8 +339,11 @@
 
 <!-- Vue 2.7 compatible: add component name -->
 <script lang="ts">
+import { vCellText } from './utils/cellText';
+
 export default {
     name: 'StkTable',
+    directives: { cellText: vCellText },
 };
 </script>
 
@@ -1265,11 +1273,51 @@ const paddingTopStyle = computed(() => `height:${virtualScroll.value.offsetTop}p
 const offsetBottomStyle = computed(() => `height:${virtual_offsetBottom.value}px`);
 const SRBRBottomStyle = computed(() => `height:${SRBRBottomHeight.value}px`);
 
+/** SSR 下指令钩子不执行，保留模板插值作为服务端渲染输出 */
+const isServer = typeof window === 'undefined';
+
 /** tbody 渲染项：数据行 | 视口上方合并占位段 | 视口下方合并占位段 */
 type BodyRenderItem =
-    | { type: 'row'; row: DT; rowIndex: number; key: UniqKey }
+    | { type: 'row'; row: DT; rowIndex: number; key: UniqKey; domKey?: number }
     | { type: 'above-ph'; count: number; key: string }
     | { type: 'below-ph'; count: number; key: string };
+
+/**
+ * 行 DOM 槽位池：保留在当前窗口内的行沿用原来的 DOM key（keyed diff 自动移动/复用），
+ * 离开窗口的行释放 key 供新进入窗口的行复用，避免大步滚动时整屏 tr/td 销毁重建。
+ * 注意与业务 rowKey（item.key）分离：flash 仍按 rowKey 缓存行，自定义单元格使用 rowKey 作 key。
+ */
+const rowDomKeyMap = new Map<UniqKey, number>();
+const freeRowDomKeys: number[] = [];
+let nextRowDomKey = 1;
+
+function assignRowDomKeys(items: BodyRenderItem[]) {
+    const rowKeys = new Set<UniqKey>();
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type === 'row') rowKeys.add(item.key);
+    }
+    // 先回收离开窗口的行槽位，再给新进入窗口的行分配，确保准备好复用
+    if (rowDomKeyMap.size) {
+        for (const [key, domKey] of rowDomKeyMap) {
+            if (!rowKeys.has(key)) {
+                freeRowDomKeys.push(domKey);
+                rowDomKeyMap.delete(key);
+            }
+        }
+    }
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type !== 'row') continue;
+        let domKey = rowDomKeyMap.get(item.key);
+        if (domKey === void 0) {
+            // FIFO 复用释放槽位，尽量保持新进入行的 DOM 顺序与槽位顺序一致，减少 keyed diff 的节点搬移
+            domKey = freeRowDomKeys.length ? freeRowDomKeys.shift()! : nextRowDomKey++;
+            rowDomKeyMap.set(item.key, domKey);
+        }
+        item.domKey = domKey;
+    }
+}
 
 /**
  * 视口上方区域（startIndex..viewportStartIndex-1）的有序渲染段。
@@ -1323,6 +1371,7 @@ const bodyRenderItems = computed<BodyRenderItem[]>(() => {
     for (let i = 0; i < belowSegs.length; i++) {
         items.push({ type: 'below-ph', count: belowSegs[i].count, key: `vt-below-ph-${i}` });
     }
+    assignRowDomKeys(items);
     return items;
 });
 
@@ -1963,6 +2012,14 @@ function onCellMouseOver(e: MouseEvent) {
     const td = getClosestTd(e.target as HTMLElement);
     if (!td) return;
     const { row, col } = getCellEventData(e);
+    // 虚拟滚动下 simple cell 的 title 改为悬浮时按需写入，避免复用行滚动时每帧更新上百个 title 属性触发 style recalc
+    if (virtual_on.value && row && col && !col.customCell) {
+        const wrapper = td.firstElementChild as HTMLElement | null;
+        if (wrapper && wrapper.classList.contains('table-cell-wrapper')) {
+            const title = (row as any)[col.dataIndex] || '';
+            if (wrapper.title !== title) wrapper.title = title;
+        }
+    }
     emits('cell-mouseover', e, row, col);
     // Simulate cell-mouseenter: relatedTarget is outside this td
     const related = e.relatedTarget as Node | null;

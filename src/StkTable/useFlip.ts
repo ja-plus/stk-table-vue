@@ -55,7 +55,8 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
         // 保留当前画面中的位移。复测布局前再取消旧动画，同一批渲染只播放最后一次操作。
         const first = measure(before);
         const keyAttr = horizontal ? 'data-col-key' : 'data-row-key';
-        const incoming = draggedItem && !before.some(el => el.getAttribute(keyAttr) === draggedItem.key) ? draggedItem : void 0;
+        const beforeKeys = new Set(before.map(el => el.getAttribute(keyAttr)));
+        const incoming = draggedItem && !beforeKeys.has(draggedItem.key) ? draggedItem : void 0;
         // 跨窗口换列会改变横向占位宽度，滚动位置稳定时仍可用保留节点的实测位置做补间。
         const anchors = measure(select(table, TOP_ANCHORS));
         const { scrollTop, scrollLeft } = root;
@@ -86,15 +87,19 @@ export function useFlip(props: ViewTransitionProps, rootRef: Ref<HTMLElement | u
             const last = measure(after);
             try {
                 for (const [el, b] of last) {
-                    const a = first.get(el);
+                    const currentKey = el.getAttribute(keyAttr);
+                    // DOM 槽位复用后，同一个 tr/td 可能换了业务 key；只有同一 key 的节点才按位移补间，
+                    // 否则按新进入/移出的元素处理（如拖行进入当前虚拟窗口）
+                    const existedBefore = beforeKeys.has(currentKey);
+                    const a = existedBefore ? first.get(el) : void 0;
                     let animation: Animation;
-                    if (!a && kind === 'rowExpand') {
+                    if (!existedBefore && kind === 'rowExpand') {
                         animation = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(duration * 0.8), easing });
                     } else {
                         let delta: number;
                         if (a) {
                             delta = horizontal ? a.left - b.left : a.top - b.top;
-                        } else if (incoming && el.getAttribute(keyAttr) === incoming.key) {
+                        } else if (incoming && currentKey === incoming.key) {
                             delta = -incoming.direction * Math.min(horizontal ? b.width : b.height, ENTER_DISTANCE);
                         } else {
                             continue;
