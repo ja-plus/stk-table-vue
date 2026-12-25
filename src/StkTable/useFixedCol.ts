@@ -8,6 +8,14 @@ import { getCalculatedColWidth } from './utils/constRefUtils';
  *  fixedShadowCols/fixedCols 加入响应式依赖，防止每次横向滚动帧都重算该 computed。 */
 const FIXED_COL_EMPTY_CLASS_MAP = new Map<UniqKey, string>();
 
+/** 仅在固定列状态变化时通知渲染，按列对象比较以识别列配置替换。 */
+function updateFixedColumns<T>(target: ShallowRef<T[]>, columns: T[]) {
+    const previous = target.value;
+    if (previous.length !== columns.length || columns.some((col, index) => col !== previous[index])) {
+        target.value = columns;
+    }
+}
+
 /**
  * 固定列处理
  * @returns
@@ -171,13 +179,13 @@ export function useFixedCol<DT extends Record<string, any>>(
         }
 
         if (props.fixedColShadow) {
-            fixedShadowCols.value = leftShadowCol.concat(rightShadowCol).filter(Boolean) as StkTableColumn<DT>[];
+            updateFixedColumns(fixedShadowCols, leftShadowCol.concat(rightShadowCol).filter(Boolean));
         }
 
         // rightShadowCol 是每层最靠左的、已遮挡内容的右固定列，正是需要绘制左边框的列
-        fixedBorderLeftCols.value = rightShadowCol.filter(Boolean) as StkTableColumn<DT>[];
+        updateFixedColumns(fixedBorderLeftCols, rightShadowCol.filter(Boolean));
 
-        fixedCols.value = fixedColsTemp;
+        updateFixedColumns(fixedCols, fixedColsTemp);
     }
 
     return [fixedCols, fixedColClassMap, updateFixedShadow] as const;

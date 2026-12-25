@@ -215,11 +215,9 @@
                                         v-else-if="!shouldHideCell(item.row, col)"
                                         v-bind="getTDProps(item.row, col, item.rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0)"
                                     >
-                                        <component
-                                            :is="col.customCell"
+                                        <CustomCellRenderer
                                             v-if="col.customCell"
-                                            class="table-cell-wrapper"
-                                            tabindex="-1"
+                                            :cell="col.customCell"
                                             :col="col"
                                             :row="item.row"
                                             :rowIndex="getAbsoluteRowIndex(item.rowIndex)"
@@ -230,23 +228,9 @@
                                             :level="item.row.__T_LV__ || 0"
                                             :expandable="isTreeExpandable(item.row)"
                                             :tree-loading="Boolean(item.row.__T_LOADING__)"
-                                            :show-guide="col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0"
-                                        >
-                                            <template #stkFoldIcon>
-                                                <!-- 不绑 click：展开切换统一由表体委托处理，避免一次点击触发两次切换 -->
-                                                <TreeFoldIcon
-                                                    :expandable="col.type === 'expand' || isTreeExpandable(item.row)"
-                                                    :loading="col.type === 'tree-node' && Boolean(item.row.__T_LOADING__)"
-                                                    :expanded="col.type === 'tree-node' ? Boolean(item.row.__T_EXP__) : Boolean(item.row.__EXP__)"
-                                                ></TreeFoldIcon>
-                                            </template>
-                                            <template #stkTreeIndent>
-                                                <TreeIndent :level="item.row.__T_LV__ || 0" :show-guide="props.treeConfig?.showGuide" />
-                                            </template>
-                                            <template #stkDragIcon>
-                                                <DragHandle @dragstart="onTrDragStart($event, getAbsoluteRowIndex(item.rowIndex))" />
-                                            </template>
-                                        </component>
+                                            :tree-guide="props.treeConfig?.showGuide"
+                                            :start-row-drag="onTrDragStart"
+                                        />
                                         <div v-else-if="!col.type" class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
                                             {{
                                                 (item.row && item.row[col.dataIndex]) != null
@@ -370,13 +354,13 @@ export default {
  * @author japlus
  */
 import { computed, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
+import CustomCellRenderer from './components/CustomCellRenderer.vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import ScrollbarThumb from './components/ScrollbarThumb.vue';
 import SortIcon from './components/SortIcon.vue';
 import TreeNodeCell from './components/TreeNodeCell.vue';
 import TreeFoldIcon from './components/TreeFoldIcon.vue';
-import TreeIndent from './components/TreeIndent.vue';
 import {
     CELL_KEY_SEPARATE,
     DEFAULT_ROW_ACTIVE_CONFIG,

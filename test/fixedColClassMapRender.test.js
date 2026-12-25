@@ -1,17 +1,12 @@
 /**
  * @vitest-environment happy-dom
  *
- * 回归用例：fixedColClassMap 无固定列时返回稳定空 Map 的优化。
- * 无 fixed 列的表格横向滚动时，updateFixedShadow 仍会刷新
- * fixedShadowCols/fixedCols/fixedBorderLeftCols（每次都是新数组引用），
- * 但 fixedColClassMap 不读取这些 ref，因此不应触发组件重渲染。
- *
- * 对照组（canary）：带 fixed 列的表格横向滚动跨越固定列边界时，
- * 阴影状态变化必须触发重渲染，证明计数器与原链路有效。
+ * 横向滚动时，只有虚拟窗口或固定列状态变化才需要重渲染表格。
  */
 import { mount } from '@vue/test-utils';
 import { StkTable } from '@/StkTable';
 import { expect, test } from 'vitest';
+import { h, nextTick, reactive } from 'vue';
 
 const ROW_HEIGHT = 28;
 
@@ -97,4 +92,47 @@ test('带固定列：横向滚动跨越边界时重渲染正常发生（计数�
     await scrollXTo(wrapper, 300);
 
     expect(getRenderCount()).toBeGreaterThan(0);
+});
+
+test('横向虚拟滚动：同窗滚动不重渲染，换列只渲染新进入的 customCell', async () => {
+    const calls = [];
+    const cols = genColumns(8).map(col => ({
+        ...col,
+        customCell: ({ col, cellValue }) => {
+            calls.push(col.dataIndex);
+            return h('span', { 'data-cell': col.dataIndex }, cellValue);
+        },
+    }));
+    cols[0].fixed = 'left';
+    cols[7].fixed = 'right';
+    const row = reactive({ ...data[0] });
+    const wrapper = mount(StkTable, {
+        props: { rowKey: 'id', columns: cols, dataSource: [row], virtualX: true, fixedMode: true, fixedColShadow: true },
+    });
+
+    try {
+        Object.defineProperty(wrapper.element, 'clientWidth', { configurable: true, value: 580 });
+        wrapper.vm.initVirtualScrollX();
+        await scrollXTo(wrapper, 10);
+        const getRenderCount = countRenders(wrapper);
+        calls.length = 0;
+
+        await scrollXTo(wrapper, 11);
+        expect(getRenderCount()).toBe(0);
+        expect(calls).toEqual([]);
+
+        const retainedCell = wrapper.get('[data-cell="col2"]').element;
+        await scrollXTo(wrapper, 160);
+        expect(getRenderCount()).toBeGreaterThan(0);
+        expect(calls).toEqual(['col4']);
+        expect(wrapper.get('[data-cell="col2"]').element).toBe(retainedCell);
+
+        calls.length = 0;
+        row.col2 = 'updated';
+        await nextTick();
+        expect(wrapper.get('[data-cell="col2"]').text()).toBe('updated');
+        expect(calls).toEqual(['col2']);
+    } finally {
+        wrapper.unmount();
+    }
 });
