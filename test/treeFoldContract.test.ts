@@ -3,7 +3,7 @@
  */
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, markRaw, nextTick } from 'vue';
-import { StkTable } from '@/StkTable';
+import { StkTable, StkTreeFoldIcon } from '@/StkTable';
 import { describe, expect, test } from 'vitest';
 
 /** 单个根节点带两个子节点：折叠时 tbody 1 行，展开后 3 行 */
@@ -46,15 +46,15 @@ function makeSelfDrawnCell(marker: 'attr' | 'legacy-class') {
     });
 }
 
-/** 消费内置 stkFoldIcon 插槽的自定义单元格 */
-const SlotCell = defineComponent({
-    name: 'SlotCell',
-    props: ['row', 'col', 'cellValue', 'rowIndex', 'colIndex'],
+/** 使用公开组件的自定义单元格 */
+const FoldCell = defineComponent({
+    props: ['row', 'expandable', 'treeExpanded', 'treeLoading'],
     setup(props, { slots }) {
+        expect(Object.keys(slots)).toEqual([]);
         return () =>
-            h('div', { class: 'slot-cell' }, [
-                slots.stkFoldIcon?.(),
-                h('span', { class: 'slot-label' }, String(props.row?.name ?? '')),
+            h('div', [
+                h(StkTreeFoldIcon, { expandable: props.expandable, expanded: props.treeExpanded, loading: props.treeLoading }),
+                props.row.name,
             ]);
     },
 });
@@ -141,12 +141,13 @@ describe('展开控件点击契约（data-stk-fold 委托）', () => {
         expect(wrapper.emitted('cell-click')).toHaveLength(1);
     });
 
-    test('消费 stkFoldIcon 插槽时一次点击只切换一次（不与委托重复触发）', async () => {
-        const wrapper = mountTable(SlotCell);
+    test('不再注入插槽，StkTreeFoldIcon 一次点击只切换一次', async () => {
+        const wrapper = mountTable(FoldCell);
         await flush();
         expect(wrapper.findAll('tbody tr')[0].find('.stk-fold-icon').exists()).toBe(true);
         await wrapper.findAll('tbody tr')[0].find('.stk-fold-icon').trigger('click');
         await flush();
         expect(rowCount(wrapper)).toBe(3);
+        expect(wrapper.get('.stk-fold-icon').attributes('aria-expanded')).toBe('true');
     });
 });

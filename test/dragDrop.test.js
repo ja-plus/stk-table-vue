@@ -4,7 +4,7 @@
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick } from 'vue';
 import { describe, expect, test, vi } from 'vitest';
-import { StkTable } from '@/StkTable';
+import { StkDragHandle, StkTable } from '@/StkTable';
 
 const nameCol = { dataIndex: 'name', title: 'Name', width: '100px' };
 const dragCol = { type: 'dragRow', dataIndex: '', key: 'drag', title: '', width: '40px' };
@@ -92,11 +92,7 @@ describe('行拖动', () => {
     });
 
     test('customCell 的拖拽把手使用排序后的当前行号', async () => {
-        const DragCell = defineComponent({
-            setup(_, { slots }) {
-                return () => h('div', slots.stkDragIcon?.());
-            },
-        });
+        const DragCell = () => h('div', [h(StkDragHandle)]);
         const rows = makeData(4);
         const wrapper = mountTable({ columns: [{ ...dragCol, customCell: DragCell }, nameCol], dataSource: rows });
         const handle = wrapper.get('tr[data-row-key="r0"] .drag-row-handle');
@@ -109,6 +105,26 @@ describe('行拖动', () => {
         await wrapper.get('thead th').trigger('drop', { dataTransfer: dt });
         expect(wrapper.emitted('row-order-change')).toEqual([[3, 0]]);
         expect(wrapper.vm.getTableData()[0].id).toBe('r0');
+        wrapper.unmount();
+    });
+
+    test('仅接管本表 data-stk-drag 把手，支持从内部图标启动拖拽', async () => {
+        const customCell = () =>
+            h('div', [
+                h('span', { class: 'other', draggable: true }),
+                h('span', { 'data-stk-drag': '', draggable: true }, [h('i')]),
+                h('table', [h('tbody', [h('tr', { 'data-row-i': 2 }, [h('td', [h(StkDragHandle)])])])]),
+            ]);
+        const wrapper = mountTable({ columns: [{ ...nameCol, customCell }] });
+        const row = wrapper.get('tr[data-row-i="0"]');
+        const dt = makeDataTransfer();
+        await row.get('.other').trigger('dragstart', { dataTransfer: dt });
+        await row.get('.drag-row-handle').trigger('dragstart', { dataTransfer: dt });
+        expect(dt.getData('text/plain')).toBe('');
+        await row.get('i').trigger('dragstart', { dataTransfer: dt });
+        expect(dt.getData('text/plain')).toBe('0');
+        await wrapper.get('tr[data-row-i="1"]').trigger('drop', { dataTransfer: dt });
+        expect(wrapper.emitted('row-order-change')).toEqual([[0, 1]]);
         wrapper.unmount();
     });
 });

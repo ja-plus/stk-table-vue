@@ -1,6 +1,6 @@
 # File Management Tree
 
-A `tree-node` column with `customCell` makes a file management tree: a single-column, `headless` (no table header) explorer list where the name cell renders the whole cell (folder / file icons and an inline rename input) and the cell itself is the drag hotspot. The built-in "per-level indent + guide lines" and "arrow / lazy loading" come back through the `stkTreeIndent` and `stkFoldIcon` slots (note these are slots of **your cell component**, not top-level StkTable slots), so you decide whether and where to render them.
+A single `tree-node` column with `customCell` and `headless` forms a file explorer. The name cell combines `StkTreeIndent` with custom folder icons, inline renaming and whole-cell dragging.
 
 <demo vue="demos/FileTree/index.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/demos/FileTree/index.vue"></demo>
 
@@ -23,7 +23,7 @@ The table (self-drawn folder / file icons) assembles a full explorer-style inter
 
 - The cell root element needs `height: 100%; display: flex; align-items: center;`: guide lines are drawn inside the indent cell and span the full row height, so a root that is not a full-height flex row cuts them short.
 - A self-drawn expand control must carry `data-stk-fold`, one per cell: marking the label or other areas would turn them into click hotspots too. A click that hits the expand control no longer emits `cell-click` / `cell-selected`.
-- If you only want a different arrow, render `<slot name="stkFoldIcon" />` to get the built-in one back (including the lazy loading placeholder and the expanded rotation) without tracking expand state yourself.
+- For the built-in arrow, import `StkTreeFoldIcon`: `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />`
 - When the icon is wider than the default 16px, override `--tree-indent-width` so the indent cell, the control placeholder and the guide line pitch scale together (the example uses `20px`).
 
 ## Cell skeleton

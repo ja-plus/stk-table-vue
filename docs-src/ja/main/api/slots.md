@@ -11,28 +11,17 @@
 セルをカスタマイズしたい場合は、`StkTableColumn['customCell']` プロパティを使用してください。
 :::
 
-## customCell 側のスロット <Badge type="tip" text="^1.2.7" />
+## customCell の移行方法 <Badge type="tip" text="1.4.0" />
 
-以下は**あなたの customCell コンポーネント**のスロットです（StkTable のトップレベルスロットではありません）。列に `customCell` を指定した場合のみ渡され、組み装飾をあなたのレイアウトで配置できるようになります：
+1.4.0 から `customCell` に以下のスロットは渡されません。`stk-table-vue` から対応するコンポーネントをインポートし、セル内で描画してください。
 
-| スロット | 組み込み内容 | 説明 |
-| ---- | ---- | ---- |
-| `stkFoldIcon` | 展開コントロール：矢印 / 遅延ローディング / 末端行のプレースホルダ | 描画すれば組み込みの見た目と展開時の回転がそのまま使えます。描画しない場合は自分でコントロールを描き、`data-stk-fold` を付与する必要があります |
-| `stkTreeIndent` | レベル分のインデントマス + 階層ガイド線（`treeConfig.showGuide`） | `tree-node` 列用。`showGuide` 無効時はインデントのみ |
-| `stkDragIcon` | 行ドラッグハンドル | `type: 'dragRow'` 列用 |
+| 旧スロット | 移行先 |
+| --- | --- |
+| `stkTreeIndent` | `<StkTreeIndent :level="level" :show-guide="showGuide" />` |
+| `stkFoldIcon` | `tree-node`: `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />` |
+| `stkDragIcon` | `<StkDragHandle />` |
 
-::: warning 配置の契約
-これらのスロットを使う場合、セルのルート要素に `height: 100%; display: flex; align-items: center;` を指定してください。ガイド線はインデントマスの中に描画され、行の高さいっぱいに伸びるため、行高を埋める flex 行でないと線が途中で切れます。
-:::
-
-::: tip 公開ツリーコンポーネント
-`StkTreeCell` を完全な `customCell` として、または `StkTreeIndent` と `StkTreeFoldIcon` を組み合わせて `stk-table-vue` からインポートできます。展開コントロールは公開状態 `expandable`、`loading`、`expanded` で制御します。
-:::
-
-::: tip 使用例
-[ファイル管理ツリー](/ja/demos/file-tree) を参照してください。
-:::
-
+`expand` 列が 1 つの場合: `<StkTreeFoldIcon expandable :expanded="!!expanded" />`
 
 ## customBottom
 

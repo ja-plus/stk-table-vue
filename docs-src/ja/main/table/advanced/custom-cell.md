@@ -8,10 +8,13 @@
 ::: warning 推奨事項
 * `customCell` を要素（div、spanなど）でラップすることをお勧めします。そうしないと、`TextNode` が &lt;td&gt; の子要素として存在するとレイアウト問題が発生する可能性があります。
 * `customCell` のルート要素をインライン要素（inline、inline-block、inline-flexなど）に設定することに**注意してください**。このレイアウトは**仮想リスト**で行の高さを引き伸ばす可能性があります。
+* `customCell` は props またはリアクティブな依存値が変わると更新されます。`shallowRef` 内の非リアクティブな行や列は、変更したオブジェクトと外側の配列の両方を置き換えてください。
 :::
 
 ::: tip ツリーノード列 / 展開列
-`tree-node` / `expand` 列にも `customCell` を指定できます。組み込みの「レベル別のインデント + ガイド線」と「矢印 / 遅延ローディング」は `stkTreeIndent`・`stkFoldIcon` スロットとして渡され、`CustomCellProps` には `level` / `expandable` / `treeLoading` も追加されています。完全な例は[ファイル管理ツリー](/ja/demos/file-tree)を参照してください。
+`expand` 列が 1 つの場合: `<StkTreeFoldIcon expandable :expanded="!!expanded" />`
+
+フォルダーアイコンの例：[ファイル管理ツリー](/ja/demos/file-tree)。
 :::
 
 ### 公開ツリーセルコンポーネント
@@ -42,14 +45,14 @@ export const columns2 = [{
 ```vue [ComposedTreeCell.vue]
 <script setup lang="ts">
 import { StkTreeFoldIcon, StkTreeIndent } from 'stk-table-vue';
-import type { CustomCellProps } from 'stk-table-vue';
+import type { CustomCellProps } from 'stk-table-vue/src/StkTable/types/index';
 
 const props = defineProps<CustomCellProps<Record<string, any>>>();
 </script>
 
 <template>
     <div class="composed-tree-cell">
-        <StkTreeIndent :level="props.level ?? 0" />
+        <StkTreeIndent :level="props.level ?? 0" :show-guide="props.showGuide" />
         <StkTreeFoldIcon
             :expandable="props.expandable"
             :loading="props.treeLoading"

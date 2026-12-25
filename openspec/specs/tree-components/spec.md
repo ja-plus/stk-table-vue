@@ -105,7 +105,7 @@
 #### Scenario: 公共展开控件接入树 customCell
 
 - **WHEN** customCell 使用 `StkTreeFoldIcon` 渲染可展开节点并将该节点放在表格单元格内
-- **THEN** 点击该控件切换树节点展开状态，且与使用 `stkFoldIcon` 插槽中的内置控件具有相同的委托行为
+- **THEN** 表体通过 `data-stk-fold` 委托切换树节点展开状态，每次点击只切换一次
 
 #### Scenario: 自定义布局仍可放置缩进和控件
 
@@ -117,14 +117,14 @@
 - **WHEN** 使用方在 `StkTable` 外部渲染 `StkTreeFoldIcon`
 - **THEN** 组件只负责根据 props 渲染受控视觉状态，不擅自修改外部树数据或维护展开状态
 
-### Requirement: 既有内部插槽兼容
+### Requirement: 自定义单元格直接组合公共组件
 
-现有 customCell 侧的 `stkTreeIndent` 与 `stkFoldIcon` 插槽 SHALL 继续可用，且不要求已有使用方改写模板。内置 `StkTable` 树单元格的默认视觉、引导线开关、懒加载 loading 和展开委托行为 SHALL 保持不变。
+从 1.4.0 起，`StkTable` SHALL 直接渲染 customCell，无需注入装饰插槽。内置 `StkTable` 树单元格的默认视觉、引导线开关、懒加载 loading 和展开委托行为 SHALL 保持不变。
 
-#### Scenario: 既有插槽调用不变
+#### Scenario: 自定义格自行决定树形装饰
 
-- **WHEN** 已有 customCell 通过 `<slot name="stkTreeIndent" />` 或 `<slot name="stkFoldIcon" />` 消费内置内容
-- **THEN** 插槽仍能获得对应的缩进或展开视觉，且无需改用公共组件名称
+- **WHEN** 使用方为树列配置 customCell
+- **THEN** 组件通过公开 props 获得层级、引导线和展开状态，可自行渲染 `StkTreeIndent` 和 `StkTreeFoldIcon`，表格不再传入命名插槽
 
 #### Scenario: 未使用 customCell 的树表回归
 

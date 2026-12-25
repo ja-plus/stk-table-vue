@@ -3,7 +3,7 @@
  */
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, markRaw, nextTick } from 'vue';
-import { StkTable } from '@/StkTable';
+import { StkTable, StkTreeIndent } from '@/StkTable';
 import { describe, expect, test } from 'vitest';
 
 async function flush() {
@@ -93,7 +93,7 @@ describe('内置树单元格组成件（TreeIndent / TreeFoldIcon）', () => {
     });
 });
 
-describe('customCell 的树上下文与内置插槽', () => {
+describe('customCell 的树上下文与公共组件', () => {
     /** 记录每次渲染收到的 props，便于断言注入值 */
     const seen: any[] = [];
     const ProbeCell = markRaw(
@@ -135,13 +135,14 @@ describe('customCell 的树上下文与内置插槽', () => {
         expect(wrapper.findAll('tbody tr')[0].find('.stk-tree-indent').exists()).toBe(false);
     });
 
-    test('消费 stkTreeIndent 插槽时缩进与引导线随内置一致；不消费则无残留', async () => {
+    test('使用 StkTreeIndent 时缩进与引导线和内置一致；省略时无残留', async () => {
         const IndentCell = markRaw(
             defineComponent({
                 name: 'IndentCell',
-                props: ['row', 'cellValue'],
-                setup(props, { slots }) {
-                    return () => h('div', { class: 'cell-with-indent' }, [slots.stkTreeIndent?.(), h('span', String(props.cellValue ?? ''))]);
+                props: ['level', 'showGuide', 'cellValue'],
+                setup(props) {
+                    return () =>
+                        h('div', [h(StkTreeIndent, { level: props.level, showGuide: props.showGuide }), h('span', String(props.cellValue ?? ''))]);
                 },
             }),
         );
@@ -151,7 +152,7 @@ describe('customCell 的树上下文与内置插槽', () => {
         expect(c1.find('.stk-tree-indent').attributes('style')).toContain('--stk-tree-indent-cells: 1');
         expect(c1.find('.stk-tree-indent .stk-tree-guide').exists()).toBe(true);
 
-        // 上一个用例（ProbeCell）未消费该插槽，故整表无引导线残留
+        // ProbeCell 未渲染缩进组件，故整表无引导线残留
         const plain = mountTree({ defaultExpandAll: true, showGuide: true }, [{ ...treeCol, customCell: ProbeCell }]);
         await flush();
         expect(plain.find('.stk-tree-indent').exists()).toBe(false);

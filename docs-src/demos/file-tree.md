@@ -1,6 +1,6 @@
 # 文件管理树
 
-用 `tree-node` 列配 `customCell` 实现一个文件管理树：单列 + `headless`（隐藏表头）的资源管理器列表，名称列整格自绘（文件夹 / 文件图标、行内重命名输入框），整格即拖拽热区。内置的「按层级缩进 + 引导线」与「箭头 / 懒加载 loading」分别经 `stkTreeIndent`、`stkFoldIcon` 两个插槽透传回来（注意它们是**你的单元格组件**的插槽，不是 StkTable 顶层插槽），由你决定渲染与否、摆在何处。
+用 `tree-node` 列配 `customCell` 实现单列、无表头的文件管理树。名称格用 `StkTreeIndent` 绘制缩进和引导线，自绘文件夹图标，并支持行内重命名和整格拖动。
 
 <demo vue="demos/FileTree/index.vue" github="https://github.com/ja-plus/stk-table-vue/tree/master/docs-demo/demos/FileTree/index.vue"></demo>
 
@@ -23,7 +23,7 @@
 
 - 单元格根元素需 `height: 100%; display: flex; align-items: center;`：引导线画在缩进格内并撑满整行高，根元素若不是撑满行高的 flex 行，线会被截断。
 - 自绘的展开控件必须带 `data-stk-fold`，每格只标记一个：标签等其它区域带上它也会变成点击热区。命中展开控件的点击不会再触发 `cell-click` / `cell-selected`。
-- 只想换箭头外观时，渲染 `<slot name="stkFoldIcon" />` 即可拿回内置箭头（含懒加载 loading 占位与展开态旋转），无需自行判断展开状态。
+- 使用内置箭头时，从 `stk-table-vue` 导入 `StkTreeFoldIcon`: `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />`
 - 图标宽于默认 16px 时覆盖 `--tree-indent-width`，让缩进格、控件占位格与引导线步长同步变化（示例取 `20px`）。
 
 ## 单元格骨架

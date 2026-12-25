@@ -1,6 +1,12 @@
 
-## 1.3.3
-* Optimize (customCell)
+## 1.4.0
+* Breaking Changes (customCell)
+  - `customCell` now renders directly without injected slots. Import the following components from `stk-table-vue` inside your cell. Top-level table slots are unchanged.
+  - Replace `stkTreeIndent` with `<StkTreeIndent :level="level" :show-guide="showGuide" />`.
+  - Replace `stkFoldIcon` with `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />` for tree nodes or `<StkTreeFoldIcon expandable :expanded="!!expanded" />` for a single expand column. Custom expand controls still use `data-stk-fold`.
+  - Replace `stkDragIcon` with `<StkDragHandle />` or add `data-stk-drag draggable="true"` to your own handle. Let `dragstart` bubble to the table body.
+* Performance
+  - Fixed-height virtual tables with plain columns can update individual reactive rows without re-rendering the entire table. This optimization skips tables with `virtualX`, automatic row heights, cell selection, merged cells, special column types or `customCell`.
   - perf: in `cellFixedMode: 'sticky'`, horizontal scrolling no longer re-renders the table when the virtual column window and fixed-column state stay the same. When the window changes, mounted `customCell` components with unchanged props can skip re-rendering. `relative` mode still updates fixed-column positions as you scroll (#93).
 * Behavior Changes (customCell)
   - Reactive fields read by `customCell` (such as `row.obj.xxx`) and changes to props such as `cellValue` still update the cell. If you mutate a non-reactive row or column object (for example, in a `shallowRef`) and replace only the outer array, a custom cell that reads that field may now keep its previous output when its props are unchanged. Use reactive objects, or replace both the changed object and its outer array. As before, replacing a row with `dataSource[index] = newRow` without replacing the array does not refresh the table's row list.

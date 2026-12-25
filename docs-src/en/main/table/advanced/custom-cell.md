@@ -8,10 +8,13 @@
 ::: warning Recommendations
 * It's recommended to wrap `customCell` with an element (div, span, etc.), otherwise having `TextNode` as the child of &lt;td&gt; may cause layout issues.
 * Be **cautious** when setting root elements of `customCell` as inline elements (inline, inline-block, inline-flex, etc.), as this layout may stretch row heights in **virtual lists**.
+* `customCell` updates when its props or reactive dependencies change. For non-reactive rows or columns in a `shallowRef`, replace both the changed object and its outer array.
 :::
 
 ::: tip Tree node / expand columns
-A `tree-node` / `expand` column can also declare `customCell`. The built-in "per-level indent + guide lines" and "arrow / lazy loading" come back to you through the `stkTreeIndent` and `stkFoldIcon` slots, and `CustomCellProps` additionally provides `level` / `expandable` / `treeLoading`. The full recipe lives in [File Management Tree](/en/demos/file-tree).
+For a single `expand` column, use: `<StkTreeFoldIcon expandable :expanded="!!expanded" />`
+
+For a custom folder icon, see [File Management Tree](/en/demos/file-tree).
 :::
 
 ### Public tree cell components
@@ -42,14 +45,14 @@ export const columns2 = [{
 ```vue [ComposedTreeCell.vue]
 <script setup lang="ts">
 import { StkTreeFoldIcon, StkTreeIndent } from 'stk-table-vue';
-import type { CustomCellProps } from 'stk-table-vue';
+import type { CustomCellProps } from 'stk-table-vue/src/StkTable/types/index';
 
 const props = defineProps<CustomCellProps<Record<string, any>>>();
 </script>
 
 <template>
     <div class="composed-tree-cell">
-        <StkTreeIndent :level="props.level ?? 0" />
+        <StkTreeIndent :level="props.level ?? 0" :show-guide="props.showGuide" />
         <StkTreeFoldIcon
             :expandable="props.expandable"
             :loading="props.treeLoading"

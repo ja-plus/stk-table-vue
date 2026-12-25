@@ -969,6 +969,9 @@ export const fileTreeData: FileTreeNode[] = [
                                 name: 'components',
                                 children: [
                                     { name: 'DragHandle.vue.d.ts' },
+                                    { name: 'NativeScrollbarLayer.vue.d.ts' },
+                                    { name: 'PlainBodyRow.vue.d.ts' },
+                                    { name: 'ScrollbarThumb.vue.d.ts' },
                                     { name: 'SortIcon.vue.d.ts' },
                                     { name: 'TreeFoldIcon.vue.d.ts' },
                                     { name: 'TreeIndent.vue.d.ts' },
@@ -1493,6 +1496,7 @@ export const fileTreeData: FileTreeNode[] = [
                         children: [
                             { name: 'DragHandle.vue' },
                             { name: 'NativeScrollbarLayer.vue' },
+                            { name: 'PlainBodyRow.vue' },
                             { name: 'ScrollbarThumb.vue' },
                             { name: 'SortIcon.vue' },
                             { name: 'TreeFoldIcon.vue' },

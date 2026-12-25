@@ -8,10 +8,13 @@
 ::: warning 권장
 * `customCell`에는 외부 요소(div, span 등)로 감싸는 것을 권장합니다. 그렇지 않으면 &lt;td&gt; 하위 노드가 `TextNode`여서 레이아웃 문제가 발생할 수 있습니다.
 * `customCell`의 루트 요소에는 **신중하게** `inline`/`inline-block`/`inline-flex` 등의 인라인 요소를 설정하지 마세요. 이 레이아웃은 **가상 리스트**에서 행 높이를撑开할 수 있습니다.
+* `customCell`은 props나 반응형 의존성이 바뀔 때 업데이트됩니다. `shallowRef` 안의 비반응형 행이나 열을 변경할 때는 해당 객체와 바깥 배열을 모두 교체하세요.
 :::
 
 ::: tip 트리 노드 열 / 펼침 열
-`tree-node` / `expand` 열에도 `customCell`을 지정할 수 있습니다. 내장 "레벨 들여쓰기 + 가이드선"과 "화살표 / 지연 로딩"은 `stkTreeIndent`, `stkFoldIcon` 슬롯으로 전달되며, `CustomCellProps`에 `level` / `expandable` / `treeLoading`이 추가됩니다. 전체 예시는 [파일 관리 트리](/ko/demos/file-tree)을 참조하세요.
+`expand` 열이 하나인 경우: `<StkTreeFoldIcon expandable :expanded="!!expanded" />`
+
+폴더 아이콘 예시: [파일 관리 트리](/ko/demos/file-tree).
 :::
 
 ### 공개 트리 셀 컴포넌트
@@ -42,14 +45,14 @@ export const columns2 = [{
 ```vue [ComposedTreeCell.vue]
 <script setup lang="ts">
 import { StkTreeFoldIcon, StkTreeIndent } from 'stk-table-vue';
-import type { CustomCellProps } from 'stk-table-vue';
+import type { CustomCellProps } from 'stk-table-vue/src/StkTable/types/index';
 
 const props = defineProps<CustomCellProps<Record<string, any>>>();
 </script>
 
 <template>
     <div class="composed-tree-cell">
-        <StkTreeIndent :level="props.level ?? 0" />
+        <StkTreeIndent :level="props.level ?? 0" :show-guide="props.showGuide" />
         <StkTreeFoldIcon
             :expandable="props.expandable"
             :loading="props.treeLoading"
