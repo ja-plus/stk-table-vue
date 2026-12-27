@@ -53,6 +53,7 @@ interface CellRecord {
     attrs: Map<string, string>;
     contentEl?: HTMLDivElement;
     contentMeta?: string;
+    textNode?: Text;
     text?: string;
     component?: boolean;
 }
@@ -147,6 +148,7 @@ function patchContent(
             rec.contentEl.remove();
             rec.contentEl = void 0;
             rec.contentMeta = void 0;
+            rec.textNode = void 0;
             rec.text = void 0;
         }
         options.renderComponent?.(rec.el, component);
@@ -162,6 +164,7 @@ function patchContent(
             rec.contentEl.remove();
             rec.contentEl = void 0;
             rec.contentMeta = void 0;
+            rec.textNode = void 0;
             rec.text = void 0;
         }
         return;
@@ -172,6 +175,7 @@ function patchContent(
         rec.contentEl = el;
         rec.el.appendChild(el);
         rec.contentMeta = void 0;
+        rec.textNode = void 0;
         rec.text = void 0;
     }
     const meta = `${content.className}|${content.tabindex ?? ''}|${content.title === undefined ? '\u0000' : content.title}`;
@@ -184,7 +188,19 @@ function patchContent(
         rec.contentMeta = meta;
     }
     if (rec.text !== content.text) {
-        el.textContent = content.text;
+        let textNode = rec.textNode;
+        if (!textNode || textNode.parentNode !== el) {
+            const first = el.firstChild;
+            if (first && first.nodeType === 3) {
+                textNode = first as Text;
+            } else {
+                el.textContent = '';
+                textNode = document.createTextNode('');
+                el.appendChild(textNode);
+            }
+            rec.textNode = textNode;
+        }
+        if (textNode.nodeValue !== content.text) textNode.nodeValue = content.text;
         rec.text = content.text;
     }
 }
@@ -253,7 +269,8 @@ function reuseRow(record: RowRecord, desc: FlashTrDesc, options: FlashRendererOp
 }
 
 function takeRowFromPool(pool: RowRecord[], kind: RowRecord['kind']) {
-    for (let i = pool.length - 1; i >= 0; i--) {
+    // FIFO：按旧 DOM 顺序复用槽位，避免新行逆序复用导致每帧大量 insertBefore 搬移
+    for (let i = 0; i < pool.length; i++) {
         if (pool[i].kind === kind) {
             return pool.splice(i, 1)[0];
         }
@@ -339,11 +356,11 @@ function createFlashRenderer(options: FlashRendererOptions) {
         const seen = new Set<string | number>();
         for (let i = 0; i < descs.length; i++) seen.add(descs[i].key);
 
-        // 先回收本轮消失的行槽位（移出 DOM 并卸载组件），供后面新进入的行复用
+        // 先回收本轮消失的行槽位：卸载组件但暂不移出 DOM，避免稍后复用同一 tr 时产生 remove+insert 抖动
         for (const [key, record] of rowRecords) {
             if (!seen.has(key)) {
                 rowRecords.delete(key);
-                disposeRow(record, options);
+                unmountRowComponents(record, options);
                 rowPool.push(record);
             }
         }
@@ -397,6 +414,11 @@ function createFlashRenderer(options: FlashRendererOptions) {
                     tbody.insertBefore(el, cursor);
                 }
             }
+        }
+        // 本轮没有复用掉的旧行槽位（行数变少/占位行消失）最后再移出 DOM
+        if (rowPool.length) {
+            for (let i = 0; i < rowPool.length; i++) disposeRow(rowPool[i], options);
+            rowPool = [];
         }
 
         if (!arraysEqual(lastDataTrs, dataTrs)) {
@@ -573,7 +595,8 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                 content = {
                     className: 'table-cell-wrapper',
                     tabindex: '-1',
-                    title: value ? String(value) : '',
+                    // 虚拟滚动下 title 由悬浮事件按需写入，避免复用行滚动时每帧改写 title 触发 style recalc
+                    title: ctx.virtual_on.value ? void 0 : value ? String(value) : '',
                     text: value != null ? flashDisplayText(value) : flashDisplayText(emptyFn(col, row)),
                 };
             } else {
