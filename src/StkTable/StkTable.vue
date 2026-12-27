@@ -8,6 +8,7 @@
             'virtual-x': virtualX,
             'vt-on': virtual_on,
             'flash-virtual-y': flashVirtualY,
+            'flash-flex-row': flashFlexRowLayout,
             light: props.theme === 'light',
             dark: props.theme === 'dark',
             headless,
@@ -1619,6 +1620,8 @@ const plainBodyCells = computed(() => {
 });
 
 /** 可选 DOM tbody 渲染 feature：未注册或 flash=false 时返回 disabled，模板路径完全不变 */
+const virtualX_offsetLeft = computed(() => theadVirtualX.value.offsetLeft);
+
 const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[useFlashName]({
     props,
     trRef,
@@ -1627,6 +1630,8 @@ const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[use
     bodyRenderItems,
     virtual_on,
     virtualX_on,
+    virtualX_offsetLeft,
+    virtualX_offsetRight,
     isExperimentalScrollY,
     isSRBRActive,
     paddingTopStyle,
@@ -1659,6 +1664,25 @@ const flashVirtualY = computed(
         !isRelativeMode.value &&
         scrollbarOptions.value.mode === 'native' &&
         !tableHeaderLast.value.some(col => col.mergeCells),
+);
+
+/**
+ * Flash 行级 flex 布局：把 table 行拆成独立 flex 容器，避免每次单元格文本更新触发整张 table 重新布局。
+ * 仅用于横向虚拟滚动的简单定高表格（显式列宽、单级表头、无合并单元格/表尾），
+ * 行左右占位 td 宽度由 Flash 渲染器与表头同步写入；其余场景保持原生 table 布局。
+ */
+const flashFlexRowLayout = computed(
+    () =>
+        flashEnabled.value &&
+        virtualX_on.value &&
+        !isRelativeMode.value &&
+        !props.autoRowHeight &&
+        !props.width &&
+        !props.minWidth &&
+        !props.maxWidth &&
+        tableHeaders.value.length <= 1 &&
+        !props.footerData.length &&
+        !tableHeaderLast.value.some(col => col.mergeCells || (col.__R_SP__ ?? 1) > 1 || (col.__C_SP__ ?? 1) > 1),
 );
 
 /**

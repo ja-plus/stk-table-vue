@@ -78,6 +78,9 @@ export interface UseFlashContext {
     bodyRenderItems: ComputedRef<FlashRenderItem[]>;
     virtual_on: ComputedRef<boolean>;
     virtualX_on: ComputedRef<boolean>;
+    /** 横向虚拟滚动左侧占位宽度（与表头 th.vt-x-left 保持一致，供 flex 行布局使用） */
+    virtualX_offsetLeft: ComputedRef<number>;
+    virtualX_offsetRight: ComputedRef<number>;
     isExperimentalScrollY: ComputedRef<boolean | undefined>;
     isSRBRActive: ComputedRef<boolean>;
     paddingTopStyle: ComputedRef<string>;
@@ -543,7 +546,11 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
         const virtualX = ctx.virtualX_on.value;
         const seqStart = ctx.props.seqConfig?.startIndex || 0;
         if (virtualX) {
-            cells.push({ key: '__dom_vt_x_left__', attrs: { class: 'vt-x-left' } });
+            const offsetLeft = ctx.virtualX_offsetLeft.value;
+            cells.push({
+                key: '__dom_vt_x_left__',
+                attrs: { class: 'vt-x-left', style: `min-width:${offsetLeft}px;width:${offsetLeft}px` },
+            });
         }
         const colKeyFn = ctx.colKeyGen.value;
         const emptyFn = ctx.getEmptyCellText.value;
@@ -609,7 +616,11 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             cells.push({ key: colKeyFn(col), attrs, content });
         }
         if (virtualX) {
-            cells.push({ key: '__dom_vt_x_right__', attrs: { class: 'vt-x-right' } });
+            const offsetRight = ctx.virtualX_offsetRight.value;
+            cells.push({
+                key: '__dom_vt_x_right__',
+                attrs: { class: 'vt-x-right', style: `min-width:${offsetRight}px;width:${offsetRight}px` },
+            });
         }
         return { cells, values, valueCols };
     }
