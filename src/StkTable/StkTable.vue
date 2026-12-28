@@ -1435,7 +1435,7 @@ function filterDataSource(dataSource: DT[]) {
             if (filter) {
                 return filter({ row, cellValue, filterValues: value });
             }
-            return value.some(v => cellValue == v);
+            return value.some(v => ((cellValue === '' || v === '') ? cellValue === v : cellValue == v));
         });
     }
     return result;
