@@ -53,3 +53,24 @@ test('合并单元格 hover / active 类随行状态更新', async () => {
     expect(mergedTd().classes()).not.toContain('cell-active');
     wrapper.unmount();
 });
+
+test('重复 rowKey 的合并行保留最大 rowspan', async () => {
+    const wrapper = mount(StkTable, {
+        props: {
+            rowKey: 'id',
+            virtual: true,
+            columns: [
+                { title: 'id', dataIndex: 'id', width: 80 },
+                { title: 'group', dataIndex: 'group', width: 100, mergeCells: ({ row }) => ({ rowspan: row.span }) },
+            ],
+            dataSource: [
+                { id: 1, group: 'A', span: 3 },
+                { id: 1, group: 'A', span: 2 },
+                { id: 2, group: 'B', span: 1 },
+            ],
+        },
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.vm.$.setupState.maxRowSpan.get(1)).toBe(3);
+    wrapper.unmount();
+});

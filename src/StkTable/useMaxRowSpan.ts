@@ -51,7 +51,9 @@ export function useMaxRowSpan(
 
             // 仅对有跨行合并的行计算 rowKey 并写入 Map，普通行跳过 rowKeyGen/Map 操作
             if (rowMax > 1) {
-                maxRowSpan.set(rowKeyGen(row), rowMax);
+                const rowKey = rowKeyGen(row);
+                // 保持旧语义：重复 rowKey 时保留最大 rowspan
+                if (rowMax > (maxRowSpan.get(rowKey) || 0)) maxRowSpan.set(rowKey, rowMax);
                 if (rowMax > maxRowSpanValue) maxRowSpanValue = rowMax;
             }
         }

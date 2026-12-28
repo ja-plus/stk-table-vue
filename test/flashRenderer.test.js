@@ -426,6 +426,58 @@ describe('DOM tbody renderer', () => {
         wrapper.unmount();
     });
 
+    test('向下滚动一行只移动进入窗口的行槽位', async () => {
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
+        });
+        mockContainerHeight(wrapper, 300);
+        await scrollYTo(wrapper, 5 * ROW_HEIGHT);
+        const tbody = wrapper.element.querySelector('tbody.stk-tbody-main');
+        const insertSpy = vi.spyOn(tbody, 'insertBefore');
+        try {
+            await scrollYTo(wrapper, 6 * ROW_HEIGHT);
+            expect(insertSpy.mock.calls.length).toBeLessThanOrEqual(2);
+        } finally {
+            insertSpy.mockRestore();
+            wrapper.unmount();
+        }
+    });
+
+    test('嵌套表格的注入实例指向内层 StkTable', async () => {
+        let injected = null;
+        const ProbeCell = {
+            setup() {
+                injected = inject(STK_TABLE_INSTANCE_KEY, null);
+                return () => h('span', { class: 'probe-cell' }, 'probe');
+            },
+        };
+        const InnerTable = {
+            setup() {
+                return () =>
+                    h(StkTable, {
+                        rowKey: 'id',
+                        columns: [{ title: 'x', dataIndex: 'x', width: 100, customCell: ProbeCell }],
+                        dataSource: [{ id: 1, x: 1 }],
+                    });
+            },
+        };
+        const wrapper = mount(StkTable, {
+            props: {
+                rowKey: 'id',
+                flash: true,
+                columns: [{ title: 'outer', dataIndex: 'outer', width: 120, customCell: InnerTable }],
+                dataSource: [{ id: 1, outer: 'a' }],
+            },
+        });
+        await nextTick();
+        await nextTick();
+        expect(wrapper.find('.probe-cell').exists()).toBe(true);
+        expect(injected).toBeTruthy();
+        expect(injected.uid).not.toBe(wrapper.vm.$.uid);
+        expect(injected.props.flash).toBe(false);
+        wrapper.unmount();
+    });
+
     test('scrollRowByRow 开启时始终回退模板路径', async () => {
         const wrapper = mount(StkTable, {
             props: {

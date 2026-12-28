@@ -266,10 +266,10 @@ function disposeRow(record: RowRecord, options: FlashRendererOptions) {
 function reuseRow(record: RowRecord, desc: FlashTrDesc, options: FlashRendererOptions) {
     record.kind = desc.kind === 'data' ? 'data' : 'static';
     patchAttrs(record.el, record.attrs, desc.attrs);
-    // 悬浮时按需写入的 title 不在描述模型里：复用槽位前清理并失效 meta，避免残留到新行
+    // 悬浮时按需写入的 title 不在描述模型里：仅在有 title 属性时失效 contentMeta，
+    // 让 patchContent 按新内容清理/重写，避免对未 hover 的单元格重复写属性
     for (const cell of record.cells.values()) {
-        if (cell.contentEl) {
-            cell.contentEl.removeAttribute('title');
+        if (cell.contentEl?.hasAttribute('title')) {
             cell.contentMeta = void 0;
         }
     }
@@ -367,11 +367,13 @@ function createFlashRenderer(options: FlashRendererOptions) {
         const seen = new Set<string | number>();
         for (let i = 0; i < descs.length; i++) seen.add(descs[i].key);
 
-        // 先回收本轮消失的行槽位：卸载组件但暂不移出 DOM，避免稍后复用同一 tr 时产生 remove+insert 抖动
+        // 先回收本轮消失的行槽位：卸载组件并暂存到池中；同时移出 DOM，
+        // 避免后续 cursor 重排时把保留行逐个 insertBefore 到旧槽位前
         for (const [key, record] of rowRecords) {
             if (!seen.has(key)) {
                 rowRecords.delete(key);
                 unmountRowComponents(record, options);
+                record.el.remove();
                 rowPool.push(record);
             }
         }
@@ -501,11 +503,13 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
     const vueRender = (VueRuntime as any).render;
     const canRenderCustomCell = typeof vueRender === 'function';
 
-    // 命令式挂载的自定义单元格没有 Vue 父组件链：复制 appContext 并在 provides 上注入 StkTable 实例
+    // 命令式挂载的自定义单元格没有 Vue 父组件链：复制 appContext 并在 provides 上注入 StkTable 实例。
+    // 以当前实例的 provides 为原型，保留祖先组件级 provide 与 StkTable 自身 provide。
     const flashCellAppContext = (() => {
         const appContext = instance?.appContext;
         if (!appContext) return void 0;
-        const provides = Object.create(appContext.provides || {});
+        const baseProvides = (instance as any)?.provides || appContext.provides || {};
+        const provides = Object.create(baseProvides);
         provides[STK_TABLE_INSTANCE_KEY as any] = instance;
         return { ...appContext, provides };
     })();

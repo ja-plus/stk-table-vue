@@ -388,7 +388,7 @@ export default {
  *
  * @author japlus
  */
-import { computed, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
+import { computed, getCurrentInstance, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import PlainBodyRow from './components/PlainBodyRow.vue';
@@ -405,6 +405,7 @@ import {
     IS_LEGACY_MODE,
 } from './const';
 import type { FilterStatus } from './custom-cells/FilterCell/types';
+import { STK_TABLE_INSTANCE_KEY } from './context';
 import { useAreaSelectionName, useFlashName } from './features';
 import { ON_DEMAND_FEATURE } from './registerFeature';
 import {
@@ -875,6 +876,8 @@ const trRef = ref<HTMLTableRowElement[]>();
 /** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
 const runFlip = useFlip(props, tableContainerRef);
 provide('stkTheme', computed(() => props.theme));
+// 每层 StkTable 覆盖自身实例，避免嵌套表格/自定义单元格 inject 到外层实例
+provide(STK_TABLE_INSTANCE_KEY, getCurrentInstance());
 
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
