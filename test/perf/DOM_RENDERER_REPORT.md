@@ -34,9 +34,9 @@
    - 无合并列时按行缓存描述对象：每次仍读取行属性与单元格原始值以维持 Vue 响应式依赖追踪，但未变化时不重新分配描述对象、样式 Map 和文本；
    - 有合并列时关闭行缓存，走逐帧重建以保证合并/隐藏单元格正确。
 4. **阻断窗口变化触发的整表重渲染**：`--row-height` 改为 `rowHeightCss` computed（等值短路），`virtualScroll` 的 `triggerRef` 不再触发根模板重渲染；tbody 更新完全由 DOM 同步完成。
-5. **自动回退条件**（`flashEnabled`）：存在 `customCell`、`col.type` 非纯文本/`seq`（树形/展开/拖拽行等）、`scrollRowByRow` 激活、`fixedMode && headless && virtual` 时回退 Vue 模板；`areaSelection` 已验证可在 DOM 路径工作。
+5. **自动回退条件**（`flashEnabled`）：`col.type` 非纯文本/`seq`（树形/展开/拖拽行等）、`scrollRowByRow` 为真、`fixedMode && headless && virtual`、以及非 Vue 3（无 `render` API）时整体回退 Vue 模板；`areaSelection` 已验证可在 DOM 路径工作。
 6. **可选 feature / 基准 A/B 开关**：通过 `registerFeature(useFlash)` + `flash=true` 启用 DOM 路径；`domPerf.mjs --vue-body` 将 prop `flash` 置为 `false` 走默认 vnode 路径做 A/B 对比。
-7. **保持 DOM 输出等价**：`test/perf/domEquivalence.mjs` 对比 5 类场景的 tbody 结构、属性和虚拟窗口状态，全部一致。
+7. **保持 DOM 输出等价**：`test/perf/domEquivalence.mjs` 对比 6 类场景的 tbody 结构、属性和虚拟窗口状态，全部一致。
 
 ## 迭代三：抽象为可选 feature（默认 vnode 路径不变）
 
@@ -64,7 +64,7 @@ registerFeature(useFlash);
   - 内置 FilterCell / CheckboxCell 查找实例时优先 `inject`，再回退 parent 链（模板路径行为不变）。
   - 注：用户自定义单元格若自行通过 `getCurrentInstance().parent` 链查找 StkTable，在 DOM 路径中不可用；内置自定义单元格已适配。
 - **响应式更新**：行级缓存的原始值对比范围包含 customCell 列的 `row[col.dataIndex]`；值变化时重建该行描述并通过 `render(newVnode, td)` 增量更新组件 props，而不是卸载重建。
-- **Vue 2.7 兼容**：通过 `import * as VueRuntime from 'vue'` 动态检测 `render` 是否存在；Vue 2.7 没有该 API 时 `flashEnabled=false` 自动回退模板路径。`h/getCurrentInstance/provide/inject` 均已在源码现有 Vue 2.7 兼容用法范围内。
+- **Vue 2.7 兼容**：通过 `import * as VueRuntime from 'vue'` 动态检测 `render` 是否存在；缺少该 API（Vue 2.7）时 `flashEnabled` 直接返回 `false`，整体回退模板路径（包括纯文本列）。
 - **其他**：空数据提示改为 `noDataVisible` computed（等值短路，避免内部 `dataSourceCopy` 变化时无意义重渲染）；`domPerf.mjs` / `domEquivalence.mjs` 增加 customCell 场景；`test/flashRenderer.test.js` 增加自定义组件 props 更新、内部状态保持、卸载/回退卸载等回归用例。
 
 ### 迭代二结果（真实 Chrome）
@@ -96,7 +96,7 @@ registerFeature(useFlash);
 
 ## 已知边界与后续方向
 
-- 树形/展开/拖拽行（`type: 'tree-node' | 'expand' | 'dragRow'`）与 `scrollRowByRow` 仍走 Vue 模板；Vue 2.7 消费方存在 `customCell` 列时也自动回退模板路径。自定义单元格在 Vue 3 已由 DOM 渲染器接管；若需要 Vue 2.7 的 customCell DOM 路径，需要额外实现 Vue 2.7 的组件挂载适配。
+- 树形/展开/拖拽行（`type: 'tree-node' | 'expand' | 'dragRow'`）与 `scrollRowByRow` 仍走 Vue 模板；Vue 2.7 整体回退模板路径（无 Vue 3 `render` API）。自定义单元格在 Vue 3 已由 DOM 渲染器接管；若需要 Vue 2.7 的 Flash 支持，需要额外实现 Vue 2.7 的容器挂载适配。
 - 原生 `<table>` 的布局/绘制仍是剩余主成本（非虚拟表尤其明显，单靠 JS 无法消除）；进一步优化需从减少参与布局的单元格（虚拟滚动/固定行高）、真实浏览器下验证 `contain`/`content-visibility` 或改成 div/grid 渲染方向入手，canvas 方案按要求不采用。
 - 只有在明确要做「跨框架渲染内核」产品时才考虑拆 headless core + Web Component/vanilla 适配层；本次实验不需要承担该重写成本。
 

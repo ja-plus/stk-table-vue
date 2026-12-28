@@ -35,7 +35,7 @@ registerFeature(useFlash);
 | `tree-node` / `expand` / `dragRow` column types | Falls back to the Vue template |
 | `scrollRowByRow` | Falls back to the Vue template |
 | `fixedMode && headless && virtual` | Falls back to the Vue template |
-| Vue 2.7 `customCell` | Falls back to the Vue template (Vue 2.7 has no `render` API) |
+| Vue 2.7 | Falls back to the Vue template (no Vue 3 `render` API) |
 
 Other features (fixed columns, merged cells, `virtualX`, `autoRowHeight`, area selection, sorting/filtering, highlight, column resize, etc.) keep their existing behavior and DOM contract.
 

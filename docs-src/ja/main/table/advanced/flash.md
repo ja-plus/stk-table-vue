@@ -35,7 +35,7 @@ registerFeature(useFlash);
 | `tree-node` / `expand` / `dragRow` 列 | Vue テンプレートへフォールバック |
 | `scrollRowByRow` | Vue テンプレートへフォールバック |
 | `fixedMode && headless && virtual` | Vue テンプレートへフォールバック |
-| Vue 2.7 の `customCell` | Vue テンプレートへフォールバック（Vue 2.7 に `render` API なし） |
+| Vue 2.7 | Vue テンプレートへフォールバック（Vue 3 の `render` API なし） |
 
 その他（固定列、セル結合、`virtualX`、`autoRowHeight`、範囲選択、ソート/フィルター、ハイライト、列幅変更など）は既存の挙動・DOM 契約を維持します。
 

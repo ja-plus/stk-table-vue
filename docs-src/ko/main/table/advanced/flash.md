@@ -35,7 +35,7 @@ registerFeature(useFlash);
 | `tree-node` / `expand` / `dragRow` 열 | Vue 템플릿으로 폴백 |
 | `scrollRowByRow` | Vue 템플릿으로 폴백 |
 | `fixedMode && headless && virtual` | Vue 템플릿으로 폴백 |
-| Vue 2.7 `customCell` | Vue 템플릿으로 폴백 (Vue 2.7에는 `render` API 없음) |
+| Vue 2.7 | Vue 템플릿으로 폴백 (Vue 3 `render` API 없음) |
 
 그 외 기능(고정 열, 셀 병합, `virtualX`, `autoRowHeight`, 영역 선택, 정렬/필터, 강조, 열 너비 조절 등)은 기존 동작과 DOM 계약을 유지합니다.
 

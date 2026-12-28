@@ -35,7 +35,7 @@ registerFeature(useFlash);
 | 树形 `tree-node` / 展开 `expand` / 拖拽行 `dragRow` | 自动回退 Vue 模板 |
 | `scrollRowByRow` | 自动回退 Vue 模板 |
 | `fixedMode && headless && virtual` | 自动回退 Vue 模板 |
-| Vue 2.7 的 `customCell` | 自动回退 Vue 模板（Vue 2.7 无 `render` API） |
+| Vue 2.7 | 自动回退 Vue 模板（无 Vue 3 `render` API） |
 
 其余功能（固定列、合并单元格、`virtualX`、`autoRowHeight`、区域选取、排序/筛选、高亮、列宽调整等）仍沿用既有 DOM 契约，不需要业务代码改动。
 

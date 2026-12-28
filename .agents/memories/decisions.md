@@ -253,7 +253,7 @@ Vite 生产构建的临时原型测得，仅使用基础表格时，按需注册
 
 ---
 
-## 2026-12-22 prop 重命名：`flash` → `flash`
+## 2026-12-22 prop 重命名：`domBody` → `flash`
 
 公开 prop 由 `domBody` 重命名为 `flash`（默认仍为 false），用于开启 DOM tbody 渲染 feature；同步更新 `StkTable.vue`、feature 实现、registerFeature stub、文档/四语言 API、llms、测试与基准脚本。随后 feature hook 由 `useDomBody` 重命名为 `useFlash`，内部类型/标识统一为 `Flash*` / `flashEnabled` / `flashTbodyRef`，文档页及路由由 `table/advanced/dom-body` 改为 `table/advanced/flash`。
 

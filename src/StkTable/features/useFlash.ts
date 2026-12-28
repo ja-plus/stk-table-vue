@@ -3,6 +3,7 @@ import type { ComputedRef, Ref } from 'vue';
 import * as VueRuntime from 'vue';
 import { STK_TABLE_INSTANCE_KEY } from '../context';
 import type { PrivateRowDT, PrivateStkTableColumn } from '../types';
+import { stringifyCellText } from '../utils/cellText';
 import { MY_FN_NAME } from './const';
 
 type AttrValue = string | number | boolean | null | undefined;
@@ -476,19 +477,6 @@ interface FlashRowCacheEntry {
     trDesc: FlashTrDesc;
 }
 
-function flashDisplayText(value: any) {
-    if (typeof value === 'string') return value;
-    if (value == null) return '';
-    if (Array.isArray(value) || (typeof value === 'object' && (typeof value.toString !== 'function' || value.toString === Object.prototype.toString))) {
-        try {
-            return JSON.stringify(value, null, 2);
-        } catch {
-            return String(value);
-        }
-    }
-    return String(value);
-}
-
 function trAttrsEqual(a: any, b: any) {
     return (
         a.id === b.id &&
@@ -503,8 +491,9 @@ function trAttrsEqual(a: any, b: any) {
  * useFlash：DOM tbody 渲染 feature（可选注册）。
  *
  * 默认不启用：需要 registerFeature(useFlash) 且传入 props.flash=true。
- * 保持原有 Vue 模板（vnode）tbody 路径不变；支持纯文本 / seq / Vue 3 customCell 列，
+ * 保持原有 Vue 模板（vnode）tbody 路径不变；支持纯文本 / seq / customCell 列，
  * 树形、展开、拖拽行、scrollRowByRow 等其余特性自动回退模板路径。
+ * 仅支持 Vue 3：缺少 render API（Vue 2.7）时整体回退模板路径。
  */
 function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
     const tbodyRef = ref<HTMLTableSectionElement>();
@@ -522,12 +511,11 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
     })();
 
     const enabled = computed(() => {
-        if (!ctx.props.flash) return false;
+        // Flash 依赖 Vue 3 的 render API；Vue 2.7 整体回退模板路径
+        if (!ctx.props.flash || !canRenderCustomCell) return false;
         const cols = ctx.tableHeaderLast.value;
         for (let i = 0; i < cols.length; i++) {
             const col = cols[i];
-            // 自定义单元格通过 Vue render 挂载到 td；Vue 2.7 无 render API，回退模板
-            if (col.customCell && !canRenderCustomCell) return false;
             if (col.type && col.type !== 'seq') return false;
         }
         if (ctx.props.scrollRowByRow) return false;
@@ -627,7 +615,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                     tabindex: '-1',
                     // 虚拟滚动下 title 由悬浮事件按需写入，避免复用行滚动时每帧改写 title 触发 style recalc
                     title: ctx.virtual_on.value ? void 0 : value ? String(value) : '',
-                    text: value != null ? flashDisplayText(value) : flashDisplayText(emptyFn(col, row)),
+                    text: value != null ? stringifyCellText(value) : stringifyCellText(emptyFn(col, row)),
                 };
             } else {
                 content = {
