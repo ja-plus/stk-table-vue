@@ -227,7 +227,11 @@
                                 </div>
                             </td>
                             <template v-else>
-                                <td v-if="virtualX_on" class="vt-x-left"></td>
+                                <td
+                                    v-if="virtualX_on"
+                                    class="vt-x-left"
+                                    :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
+                                ></td>
                                 <template
                                     v-for="(col, _colIdx) in getBodyColumns(item.row, item.rowIndex)"
                                     :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : col.__VT_PH__ ? `ph-${_colIdx}` : colKeyGen(col)"
@@ -258,14 +262,12 @@
                                         />
                                         <div
                                             v-else-if="!col.type"
-                                            v-cell-text="item.row && item.row[col.dataIndex] != null ? item.row[col.dataIndex] : getEmptyCellText(col, item.row)"
+                                            v-cell-text="getCellText(item.row, col)"
                                             class="table-cell-wrapper"
                                             tabindex="-1"
                                             :title="virtual_on ? void 0 : item.row[col.dataIndex] || ''"
                                         >
-                                            <template v-if="isServer">{{
-                                                item.row && item.row[col.dataIndex] != null ? item.row[col.dataIndex] : getEmptyCellText(col, item.row)
-                                            }}</template>
+                                            <template v-if="isServer">{{ getCellText(item.row, col) }}</template>
                                         </div>
                                         <div v-else-if="col.type === 'seq'" class="table-cell-wrapper" tabindex="-1">
                                             {{ (props.seqConfig.startIndex || 0) + getAbsoluteRowIndex(item.rowIndex) + 1 }}
@@ -296,7 +298,11 @@
                                         </div>
                                     </td>
                                 </template>
-                                <td v-if="virtualX_on" class="vt-x-right"></td>
+                                <td
+                                    v-if="virtualX_on"
+                                    class="vt-x-right"
+                                    :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"
+                                ></td>
                             </template>
                         </tr>
                         <tr
@@ -340,7 +346,7 @@
 
 <!-- Vue 2.7 compatible: add component name -->
 <script lang="ts">
-import { vCellText } from './utils/cellText';
+import { vCellText, stringifyCellText } from './utils/cellText';
 
 export default {
     name: 'StkTable',
@@ -955,6 +961,15 @@ const getEmptyCellText = computed(() => {
         return (col: StkTableColumn<DT>, row: DT) => emptyCellText({ row, col });
     }
 });
+
+/**
+ * 普通单元格显示文本：在渲染阶段完成序列化，让对象值的嵌套属性也进入响应式依赖追踪，
+ * 指令只负责复用 Text 节点写入最终字符串。
+ */
+function getCellText(row: DT | null | undefined, col: StkTableColumn<DT>) {
+    const value = row && row[col.dataIndex] != null ? row[col.dataIndex] : getEmptyCellText.value(col, row as DT);
+    return stringifyCellText(value);
+}
 
 /** scroll-row-by-row total-height */
 const SRBRTotalHeight = computed(() => {

@@ -5,10 +5,14 @@
  */
 type CellTextBinding = { value: unknown; oldValue?: unknown };
 
-function stringifyCellText(value: unknown): string {
+export function stringifyCellText(value: unknown): string {
     if (value == null) return '';
     if (typeof value === 'string') return value;
-    if (typeof value === 'object') {
+    if (
+        Array.isArray(value) ||
+        (typeof value === 'object' &&
+            (typeof (value as any).toString !== 'function' || (value as any).toString === Object.prototype.toString))
+    ) {
         try {
             return JSON.stringify(value, null, 2);
         } catch {
@@ -35,14 +39,13 @@ function mountCellText(el: HTMLElement, binding: CellTextBinding) {
 
 function updateCellText(el: HTMLElement, binding: CellTextBinding) {
     if (binding.value === binding.oldValue) return;
-    const value = binding.value;
-    const text = stringifyCellText(value);
+    const text = stringifyCellText(binding.value);
     let node = (el as any).__vtTextNode as Text | undefined;
-    // 复杂对象若显示文本变化，走 textContent 兜底后刷新节点引用
-    if (!node || node.parentNode !== el || (typeof value === 'object' && value !== null && node.nodeValue !== text)) {
-        el.textContent = text;
-        node = (el.firstChild as Text | null) || void 0;
+    if (!node || node.parentNode !== el) {
+        el.textContent = '';
+        node = document.createTextNode(text);
         (el as any).__vtTextNode = node;
+        el.appendChild(node);
         return;
     }
     if (node.nodeValue !== text) node.nodeValue = text;

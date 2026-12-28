@@ -1,4 +1,4 @@
-import { computed, getCurrentInstance, h, isReactive, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { computed, getCurrentInstance, h, isReactive, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import * as VueRuntime from 'vue';
 import { STK_TABLE_INSTANCE_KEY } from '../context';
@@ -265,6 +265,13 @@ function disposeRow(record: RowRecord, options: FlashRendererOptions) {
 function reuseRow(record: RowRecord, desc: FlashTrDesc, options: FlashRendererOptions) {
     record.kind = desc.kind === 'data' ? 'data' : 'static';
     patchAttrs(record.el, record.attrs, desc.attrs);
+    // 悬浮时按需写入的 title 不在描述模型里：复用槽位前清理并失效 meta，避免残留到新行
+    for (const cell of record.cells.values()) {
+        if (cell.contentEl) {
+            cell.contentEl.removeAttribute('title');
+            cell.contentMeta = void 0;
+        }
+    }
     syncCells(record.el, record, desc.cells, options);
     record.lastDesc = desc;
     record.cellsArr = desc.cells;
@@ -523,6 +530,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             if (col.customCell && !canRenderCustomCell) return false;
             if (col.type && col.type !== 'seq') return false;
         }
+        if (ctx.props.scrollRowByRow) return false;
         if (ctx.isSRBRActive.value) return false;
         // 固定模式 + 无表头时 padding-top 行需要真实 td 撑列宽，交回模板处理
         if (ctx.props.fixedMode && ctx.props.headless && ctx.virtual_on.value && !ctx.isExperimentalScrollY.value) return false;
@@ -532,6 +540,21 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
     const flashRowCache = new Map<string | number, FlashRowCacheEntry>();
     let flashStaticCache = new Map<string | number, FlashTrDesc>();
     let lastDataSourceCopy: any;
+
+    function clearFlashRowCache() {
+        for (const entry of flashRowCache.values()) entry.scope.stop();
+        flashRowCache.clear();
+    }
+
+    function clearFlashCaches() {
+        clearFlashRowCache();
+        flashStaticCache.clear();
+        lastDataSourceCopy = void 0;
+    }
+
+    watch(enabled, value => {
+        if (!value) clearFlashCaches();
+    });
 
     function buildFlashCells(
         row: any,
@@ -645,8 +668,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             }
         }
         if (!canCacheRows) {
-            for (const entry of flashRowCache.values()) entry.scope.stop();
-            flashRowCache.clear();
+            clearFlashRowCache();
         }
 
         const nextStaticCache = new Map<string | number, FlashTrDesc>();
@@ -799,8 +821,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
     });
 
     onBeforeUnmount(() => {
-        for (const entry of flashRowCache.values()) entry.scope.stop();
-        flashRowCache.clear();
+        clearFlashCaches();
     });
 
     return { enabled, tbodyRef };

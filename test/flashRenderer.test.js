@@ -405,4 +405,41 @@ describe('DOM tbody renderer', () => {
         await nextTick();
         expect(unmounted).toBeGreaterThan(0);
     });
+
+    test('复用行槽位不会把上一行 hover 写入的 title 残留到新行', async () => {
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },
+        });
+        mockContainerHeight(wrapper, 300);
+        await nextTick();
+        const cell = wrapper.find('tbody tr[data-row-key="0"] td[data-col-key="name"]');
+        await cell.trigger('mouseover');
+        await nextTick();
+        expect(cell.find('.table-cell-wrapper').attributes('title')).toBe('name-0');
+
+        await scrollYTo(wrapper, 5 * ROW_HEIGHT);
+        wrapper.findAll('tbody tr[data-row-key]').forEach(tr => {
+            const key = tr.attributes('data-row-key');
+            const title = tr.find('td[data-col-key="name"] .table-cell-wrapper').attributes('title');
+            if (title !== undefined) expect(title, `row ${key} title`).toBe(`name-${key}`);
+        });
+        wrapper.unmount();
+    });
+
+    test('scrollRowByRow 开启时始终回退模板路径', async () => {
+        const wrapper = mount(StkTable, {
+            props: {
+                rowKey: 'id',
+                flash: true,
+                virtual: true,
+                scrollRowByRow: 'scrollbar',
+                columns,
+                dataSource: makeData(30),
+                rowHeight: ROW_HEIGHT,
+            },
+        });
+        await nextTick();
+        expect(wrapper.vm.$.setupState.flashEnabled).toBe(false);
+        wrapper.unmount();
+    });
 });
