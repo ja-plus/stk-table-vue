@@ -450,6 +450,26 @@ describe('DOM tbody renderer', () => {
         wrapper.unmount();
     });
 
+    test('虚拟滚动下悬浮单元格数据更新后 title 同步刷新', async () => {
+        const rows = reactive(makeData(100));
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: rows, rowHeight: ROW_HEIGHT },
+        });
+        mockContainerHeight(wrapper, 300);
+        await nextTick();
+        const cell = wrapper.find('tbody tr[data-row-key="0"] td[data-col-key="name"]');
+        await cell.trigger('mouseover');
+        await nextTick();
+        const wrapperEl = cell.get('.table-cell-wrapper');
+        expect(wrapperEl.attributes('title')).toBe('name-0');
+
+        rows[0].name = 'updated-0';
+        await nextTick();
+        expect(wrapperEl.text()).toBe('updated-0');
+        expect(wrapperEl.attributes('title')).toBe('updated-0');
+        wrapper.unmount();
+    });
+
     test('向下滚动一行只移动进入窗口的行槽位', async () => {
         const wrapper = mount(StkTable, {
             props: { rowKey: 'id', flash: true, virtual: true, columns, dataSource: makeData(200), rowHeight: ROW_HEIGHT },

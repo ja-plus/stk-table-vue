@@ -388,7 +388,7 @@ export default {
  *
  * @author japlus
  */
-import { computed, getCurrentInstance, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
+import { computed, getCurrentInstance, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch, watchEffect } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import PlainBodyRow from './components/PlainBodyRow.vue';
@@ -904,6 +904,16 @@ const currentSelectedCellKey = ref<string | undefined>();
 let currentHoverRow: DT | null = null;
 /** 当前hover的行的key */
 const currentHoverRowKey = ref<UniqKey | null>(null);
+
+interface HoverTitleTarget {
+    row: DT;
+    col: StkTableColumn<DT>;
+    wrapper: HTMLElement;
+    rowKey: string | undefined;
+    colKey: string | undefined;
+}
+/** 虚拟滚动下按需写入 title 的当前悬浮单元格；仅跟踪这一个单元格，数据/窗口变化时同步刷新 */
+const hoverTitleTarget = shallowRef<HoverTitleTarget | null>(null);
 /** 当前hover的列的key */
 // const currentColHoverKey = ref(null);
 
@@ -2046,6 +2056,24 @@ function onHeaderCellKeydown(e: KeyboardEvent, col: StkTableColumn<DT>) {
     onColumnSort(col);
 }
 
+watchEffect(() => {
+    const target = hoverTitleTarget.value;
+    if (!target) return;
+    // 订阅数据源替换（非响应式行）与渲染窗口变化（行/列 DOM 槽位复用）
+    void dataSourceCopy.value;
+    void bodyRenderItems.value;
+    const { row, col, wrapper, rowKey, colKey } = target;
+    const td = wrapper.closest('td');
+    const tr = td?.closest('tr');
+    // 槽位已复用给其他行/列或已卸载时清理残留 title，待下次 hover 重新写入
+    if (!td || !tr || td.dataset.colKey !== colKey || tr.dataset.rowKey !== rowKey) {
+        if (wrapper.hasAttribute('title')) wrapper.removeAttribute('title');
+        return;
+    }
+    const title = String((row as any)[col.dataIndex] || '');
+    if (wrapper.title !== title) wrapper.title = title;
+});
+
 /**
  * Delegated mouseover on tbody: emits cell-mouseover, and simulates cell-mouseenter
  * by checking if relatedTarget is outside the current td.
@@ -2055,11 +2083,20 @@ function onCellMouseOver(e: MouseEvent) {
     if (!td) return;
     const { row, col } = getCellEventData(e);
     // 虚拟滚动下 simple cell 的 title 改为悬浮时按需写入，避免复用行滚动时每帧更新上百个 title 属性触发 style recalc
-    if (virtual_on.value && row && col && !col.customCell) {
+    // PlainBodyRow 模板已直接绑定 title，保持原有响应式更新，不走延迟写入
+    const isPlainBodyRow = !flashEnabled.value && plainBodyCells.value && isReactive(row) && !(row as any).__EXP_R__;
+    if (virtual_on.value && row && col && !col.customCell && !col.type && !isPlainBodyRow) {
         const wrapper = td.firstElementChild as HTMLElement | null;
         if (wrapper && wrapper.classList.contains('table-cell-wrapper')) {
-            const title = (row as any)[col.dataIndex] || '';
+            const title = String((row as any)[col.dataIndex] || '');
             if (wrapper.title !== title) wrapper.title = title;
+            hoverTitleTarget.value = {
+                row,
+                col,
+                wrapper,
+                rowKey: getClosestTr(td)?.dataset.rowKey,
+                colKey: td.dataset.colKey,
+            };
         }
     }
     emits('cell-mouseover', e, row, col);
@@ -2082,6 +2119,11 @@ function onTbodyMouseOut(e: MouseEvent) {
     // Cell mouseleave
     const td = getClosestTd(target);
     if (td && (!related || !td.contains(related))) {
+        const hovered = hoverTitleTarget.value;
+        if (hovered && td.contains(hovered.wrapper)) {
+            hovered.wrapper.removeAttribute('title');
+            hoverTitleTarget.value = null;
+        }
         const { row, col } = getCellEventData(e);
         emits('cell-mouseleave', e, row, col);
     }
