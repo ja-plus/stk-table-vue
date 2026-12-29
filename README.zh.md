@@ -39,7 +39,7 @@
 
 | ⚡ 虚拟滚动 | 🧱 原生 `<table>` | 🪶 零运行时依赖 |
 | --- | --- | --- |
-| X / Y 轴双向虚拟滚动、不等高行高、多级表头，数万行依然流畅。 | 固定列与固定表头基于 CSS `sticky`，不依赖 canvas，没有布局 hack。 | 只依赖 Vue，样式在入口自动注入。 |
+| X / Y 轴双向虚拟滚动、不等高行高、多级表头，数万行依然流畅。 | 固定列与固定表头基于 CSS `sticky`，不依赖 canvas，没有布局 hack。 | 只依赖 Vue，需在应用中引入一次样式。 |
 
 ## 🚀 特性
 
@@ -83,6 +83,7 @@ npm install stk-table-vue
 ```vue
 <script setup>
 import { StkTable } from 'stk-table-vue';
+import 'stk-table-vue/lib/style.css';
 import { ref } from 'vue';
 
 const columns = [

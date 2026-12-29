@@ -1,4 +1,10 @@
 
+## 1.4.0-beta.3
+* Bugfix
+  - fix: prevent empty stripe rows from stretching columns and hiding content during vertical scrolling with `virtualX`, in both the template and Flash renderers.
+  - fix: keep body cells aligned with headers across extended `colspan` ranges so `virtualX` tables retain their width when scrolling.
+  - fix: avoid the deprecated `onChange` listener on Naive UI checkboxes that use `update:checked`.
+
 ## 1.4.0-beta.2
 * Optimize
   - perf: improve fixed-height vertical-only Flash scrolling with native scrollbars, and fill the row window early when a fast scroll would expose missing rows.

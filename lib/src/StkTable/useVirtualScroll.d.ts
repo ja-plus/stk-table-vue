@@ -71,9 +71,12 @@ mergeCellsCache: MergeCellsCache): readonly [ShallowRef<VirtualScrollStore, Virt
     prefix: PrivateStkTableColumn<PrivateRowDT>[];
     leftExpand: PrivateStkTableColumn<PrivateRowDT>[];
     viewport: PrivateStkTableColumn<PrivateRowDT>[];
+    rightExpand: PrivateStkTableColumn<PrivateRowDT>[];
     suffix: PrivateStkTableColumn<PrivateRowDT>[];
     /** leftExpand 起始的绝对叶子列索引（mergeCells 缓存键用） */
     leftExpandStart: number;
+    /** rightExpand 起始的绝对叶子列索引（mergeCells 缓存键用） */
+    rightExpandStart: number;
 } | null>, () => {
     mapSize: number;
     mapKeys: string[];

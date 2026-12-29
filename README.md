@@ -39,7 +39,7 @@
 
 | ⚡ Virtual scrolling | 🧱 Native `<table>` | 🪶 Zero runtime dependencies |
 | --- | --- | --- |
-| Both X &amp; Y axes, uneven row heights, multi-level header — tens of thousands of rows stay smooth. | Fixed columns &amp; fixed header are plain CSS `sticky`, no canvas, no layout hacks. | Nothing but Vue. Styles are injected automatically on import. |
+| Both X &amp; Y axes, uneven row heights, multi-level header — tens of thousands of rows stay smooth. | Fixed columns &amp; fixed header are plain CSS `sticky`, no canvas, no layout hacks. | Only Vue is required. Import the stylesheet once in your app. |
 
 ## 🚀 Features
 
@@ -83,6 +83,7 @@ npm install stk-table-vue
 ```vue
 <script setup>
 import { StkTable } from 'stk-table-vue';
+import 'stk-table-vue/lib/style.css';
 import { ref } from 'vue';
 
 const columns = [

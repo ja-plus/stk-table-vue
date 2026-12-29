@@ -1,7 +1,7 @@
 # stk-table-vue — AI 速查手册（llms.txt）
 
 <!-- Version 必须与 package.json 的 version 保持一致；发版时手动更新本行 -->
-Version: 1.4.0-beta.2
+Version: 1.4.0-beta.3
 Docs: https://ja-plus.github.io/stk-table-vue/ （中/英/日/韩；每页存在同名 .md，可直接 WebFetch，例：`/main/api/expose.md`）
 Repo: https://github.com/ja-plus/stk-table-vue
 本文件权威来源：`src/StkTable/types/index.ts`（类型）+ `src/StkTable/StkTable.vue`（props/emits/expose）。三者不一致时以源码为准，并请反馈。
@@ -11,7 +11,7 @@ Repo: https://github.com/ja-plus/stk-table-vue
 1. 学 API **只读本文件**。不要通过阅读 `src/StkTable/StkTable.vue`（约 2400 行）或 `lib/stk-table-vue.js` 反推用法。
 2. 需要本文件没覆盖的细节 → 按第 11 节的「主题 → 文档 URL」表去 fetch 单个 .md 页，**不要** fetch `llms-full.txt`（约 590KB，会挤爆上下文）。
 3. 本文件版本号与所装包版本严格一致。若项目版本不同，先确认 `package.json` 里的版本，再决定信任程度。
-4. 零运行时依赖，只需 `import { StkTable } from 'stk-table-vue'`；样式已在入口自动注入，**不要**再 `import 'stk-table-vue/lib/style.css'`。
+4. 只依赖 Vue，需在应用中引入一次 `import 'stk-table-vue/lib/style.css'`，否则滚动和布局会异常。
 5. 泛型约定：`T` / `DT` 都代表数据行类型（`dataSource` 的元素）。
 6. 私有字段一律以 `__` 开头（`__R_K__`、`__EXP__`、`__T_LV__`、`__W__` 等），`@private`，业务代码禁止读写。
 7. 命名歧义：本文是**包内** llms.txt（版本与本包一致）。站点还有一个 `https://ja-plus.github.io/stk-table-vue/llms.txt`（文档站目录清单，**总是最新版**），两者不同，对照版本时别拿错。
@@ -21,6 +21,7 @@ Repo: https://github.com/ja-plus/stk-table-vue
 ```vue
 <script setup>
 import { StkTable } from 'stk-table-vue';
+import 'stk-table-vue/lib/style.css';
 import { ref } from 'vue';
 
 const tableRef = ref();
