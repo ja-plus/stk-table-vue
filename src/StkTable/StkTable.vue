@@ -1781,10 +1781,7 @@ function hasRenderableBodyCells(row: PrivateRowDT | null | undefined, rowIndex: 
 
 /**
  * 超长 colspan 优化：收缩修正扩展区域（virtualX_expandColSegments）内的行渲染列列表。
- * - 左扩展区：colspan/rowspan 锚点单元格保留真实渲染（否则行列占位断裂）；
- *   被覆盖单元格照旧不渲染（槽位由跨越它的单元格占用）；其余连续普通单元格
- *   合并为单个 colspan 占位 td（fixed 布局下恰好占用相同列槽位，保持对齐）；
- * - 右扩展区：完全不渲染（均在可视视口外，不影响可视单元格对齐）。
+ * 左右扩展区均保留合并锚点，跳过被覆盖的单元格，连续普通列用 colspan 占位，保持与表头对齐。
  */
 function buildExpandColumns(
     row: PrivateRowDT,
@@ -1802,21 +1799,22 @@ function buildExpandColumns(
     const { prefix, leftExpand, viewport, rightExpand, suffix, leftExpandStart, rightExpandStart } = segments;
     const result: (PrivateStkTableColumn<PrivateRowDT> | { __VT_PH__: number })[] = prefix.slice();
 
-    if (leftExpand.length) {
-        const hiddenSet = hiddenCellMap.value ? hiddenCellMap.value[rowKeyGen(row)] : void 0;
-        const colKeyGenValue = colKeyGen.value;
-        const absRowIndex = (virtual_on.value ? virtualScroll.value.startIndex : 0) + rowIndex;
+    const hiddenSet = hiddenCellMap.value?.[rowKeyGen(row)];
+    const colKeyGenValue = colKeyGen.value;
+    const absRowIndex = (virtual_on.value ? virtualScroll.value.startIndex : 0) + rowIndex;
+
+    function appendExpandColumns(columns: PrivateStkTableColumn<PrivateRowDT>[], start: number) {
         let run = 0;
-        for (let i = 0; i < leftExpand.length; i++) {
-            const col = leftExpand[i];
+        for (let i = 0; i < columns.length; i++) {
+            const col = columns[i];
             // 被覆盖单元格：不渲染 td（槽位由上方/左侧的跨越单元格占用）
             if (hiddenSet && hiddenSet.has(colKeyGenValue(col))) continue;
             // 锚点单元格（colspan/rowspan > 1）必须真实渲染，不能占位替代
             if (col.mergeCells) {
-                const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, col.__LF_S__ ?? leftExpandStart + i);
+                const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, col.__LF_S__ ?? start + i);
                 if (colspan > 1 || rowspan > 1) {
                     if (run > 0) {
-                        result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
+                        result.push({ __VT_PH__: run });
                         run = 0;
                     }
                     result.push(col);
@@ -1825,38 +1823,12 @@ function buildExpandColumns(
             }
             run++;
         }
-        if (run > 0) result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
+        if (run > 0) result.push({ __VT_PH__: run });
     }
 
+    appendExpandColumns(leftExpand, leftExpandStart);
     result.push(...viewport);
-
-    if (rightExpand.length) {
-        const hiddenSet = hiddenCellMap.value ? hiddenCellMap.value[rowKeyGen(row)] : void 0;
-        const colKeyGenValue = colKeyGen.value;
-        const absRowIndex = (virtual_on.value ? virtualScroll.value.startIndex : 0) + rowIndex;
-        let run = 0;
-        for (let i = 0; i < rightExpand.length; i++) {
-            const col = rightExpand[i];
-            // 被覆盖单元格：不渲染 td（槽位由上方/左侧的跨越单元格占用）
-            if (hiddenSet && hiddenSet.has(colKeyGenValue(col))) continue;
-            // 扩展区内的合并锚点必须真实渲染，否则其 colspan/rowspan 会丢失、整行列槽位错位；
-            // 其余普通列用占位 td 凑齐列槽位数，保持与表头列数一致（避免 auto layout 列宽暴涨）
-            if (col.mergeCells) {
-                const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, col.__LF_S__ ?? rightExpandStart + i);
-                if (colspan > 1 || rowspan > 1) {
-                    if (run > 0) {
-                        result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
-                        run = 0;
-                    }
-                    result.push(col);
-                    continue;
-                }
-            }
-            run++;
-        }
-        if (run > 0) result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
-    }
-
+    appendExpandColumns(rightExpand, rightExpandStart);
     result.push(...suffix);
     return result;
 }
