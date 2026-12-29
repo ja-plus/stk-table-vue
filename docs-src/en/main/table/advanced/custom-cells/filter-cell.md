@@ -31,6 +31,15 @@ Set `autoOptions: true`, and Filter will automatically extract unique values fro
 `autoOptions` caches the extracted results. When the `props.dataSource` reference changes (e.g., in `sort-remote` scenarios where the parent passes filtered data back as `dataSource`), the cache is cleared and options are re-extracted from the new data the next time the dropdown opens, which may result in fewer options. Use the `options` parameter with a fixed list to keep options stable.
 :::
 
+### Default Matching Rules
+
+When no custom `filter` is provided, the component compares cell values and selected values as follows:
+
+* Values are matched with strict equality (`===`) first; empty strings, whitespace-only strings, booleans, arrays, and objects are not implicitly coerced.
+* The only implicit conversion kept is between a `number` and a numeric string, e.g. `1` matches `'1'` or `'01'`, and `0` matches `'0'`. Whitespace-only strings are not treated as numeric strings.
+* Arrays and objects are matched by reference (`autoOptions` uses the original values from the data).
+* Use `filter` when you need different matching logic.
+
 ### Custom Filter Logic
 
 You can customize the filter logic via the `filter` parameter:
