@@ -638,11 +638,16 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             cells.push({ key: colKeyFn(col), attrs, content });
         }
         if (virtualX) {
-            const offsetRight = ctx.virtualX_offsetRight.value;
-            cells.push({
-                key: '__dom_vt_x_right__',
-                attrs: { class: 'vt-x-right', style: `min-width:${offsetRight}px;width:${offsetRight}px` },
-            });
+            // 空行（如视口上方保留行）不保留左右占位 td，避免占错列槽位撑宽表格
+            if (cells.length > 1) {
+                const offsetRight = ctx.virtualX_offsetRight.value;
+                cells.push({
+                    key: '__dom_vt_x_right__',
+                    attrs: { class: 'vt-x-right', style: `min-width:${offsetRight}px;width:${offsetRight}px` },
+                });
+            } else {
+                cells.length = 0;
+            }
         }
         return { cells, values, valueCols, valueSnapshots };
     }

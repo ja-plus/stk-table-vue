@@ -226,7 +226,7 @@
                                     </slot>
                                 </div>
                             </td>
-                            <template v-else>
+                            <template v-else-if="hasRenderableBodyCells(item.row, item.rowIndex)">
                                 <td
                                     v-if="virtualX_on"
                                     class="vt-x-left"
@@ -1762,6 +1762,21 @@ function getBodyColumns(row: PrivateRowDT | null | undefined, rowIndex: number):
     const segments = virtualX_expandColSegments.value;
     if (!segments) return virtualX_columnPart.value;
     return buildExpandColumns(row, rowIndex, segments) as PrivateStkTableColumn<PrivateRowDT>[];
+}
+
+/**
+ * 行内是否存在实际渲染的单元格（含 spacer/占位 td）。
+ * 全空行（如视口上方保留行）不能再渲染 vt-x-left/vt-x-right 占位 td：
+ * table auto layout 会把它们放进前两列，右占位宽度落入普通列导致列宽暴涨、表格内容被挤出视口。
+ */
+function hasRenderableBodyCells(row: PrivateRowDT | null | undefined, rowIndex: number): boolean {
+    const cols = getBodyColumns(row, rowIndex);
+    for (let i = 0; i < cols.length; i++) {
+        const col = cols[i];
+        if (col.__VT_C_SP__ || col.__VT_PH__) return true;
+        if (!shouldHideCell(row, col)) return true;
+    }
+    return false;
 }
 
 /**
