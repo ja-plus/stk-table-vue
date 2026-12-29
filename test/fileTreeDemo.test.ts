@@ -267,8 +267,9 @@ describe('文件管理树 demo', () => {
         await clickMenuItem(wrapper, 0, 'StkTable', '新建文件');
         const inputs = wrapper.findAll('input.file-tree__rename-input');
         expect(inputs.length).toBe(1);
-        // components 是文件夹仍排最前；文件内中文先于拉丁字母
-        expect(byName('StkTable').children?.map(it => it.name)).toEqual(['components', '新建文件', 'index.ts', 'StkTable.vue']);
+        // 文件夹始终在前，中英文文件名的相对顺序取决于运行环境的语言。
+        const files = ['index.ts', 'StkTable.vue', '新建文件'].sort((a, b) => a.localeCompare(b));
+        expect(byName('StkTable').children?.map(it => it.name)).toEqual(['components', ...files]);
         await inputs[0].setValue('a.vue');
         await inputs[0].trigger('keydown.enter');
         await flush();
