@@ -1,9 +1,14 @@
 
-## Unreleased
+## 1.4.0-beta.2
 * Optimize
   - perf: improve fixed-height vertical-only Flash scrolling with native scrollbars, and fill the row window early when a fast scroll would expose missing rows.
   - perf: Flash no longer injects the legacy `customCell` slots removed in 1.4.0, matching the template path. Vue can now skip updates for retained custom cells whose props are unchanged when the horizontal virtual window moves.
   - perf: new optional `useFlash` feature (register with `registerFeature(useFlash)` and pass `flash`) enables an imperative DOM tbody renderer for plain-text / `seq` / `customCell` columns, while the default Vue template (vnode) path stays unchanged. It incrementally reuses rows & cells and caches row descriptors; window changes no longer trigger a full component vnode re-render and scrolling DOM mutations drop to one row remove/add plus spacer height updates. Custom cells are mounted/updated with Vue 3 `render(vnode, td)` (Vue 2.7 falls back to the template path); tree/expand/dragRow columns and scrollRowByRow automatically fall back to the Vue template path. Built-in FilterCell / CheckboxCell now resolve the StkTable instance via `inject` as well as the parent chain. Non-virtual mount ~30% faster; non-virtual single-row updates ~3x faster; CPU-throttled 30-column scroll frame time ~35% lower; CPU-throttled customCell scroll/update task work ~60% lower.
+* Bugfix (filter)
+  - fix: distinguish empty cells from zero when filtering.
+  - fix: unify default filter value comparison (`1` still matches `'1'`, while empty strings, booleans, arrays and objects no longer coerce).
+* Bugfix (autoResize)
+  - fix: clear the pending `autoResize` debounce timer when the table unmounts, avoiding an uncaught error from accessing the cleared table container.
 
 ## 1.4.0
 * Breaking Changes (customCell)

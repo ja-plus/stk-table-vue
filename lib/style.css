@@ -1,6 +1,6 @@
 /**
  * name: stk-table-vue
- * version: v1.4.0-beta.1
+ * version: v1.4.0-beta.2
  * description: High performance realtime virtual table for vue3 and vue2.7
  * author: japlus
  * homepage: https://ja-plus.github.io/stk-table-vue/
@@ -227,6 +227,9 @@
   box-sizing:border-box;
   outline:none;
 }
+.stk-table.flash-virtual-y{
+  will-change:auto;
+}
 .stk-table:focus-visible{
   outline:2px solid var(--td-active-color);
 }
@@ -405,6 +408,7 @@
   overflow:hidden;
 }
 .stk-table.virtual{
+  overflow-anchor:none;
 }
 .stk-table.virtual .table-header-cell-wrapper{
   overflow:hidden;
@@ -559,6 +563,132 @@
 .stk-table .stk-table-main.fixed-mode{
   table-layout:fixed;
   flex:none;
+}
+.stk-table.flash-flex-row .stk-table-main{
+  display:block;
+  flex:none;
+  width:-moz-fit-content;
+  width:fit-content;
+  min-width:0;
+  max-width:none;
+  border-spacing:0;
+  border-collapse:separate;
+}
+.stk-table.flash-flex-row .stk-table-main thead,
+.stk-table.flash-flex-row .stk-table-main tbody{
+  display:block;
+}
+.stk-table.flash-flex-row .stk-table-main thead{
+  position:sticky;
+  top:0;
+  z-index:2;
+  width:-moz-max-content;
+  width:max-content;
+}
+.stk-table.flash-flex-row .stk-table-main tr{
+  display:flex;
+  width:-moz-max-content;
+  width:max-content;
+  box-sizing:border-box;
+}
+.stk-table.flash-flex-row .stk-table-main thead tr{
+  height:var(--header-row-height);
+}
+.stk-table.flash-flex-row .stk-table-main tbody tr{
+  height:var(--row-height);
+}
+.stk-table.flash-flex-row .stk-table-main th,
+.stk-table.flash-flex-row .stk-table-main td{
+  display:flex;
+  align-items:center;
+  flex:0 0 auto;
+  box-sizing:border-box;
+}
+.stk-table.flash-flex-row .stk-table-main th{
+  justify-content:center;
+}
+.stk-table.flash-flex-row .stk-table-main th.text-l{
+  justify-content:flex-start;
+}
+.stk-table.flash-flex-row .stk-table-main th.text-c{
+  justify-content:center;
+}
+.stk-table.flash-flex-row .stk-table-main th.text-r{
+  justify-content:flex-end;
+}
+.stk-table.flash-flex-row .stk-table-main th .table-header-cell-wrapper{
+  width:auto;
+}
+.stk-table.flash-flex-row .stk-table-main td > .table-cell-wrapper{
+  width:100%;
+}
+.stk-table.flash-flex-row .stk-table-main thead th{
+  position:relative;
+}
+.stk-table.flash-flex-row .stk-table-main thead th.fixed-cell{
+  position:sticky;
+}
+.stk-table.flash-flex-row .stk-table-main tr.padding-top-tr td{
+  display:none;
+}
+.stk-table.flash-flex-row.bordered{
+  --flash-border-right-color:var(--border-color);
+  --flash-border-bottom-color:var(--border-color);
+  --flash-border-left-color:var(--border-color);
+  --flash-border-top-color:var(--border-color);
+}
+.stk-table.flash-flex-row.bordered.bordered-h{
+  --flash-border-right-color:transparent;
+  --flash-border-left-color:transparent;
+}
+.stk-table.flash-flex-row.bordered.bordered-v{
+  --flash-border-bottom-color:transparent;
+  --flash-border-top-color:transparent;
+}
+.stk-table.flash-flex-row.bordered .stk-table-main th,
+.stk-table.flash-flex-row.bordered .stk-table-main td{
+  --flash-cell-border-shadow:inset calc(var(--border-width) * -1) 0 0 var(--flash-border-right-color), inset 0 calc(var(--border-width) * -1) 0 var(--flash-border-bottom-color);
+  background-image:none;
+  box-shadow:var(--flash-cell-border-shadow);
+}
+.stk-table.flash-flex-row.bordered .stk-table-main thead tr:first-child th{
+  --flash-cell-border-shadow:inset 0 var(--border-width) 0 var(--flash-border-top-color), inset calc(var(--border-width) * -1) 0 0 var(--flash-border-right-color), inset 0 calc(var(--border-width) * -1) 0 var(--flash-border-bottom-color);
+}
+.stk-table.flash-flex-row.bordered .stk-table-main th.fixed-cell--border-left,
+.stk-table.flash-flex-row.bordered .stk-table-main td.fixed-cell--border-left{
+  --flash-cell-border-shadow:inset var(--border-width) 0 0 var(--flash-border-left-color), inset calc(var(--border-width) * -1) 0 0 var(--flash-border-right-color), inset 0 calc(var(--border-width) * -1) 0 var(--flash-border-bottom-color);
+}
+.stk-table.flash-flex-row.bordered .stk-table-main thead tr:first-child th.fixed-cell--border-left{
+  --flash-cell-border-shadow:inset 0 var(--border-width) 0 var(--flash-border-top-color), inset var(--border-width) 0 0 var(--flash-border-left-color), inset calc(var(--border-width) * -1) 0 0 var(--flash-border-right-color), inset 0 calc(var(--border-width) * -1) 0 var(--flash-border-bottom-color);
+}
+.stk-table.flash-flex-row.bordered .stk-table-main .vt-x-left,
+.stk-table.flash-flex-row.bordered .stk-table-main .vt-x-right,
+.stk-table.flash-flex-row.bordered .stk-table-main .vt-x-spacer{
+  background-image:none !important;
+  box-shadow:none !important;
+}
+.stk-table.flash-flex-row.bordered.bordered-body-v .stk-tbody-main{
+  --flash-border-bottom-color:transparent;
+}
+.stk-table.flash-flex-row.bordered.bordered-body-h .stk-tbody-main{
+  --flash-border-right-color:transparent;
+  --flash-border-left-color:transparent;
+}
+.stk-table.flash-flex-row.bordered .stk-tbody-main tr.row-range-start td{
+  box-shadow:inset 0 2px 0 0 var(--rs-bc), var(--flash-cell-border-shadow);
+}
+.stk-table.flash-flex-row.bordered .stk-tbody-main tr.row-range-end td{
+  box-shadow:inset 0 -2px 0 0 var(--rs-bc), var(--flash-cell-border-shadow);
+}
+.stk-table.flash-flex-row.bordered.cell-hover .stk-tbody-main td:hover{
+  box-shadow:inset 0 0 0 2px var(--td-hover-color), var(--flash-cell-border-shadow);
+}
+.stk-table.flash-flex-row.bordered.cell-active .stk-tbody-main td.active{
+  box-shadow:inset 0 0 0 2px var(--td-active-color), var(--flash-cell-border-shadow);
+}
+.stk-table.flash-flex-row.bordered .stk-tbody-main td[data-cs-s]{
+  box-shadow:inset 0 0 0 0 var(--cs-bc), inset 0 0 0 0 var(--cs-bc), inset 0 0 0 0 var(--cs-bc), inset 0 0 0 0 var(--cs-bc), var(--flash-cell-border-shadow);
+  box-shadow:inset 0 var(--cs-t, 0) 0 0 var(--cs-bc), inset 0 var(--cs-b, 0) 0 0 var(--cs-bc), inset var(--cs-l, 0) 0 0 0 var(--cs-bc), inset var(--cs-r, 0) 0 0 0 var(--cs-bc), var(--flash-cell-border-shadow);
 }
 .stk-table .table-cell-wrapper{
   outline:none;

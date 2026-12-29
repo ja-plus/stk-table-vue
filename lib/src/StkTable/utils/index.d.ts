@@ -3,6 +3,12 @@ import { Order, SortConfig, SortOption, SortState, StkTableColumn, UniqKey } fro
 /** 是否空值 */
 export declare function isEmptyValue(val: any, isNumber?: boolean): boolean;
 /**
+ * 筛选时比较单元格值与选中值。
+ * - 优先严格相等：空字符串、纯空白字符串、布尔值、数组、对象不参与隐式类型转换
+ * - 仅保留 number 与数字字符串之间的宽松兼容（如 1 匹配 '1'、'01'），纯空白字符串不视为数字字符串
+ */
+export declare function filterValueEqual(cellValue: any, filterValue: any): boolean;
+/**
  * 对有序数组插入新数据
  *
  * 注意：不会改变原数组，返回新数组

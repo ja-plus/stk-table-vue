@@ -168,6 +168,12 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
      * 实验性功能配置
      */
     experimental?: ExperimentalConfig;
+    /**
+     * 使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。
+     * 需要先 `registerFeature(useFlash)`。默认 false 使用 Vue 模板（vnode）路径。
+     * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
+     */
+    flash?: boolean;
     /** 表格底部合计行数据 */
     footerData?: any[];
     /** 表格底部配置 */
@@ -229,6 +235,7 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     scrollRowByRow: boolean;
     scrollbar: boolean;
     experimental: () => {};
+    flash: boolean;
     footerConfig: () => {
         position: string;
     };
@@ -681,6 +688,12 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
      * 实验性功能配置
      */
     experimental?: ExperimentalConfig;
+    /**
+     * 使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。
+     * 需要先 `registerFeature(useFlash)`。默认 false 使用 Vue 模板（vnode）路径。
+     * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
+     */
+    flash?: boolean;
     /** 表格底部合计行数据 */
     footerData?: any[];
     /** 表格底部配置 */
@@ -742,6 +755,7 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     scrollRowByRow: boolean;
     scrollbar: boolean;
     experimental: () => {};
+    flash: boolean;
     footerConfig: () => {
         position: string;
     };
@@ -855,9 +869,29 @@ declare const _default: __VLS_WithTemplateSlots<import('vue').DefineComponent<im
     smoothScroll: boolean;
     scrollRowByRow: boolean | "scrollbar";
     experimental: ExperimentalConfig;
+    flash: boolean;
     footerData: any[];
     footerConfig: FooterConfig;
-}, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>, {
+}, {}, {}, {
+    cellText: {
+        beforeMount: (el: HTMLElement, binding: {
+            value: unknown;
+            oldValue?: unknown;
+        }) => void;
+        updated: (el: HTMLElement, binding: {
+            value: unknown;
+            oldValue?: unknown;
+        }) => void;
+        bind: (el: HTMLElement, binding: {
+            value: unknown;
+            oldValue?: unknown;
+        }) => void;
+        update: (el: HTMLElement, binding: {
+            value: unknown;
+            oldValue?: unknown;
+        }) => void;
+    };
+}, string, import('vue').ComponentProvideOptions, true, {}, any>, {
     tableHeader?(_: {
         col: PrivateStkTableColumn<PrivateRowDT>;
     }): any;

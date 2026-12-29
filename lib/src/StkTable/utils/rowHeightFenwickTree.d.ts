@@ -15,7 +15,9 @@ export declare class RowHeightFenwickTree {
     build(heights: ArrayLike<number>): void;
     /** 单点增量更新：第 index 行（0-based）高度变化 delta，O(log n) */
     add(index: number, delta: number): void;
-    /** 前 count 行的累计高度（前缀和），O(log n)；count 越界时钳制到 [0, size] */
+    /** 按树内记录的旧高度更新，避免动态预估值变化后增量失真 */
+    set(index: number, height: number): void;
+    /** 前 count 行的累计高度（前缀和），O(log n)；只计完整行，越界时钳制到 [0, size] */
     query(count: number): number;
     /**
      * 累计和下界查找（树上二分，O(log n)）：
