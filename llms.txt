@@ -263,7 +263,7 @@ areaSelection: {
 - `getSelectedArea()` → `{ rows, cols, ranges }`
 - `setAreaSelection(ranges?, { silent?, scrollToView? })` → `AreaSelectionRange[]`；range 形如 `{ begin: { row, col? }, end?: { row, col? } }`，`row`/`col` 可传索引或对象（行对象 / 列配置）
 - `clearSelectedArea()` / `copySelectedArea()` → `string`（TSV 文本，仅最后一个 range）
-- `setFilter(status | null, { remote?, silent? })` — `status: Record<colKey, { value: any[], filter?: fn }>`（Beta）
+- `setFilter(status | null, { remote?, silent? })` — `status: Record<colKey, { value: any[], filter?: fn }>`（Beta）；默认匹配为严格相等，仅保留 number 与数字字符串的宽松兼容（如 `1` 匹配 `'1'`/`'01'`），空串/纯空白/布尔/数组/对象不做隐式转换
 
 ## 7. 顶层导出
 

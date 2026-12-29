@@ -193,6 +193,7 @@ const dataSource = [{ id: 1, name: 'John', age: 32 }]
 - `clearSelectedArea()` / `copySelectedArea()`（返回 TSV 文本）
 ### 筛选
 - `setFilter(status\|null, {remote,silent})`
+- 默认匹配：严格相等；仅保留 number 与数字字符串的宽松兼容（如 `1` 匹配 `'1'`/`'01'`）；空串/纯空白/布尔/数组/对象不做隐式转换
 
 ---
 
