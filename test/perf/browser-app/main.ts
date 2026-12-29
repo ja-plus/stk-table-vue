@@ -14,6 +14,9 @@ interface ScenarioOpts {
     autoRowHeight?: boolean;
     fixedMode?: boolean;
     customCell?: boolean;
+    statefulCell?: boolean;
+    merge?: boolean;
+    stripe?: boolean;
     flash?: boolean;
 }
 
@@ -22,6 +25,15 @@ const SimpleCell = defineComponent({
     props: ['row', 'col', 'cellValue'],
     setup(props) {
         return () => h('div', { class: 'table-cell-wrapper' }, props.cellValue != null ? String(props.cellValue) : '');
+    },
+});
+
+// 仅等价性测试使用，点击计数用于检查换窗后保留单元格的实例状态。
+const CounterCell = defineComponent({
+    props: ['cellValue'],
+    setup(props) {
+        const clicks = shallowRef(0);
+        return () => h('button', { onClick: () => clicks.value++ }, `${props.cellValue}:${clicks.value}`);
     },
 });
 
@@ -36,6 +48,7 @@ declare global {
         __getRenderStats: () => { count: number; timeTotal: number };
         __readVirtualWindow: () => string;
         __updateOneRow: (index: number) => Promise<void>;
+        __setFlash: (enabled: boolean) => void;
     }
 }
 
@@ -52,6 +65,8 @@ function prepareScenario(opts: ScenarioOpts) {
         ...(i === 0 && opts.fixedLeft ? { fixed: 'left' as const } : {}),
         ...(i === opts.colCount - 1 && opts.fixedRight ? { fixed: 'right' as const } : {}),
         ...(opts.customCell ? { customCell: SimpleCell } : {}),
+        ...(opts.statefulCell && i === 0 ? { customCell: CounterCell } : {}),
+        ...(opts.merge && i === 2 ? { mergeCells: ({ row }: { row: { id: number } }) => row.id % 2 ? undefined : { colspan: 24 } } : {}),
     }));
 
     const data = Array.from({ length: opts.rowCount }, (_, i) => {
@@ -74,6 +89,8 @@ function buildApp(opts: ScenarioOpts) {
 
     // 实时更新场景：用 shallowRef 持有数据源，替换数组引用模拟业务侧 dataSource = [...]
     const dataSource = shallowRef(data);
+    const flash = shallowRef(opts.flash === true);
+    window.__setFlash = enabled => { flash.value = enabled; };
     window.__updateOneRow = async (index: number) => {
         const current = dataSource.value;
         if (index < 0 || index >= current.length) return;
@@ -94,7 +111,8 @@ function buildApp(opts: ScenarioOpts) {
                     scrollbar: opts.scrollbar ?? false,
                     autoRowHeight: opts.autoRowHeight ?? false,
                     fixedMode: opts.fixedMode ?? false,
-                    flash: opts.flash === true,
+                    flash: flash.value,
+                    stripe: opts.stripe ?? false,
                     columns: cols,
                     dataSource: dataSource.value,
                     rowHeight: 28,

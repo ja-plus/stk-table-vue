@@ -28,6 +28,8 @@
     "build": "vite build",
     "test": "vitest",
     "test:docs": "playwright test -c test/browser/playwright.config.mjs",
+    "test:flash": "node test/perf/domEquivalence.mjs",
+    "test:memory": "node test/perf/memory.mjs",
     "test:types": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p type-tests",
     "docs:dev": "vitepress dev docs-src",
     "docs:build": "npm run gen:filetree && vitepress build docs-src",
