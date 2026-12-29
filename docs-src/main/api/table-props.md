@@ -570,6 +570,24 @@ viewTransition?: boolean | {
 详见 [过渡动画](/main/table/advanced/view-transition)
 :::
 
+### flash
+
+使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。默认 `false` 使用原有 Vue 模板（vnode）路径；需要先注册 `useFlash` 功能。
+
+```ts
+flash?: boolean;
+```
+
+```ts
+import { registerFeature, useFlash } from 'stk-table-vue';
+registerFeature(useFlash);
+```
+
+支持纯文本 / `seq` / `customCell` 列；树形、展开、拖拽行、`scrollRowByRow` 等自动回退模板路径。
+
+详见 [Flash 渲染加速](/main/table/advanced/flash)。
+
+
 ### experimental
 
 实验性功能配置

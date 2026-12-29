@@ -373,7 +373,7 @@ function handleColSpan(v: boolean) {
         :empty-cell-text="({ row }: any) => (row._isChildren ? '' : '--')"
         :row-class-name="(row: DataType) => (row._isChildren ? 'child-row' : '')"
         :data-source="dataSource"
-        :footer-data="showFooter ? footerData : undefined"
+        :footer-data="showFooter ? footerData : void 0"
         @sort-change="handleSortChange"
         @scroll="handleScroll"
     ></StkTable>

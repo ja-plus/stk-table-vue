@@ -5,7 +5,7 @@ describe('formatNumber', () => {
     describe('空值与非数字', () => {
         it('null/undefined/空字符串返回默认占位符 --', () => {
             expect(formatNumber(null)).toBe('--');
-            expect(formatNumber(undefined)).toBe('--');
+            expect(formatNumber(void 0)).toBe('--');
             expect(formatNumber('')).toBe('--');
         });
         it('非数字字符串返回占位符', () => {

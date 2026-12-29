@@ -86,7 +86,7 @@ export function formatNumber(value: unknown, options: FormatNumberOptions = {}):
     } = options;
 
     // 空值判断（注意：Number('') === 0，必须先拦掉空字符串）
-    if (value === null || value === undefined || value === '') {
+    if (value === null || value === void 0 || value === '') {
         return placeholder;
     }
     const num = typeof value === 'number' ? value : Number(value);

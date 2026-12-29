@@ -96,8 +96,8 @@ function cellOf(wrapper: any, tableIndex: number, text: string) {
 async function fireDrag(el: any, type: string, init: { clientY?: number; cellHeight?: number } = {}) {
     const e = new Event(type, { bubbles: true, cancelable: true }) as any;
     e.dataTransfer = { setData: () => {}, dropEffect: '', effectAllowed: '' };
-    if (init.clientY !== undefined) e.clientY = init.clientY;
-    if (init.cellHeight !== undefined) {
+    if (init.clientY !== void 0) e.clientY = init.clientY;
+    if (init.cellHeight !== void 0) {
         // happy-dom 的 getBoundingClientRect 全是 0，按格子高度打桩以便计算上半 / 下半区
         el.getBoundingClientRect = () => ({ top: 0, height: init.cellHeight, left: 0, right: 100, bottom: init.cellHeight, width: 100 });
     }

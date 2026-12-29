@@ -231,3 +231,31 @@ test('混合自定义列和自动行高沿用通用行渲染', async () => {
         wrapper.unmount();
     }
 });
+
+test('带固定列：横向滚动未跨过固定列边界时不触发组件重渲染', async () => {
+    const cols = genColumns(8);
+    cols[0].fixed = 'left';
+    cols[7].fixed = 'right';
+
+    const wrapper = mount(StkTable, {
+        props: {
+            rowKey: 'id',
+            virtual: true,
+            columns: cols,
+            dataSource: data,
+            rowHeight: ROW_HEIGHT,
+        },
+    });
+
+    await wrapper.vm.$nextTick();
+
+    // 第一次滚到 100px：左固定列从未激活变为激活，阴影/固定集合变化，允许重渲染
+    await scrollXTo(wrapper, 100);
+
+    const getRenderCount = countRenders(wrapper);
+    // 继续滚动但未跨过新的固定列边界：三个固定列相关 ref 内容不变，不应重渲染
+    await scrollXTo(wrapper, 200);
+    await scrollXTo(wrapper, 300);
+
+    expect(getRenderCount()).toBe(0);
+});

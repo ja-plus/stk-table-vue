@@ -575,6 +575,24 @@ viewTransition?: boolean | {
 자세한 내용은 [View Transition 전환 애니메이션](/ko/main/table/advanced/view-transition)
 :::
 
+### flash
+
+명령형 DOM으로 tbody를 렌더링해 성능을 높입니다(실험적, Vue 3 전용). 기본값 `false`는 기존 Vue 템플릿(vnode) 경로를 유지하며, 사용 전에 `useFlash` 등록이 필요합니다.
+
+```ts
+flash?: boolean;
+```
+
+```ts
+import { registerFeature, useFlash } from 'stk-table-vue';
+registerFeature(useFlash);
+```
+
+일반 텍스트 / `seq` / `customCell` 열을 지원하며, 트리·펼침·행 드래그·`scrollRowByRow`는 자동으로 템플릿 경로로 폴백합니다.
+
+자세한 내용은 [Flash 렌더링 가속](/ko/main/table/advanced/flash)을 참고하세요.
+
+
 ### experimental
 
 실험적 기능 설정

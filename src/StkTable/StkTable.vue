@@ -7,6 +7,8 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
+            'flash-virtual-y': flashVirtualY,
+            'flash-flex-row': flashFlexRowLayout,
             light: props.theme === 'light',
             dark: props.theme === 'dark',
             headless,
@@ -33,7 +35,7 @@
         }"
         :tabindex="areaSelectionConfig.enabled || virtual_on ? 0 : void 0"
         :style="{
-            '--row-height': props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
+            '--row-height': flashEnabled ? rowHeightCss : props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
             '--header-row-height': props.headerRowHeight + 'px',
             '--footer-row-height': props.footerRowHeight + 'px',
             '--highlight-duration': props.highlightConfig.duration && props.highlightConfig.duration + 's',
@@ -160,6 +162,18 @@
                 </component>
 
                 <tbody
+                    v-if="flashEnabled"
+                    ref="flashTbodyRef"
+                    class="stk-tbody-main"
+                    :style="isExperimentalScrollY ? `transform:translateY(${virtualScroll.translateY}px)` : ''"
+                    @click="onCellClick"
+                    @mousedown="onCellMouseDown"
+                    @mouseover="onCellMouseOver"
+                    @mouseout="onTbodyMouseOut"
+                    @drop="onBodyDrop"
+                ></tbody>
+                <tbody
+                    v-else
                     class="stk-tbody-main"
                     :style="isExperimentalScrollY ? `transform:translateY(${virtualScroll.translateY}px)` : ''"
                     @click="onCellClick"
@@ -195,7 +209,7 @@
                          占位 tr 以 height: calc(var(--row-height) * 行数) 保持总高度，大 rowspan 场景显著减少 DOM 节点数 -->
                     <!-- key 必须在 template 上：v-for 模板含多个条件分支时子节点 key 不会提升到 Fragment，
                          会导致 Fragment 无 key 走 unkeyed diff，滚动时整行重建 -->
-                    <template v-for="item in bodyRenderItems" :key="item.key">
+                    <template v-for="item in bodyRenderItems" :key="item.domKey ?? item.key">
                         <PlainBodyRow
                             v-if="item.type === 'row' && plainBodyCells && isReactive(item.row) && !item.row.__EXP_R__"
                             v-bind="getTRProps(item.row, item.rowIndex)"
@@ -213,7 +227,11 @@
                                 </div>
                             </td>
                             <template v-else>
-                                <td v-if="virtualX_on" class="vt-x-left"></td>
+                                <td
+                                    v-if="virtualX_on"
+                                    class="vt-x-left"
+                                    :style="`min-width:${theadVirtualX.offsetLeft}px;width:${theadVirtualX.offsetLeft}px`"
+                                ></td>
                                 <template
                                     v-for="(col, _colIdx) in getBodyColumns(item.row, item.rowIndex)"
                                     :key="col.__VT_C_SP__ ? `spacer-${_colIdx}` : col.__VT_PH__ ? `ph-${_colIdx}` : colKeyGen(col)"
@@ -227,6 +245,7 @@
                                         <component
                                             v-if="col.customCell"
                                             :is="col.customCell"
+                                            :key="item.key + '-' + colKeyGen(col)"
                                             class="table-cell-wrapper"
                                             tabindex="-1"
                                             :col="col"
@@ -241,12 +260,14 @@
                                             :tree-loading="Boolean(item.row.__T_LOADING__)"
                                             :show-guide="col.type === 'tree-node' ? props.treeConfig?.showGuide : void 0"
                                         />
-                                        <div v-else-if="!col.type" class="table-cell-wrapper" tabindex="-1" :title="item.row[col.dataIndex] || ''">
-                                            {{
-                                                (item.row && item.row[col.dataIndex]) != null
-                                                    ? item.row && item.row[col.dataIndex]
-                                                    : getEmptyCellText(col, item.row)
-                                            }}
+                                        <div
+                                            v-else-if="!col.type"
+                                            v-cell-text="getCellText(item.row, col)"
+                                            class="table-cell-wrapper"
+                                            tabindex="-1"
+                                            :title="virtual_on ? void 0 : item.row[col.dataIndex] || ''"
+                                        >
+                                            <template v-if="isServer">{{ getCellText(item.row, col) }}</template>
                                         </div>
                                         <div v-else-if="col.type === 'seq'" class="table-cell-wrapper" tabindex="-1">
                                             {{ (props.seqConfig.startIndex || 0) + getAbsoluteRowIndex(item.rowIndex) + 1 }}
@@ -277,7 +298,11 @@
                                         </div>
                                     </td>
                                 </template>
-                                <td v-if="virtualX_on" class="vt-x-right"></td>
+                                <td
+                                    v-if="virtualX_on"
+                                    class="vt-x-right"
+                                    :style="`min-width:${virtualX_offsetRight}px;width:${virtualX_offsetRight}px`"
+                                ></td>
                             </template>
                         </tr>
                         <tr
@@ -306,7 +331,7 @@
                 @drag-start="onVerticalScrollbarMouseDown"
             />
         </div>
-        <div v-if="(!dataSourceCopy || !dataSourceCopy.length) && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
+        <div v-if="noDataVisible && showNoData" class="stk-table-no-data" :class="{ 'no-data-full': noDataFull }">
             <slot name="empty">暂无数据</slot>
         </div>
         <slot name="customBottom"></slot>
@@ -321,8 +346,11 @@
 
 <!-- Vue 2.7 compatible: add component name -->
 <script lang="ts">
+import { vCellText, stringifyCellText } from './utils/cellText';
+
 export default {
     name: 'StkTable',
+    directives: { cellText: vCellText },
 };
 </script>
 
@@ -360,7 +388,7 @@ export default {
  *
  * @author japlus
  */
-import { computed, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch } from 'vue';
+import { computed, getCurrentInstance, isReactive, nextTick, onMounted, provide, ref, shallowRef, toRaw, watch, watchEffect } from 'vue';
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import PlainBodyRow from './components/PlainBodyRow.vue';
@@ -377,7 +405,8 @@ import {
     IS_LEGACY_MODE,
 } from './const';
 import type { FilterStatus } from './custom-cells/FilterCell/types';
-import { useAreaSelectionName } from './features';
+import { STK_TABLE_INSTANCE_KEY } from './context';
+import { useAreaSelectionName, useFlashName } from './features';
 import { ON_DEMAND_FEATURE } from './registerFeature';
 import {
     AreaSelectionConfig,
@@ -610,6 +639,12 @@ const props = withDefaults(
          * 实验性功能配置
          */
         experimental?: ExperimentalConfig;
+        /**
+         * 使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。
+         * 需要先 `registerFeature(useFlash)`。默认 false 使用 Vue 模板（vnode）路径。
+         * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
+         */
+        flash?: boolean;
         /** 表格底部合计行数据 */
         footerData?: DT[];
         /** 表格底部配置 */
@@ -668,6 +703,7 @@ const props = withDefaults(
         scrollRowByRow: false,
         scrollbar: false,
         experimental: () => ({}),
+        flash: false,
         footerConfig: () => ({ position: 'bottom' }),
         viewTransition: true,
     },
@@ -840,6 +876,8 @@ const trRef = ref<HTMLTableRowElement[]>();
 /** FLIP 位移动画：列/行交换与展开收起的真实位移过渡（不依赖 View Transitions） */
 const runFlip = useFlip(props, tableContainerRef);
 provide('stkTheme', computed(() => props.theme));
+// 每层 StkTable 覆盖自身实例，避免嵌套表格/自定义单元格 inject 到外层实例
+provide(STK_TABLE_INSTANCE_KEY, getCurrentInstance());
 
 /** 是否使用 relative 固定头和列 */
 const isRelativeMode = ref(IS_LEGACY_MODE ? true : props.cellFixedMode === 'relative');
@@ -866,6 +904,16 @@ const currentSelectedCellKey = ref<string | undefined>();
 let currentHoverRow: DT | null = null;
 /** 当前hover的行的key */
 const currentHoverRowKey = ref<UniqKey | null>(null);
+
+interface HoverTitleTarget {
+    row: DT;
+    col: StkTableColumn<DT>;
+    wrapper: HTMLElement;
+    rowKey: string | undefined;
+    colKey: string | undefined;
+}
+/** 虚拟滚动下按需写入 title 的当前悬浮单元格；仅跟踪这一个单元格，数据/窗口变化时同步刷新 */
+const hoverTitleTarget = shallowRef<HoverTitleTarget | null>(null);
 /** 当前hover的列的key */
 // const currentColHoverKey = ref(null);
 
@@ -894,6 +942,9 @@ const rowActiveProp = computed<Required<RowActiveOption<DT>>>(() => {
 });
 
 const dataSourceCopy = shallowRef<DT[]>([]);
+
+/** 空数据态：computed 等值短路，dataSource 替换但非空时不触发整表重渲染（DOM tbody 自行增量更新） */
+const noDataVisible = computed(() => !dataSourceCopy.value || !dataSourceCopy.value.length);
 
 const rowKeyGenComputed = computed(() => {
     const { rowKey } = props;
@@ -924,6 +975,15 @@ const getEmptyCellText = computed(() => {
     }
 });
 
+/**
+ * 普通单元格显示文本：在渲染阶段完成序列化，让对象值的嵌套属性也进入响应式依赖追踪，
+ * 指令只负责复用 Text 节点写入最终字符串。
+ */
+function getCellText(row: DT | null | undefined, col: StkTableColumn<DT>) {
+    const value = row && row[col.dataIndex] != null ? row[col.dataIndex] : getEmptyCellText.value(col, row as DT);
+    return stringifyCellText(value);
+}
+
 /** scroll-row-by-row total-height */
 const SRBRTotalHeight = computed(() => {
     if (!isSRBRActive.value || !props.virtual) return 0;
@@ -939,7 +999,7 @@ const SRBRBottomHeight = computed(() => {
 });
 
 const scrollbarOptions = computed<Required<ScrollbarOptions>>(() => {
-    const options = typeof props.scrollbar === 'object' ? props.scrollbar : undefined;
+    const options = typeof props.scrollbar === 'object' ? props.scrollbar : void 0;
     const mode: ScrollbarMode = options ? (options.enabled === false ? 'native' : (options.mode ?? 'dom')) : props.scrollbar === true ? 'dom' : 'native';
     return { minHeight: 20, minWidth: 20, width: 8, height: 8, ...options, mode, enabled: mode !== 'native' };
 });
@@ -1035,6 +1095,7 @@ const [
     setAutoHeight,
     clearAllAutoHeight,
     getRowsHeight,
+    refreshRowHeightEstimates,
     clearColWidthCache,
     virtualX_tableHeaders,
     expandRowColspan,
@@ -1127,29 +1188,21 @@ const belowViewportRowCount = computed(() => {
     return count;
 });
 
-const [
-    hiddenCellMap,
-    mergeCellsWrapper,
-    hoverMergedCells,
-    updateHoverMergedCells,
-    activeMergedCells,
-    updateActiveMergedCells,
-    aboveViewportColumnMap,
-    aboveEmptyBlocks,
-    belowPhSegments,
-] = useMergeCells(
-    rowActiveProp,
-    tableHeaderLast,
-    rowKeyGen,
-    colKeyGen,
-    virtual_dataSourcePart,
-    virtualScroll,
-    virtualX_columnPart,
-    dataSourceCopy,
-    mergeCellsCache,
-    canMergeEmptyRows,
-    belowViewportRowCount,
-);
+const [hiddenCellMap, mergeCellsWrapper, hoverMergedCells, activeMergedCells, aboveViewportColumnMap, aboveEmptyBlocks, belowPhSegments] =
+    useMergeCells(
+        computed(() => (props.rowHover ? currentHoverRowKey.value : null)),
+        computed(() => (rowActiveProp.value.enabled ? currentRowKey.value : void 0)),
+        tableHeaderLast,
+        rowKeyGen,
+        colKeyGen,
+        virtual_dataSourcePart,
+        virtualScroll,
+        virtualX_columnPart,
+        dataSourceCopy,
+        mergeCellsCache,
+        canMergeEmptyRows,
+        belowViewportRowCount,
+    );
 
 const getFixedColPosition = useGetFixedColPosition(tableHeadersForCalc, colKeyGen);
 
@@ -1249,11 +1302,51 @@ const paddingTopStyle = computed(() => `height:${virtualScroll.value.offsetTop}p
 const offsetBottomStyle = computed(() => `height:${virtual_offsetBottom.value}px`);
 const SRBRBottomStyle = computed(() => `height:${SRBRBottomHeight.value}px`);
 
+/** SSR 下指令钩子不执行，保留模板插值作为服务端渲染输出 */
+const isServer = typeof window === 'undefined';
+
 /** tbody 渲染项：数据行 | 视口上方合并占位段 | 视口下方合并占位段 */
 type BodyRenderItem =
-    | { type: 'row'; row: DT; rowIndex: number; key: UniqKey }
+    | { type: 'row'; row: DT; rowIndex: number; key: UniqKey; domKey?: number }
     | { type: 'above-ph'; count: number; key: string }
     | { type: 'below-ph'; count: number; key: string };
+
+/**
+ * 行 DOM 槽位池：保留在当前窗口内的行沿用原来的 DOM key（keyed diff 自动移动/复用），
+ * 离开窗口的行释放 key 供新进入窗口的行复用，避免大步滚动时整屏 tr/td 销毁重建。
+ * 注意与业务 rowKey（item.key）分离：flash 仍按 rowKey 缓存行，自定义单元格使用 rowKey 作 key。
+ */
+const rowDomKeyMap = new Map<UniqKey, number>();
+const freeRowDomKeys: number[] = [];
+let nextRowDomKey = 1;
+
+function assignRowDomKeys(items: BodyRenderItem[]) {
+    const rowKeys = new Set<UniqKey>();
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type === 'row') rowKeys.add(item.key);
+    }
+    // 先回收离开窗口的行槽位，再给新进入窗口的行分配，确保准备好复用
+    if (rowDomKeyMap.size) {
+        for (const [key, domKey] of rowDomKeyMap) {
+            if (!rowKeys.has(key)) {
+                freeRowDomKeys.push(domKey);
+                rowDomKeyMap.delete(key);
+            }
+        }
+    }
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type !== 'row') continue;
+        let domKey = rowDomKeyMap.get(item.key);
+        if (domKey === void 0) {
+            // FIFO 复用释放槽位，尽量保持新进入行的 DOM 顺序与槽位顺序一致，减少 keyed diff 的节点搬移
+            domKey = freeRowDomKeys.length ? freeRowDomKeys.shift()! : nextRowDomKey++;
+            rowDomKeyMap.set(item.key, domKey);
+        }
+        item.domKey = domKey;
+    }
+}
 
 /**
  * 视口上方区域（startIndex..viewportStartIndex-1）的有序渲染段。
@@ -1307,8 +1400,12 @@ const bodyRenderItems = computed<BodyRenderItem[]>(() => {
     for (let i = 0; i < belowSegs.length; i++) {
         items.push({ type: 'below-ph', count: belowSegs[i].count, key: `vt-below-ph-${i}` });
     }
+    assignRowDomKeys(items);
     return items;
 });
+
+/** 行高 CSS 变量：仅在 DOM tbody 路径使用 computed 等值短路，避免 virtualScroll triggerRef 在窗口变化时触发整表重渲染 */
+const rowHeightCss = computed(() => (props.autoRowHeight ? void 0 : virtualScroll.value.rowHeight + 'px'));
 
 watch(
     () => props.columns,
@@ -1479,11 +1576,11 @@ function rowKeyGen(row: DT | null | undefined) {
     if (!row) return row;
 
     let key = rowKeyGenCache.get(row);
-    if (key !== undefined) return key;
+    if (key !== void 0) return key;
 
     // Check for cached key in row object
     const cachedRowKey = (row as PrivateRowDT).__R_K__;
-    if (cachedRowKey !== undefined) {
+    if (cachedRowKey !== void 0) {
         rowKeyGenCache.set(row, cachedRowKey);
         return cachedRowKey;
     }
@@ -1549,6 +1646,72 @@ const plainBodyCells = computed(() => {
         return { col, key, className: getTDBaseClass(col, fixedClasses.get(key)), style: styles.get(key) };
     });
 });
+
+/** 可选 DOM tbody 渲染 feature：未注册或 flash=false 时返回 disabled，模板路径完全不变 */
+const virtualX_offsetLeft = computed(() => theadVirtualX.value.offsetLeft);
+
+const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[useFlashName]({
+    props,
+    trRef,
+    tableHeaderLast,
+    dataSourceCopy,
+    bodyRenderItems,
+    virtual_on,
+    virtualX_on,
+    virtualX_offsetLeft,
+    virtualX_offsetRight,
+    isExperimentalScrollY,
+    isSRBRActive,
+    paddingTopStyle,
+    offsetBottomStyle,
+    SRBRBottomHeight,
+    SRBRBottomStyle,
+    maxRowSpan,
+    colKeyGen,
+    cellStyleMap,
+    fixedColClassMap,
+    currentSelectedCellKey,
+    getTRProps,
+    getTDProps,
+    getBodyColumns,
+    shouldHideCell,
+    getEmptyCellText,
+    getAbsoluteRowIndex,
+    isTreeExpandable,
+});
+
+const flashVirtualY = computed(
+    () =>
+        flashEnabled.value &&
+        virtual_on.value &&
+        !props.virtualX &&
+        !props.autoRowHeight &&
+        !props.scrollRowByRow &&
+        !props.optimizeVue2Scroll &&
+        !isExperimentalScrollY.value &&
+        !isRelativeMode.value &&
+        scrollbarOptions.value.mode === 'native' &&
+        !tableHeaderLast.value.some(col => col.mergeCells),
+);
+
+/**
+ * Flash 行级 flex 布局：把 table 行拆成独立 flex 容器，避免每次单元格文本更新触发整张 table 重新布局。
+ * 仅用于横向虚拟滚动的简单定高表格（显式列宽、单级表头、无合并单元格/表尾），
+ * 行左右占位 td 宽度由 Flash 渲染器与表头同步写入；其余场景保持原生 table 布局。
+ */
+const flashFlexRowLayout = computed(
+    () =>
+        flashEnabled.value &&
+        virtualX_on.value &&
+        !isRelativeMode.value &&
+        !props.autoRowHeight &&
+        !props.width &&
+        !props.minWidth &&
+        !props.maxWidth &&
+        tableHeaders.value.length <= 1 &&
+        !props.footerData.length &&
+        !tableHeaderLast.value.some(col => col.mergeCells || (col.__R_SP__ ?? 1) > 1 || (col.__C_SP__ ?? 1) > 1),
+);
 
 /**
  * fixed 模式下 colgroup 中单个 col 的样式。
@@ -1756,7 +1919,6 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
         };
     }
 
-    const cellKey = cellKeyGen(row, col);
     const style = cellStyleMap.value[TagType.TD].get(colKey);
     const fixedCls = fixedColClassMap.value.get(colKey);
 
@@ -1770,12 +1932,15 @@ function getTDProps(row: PrivateRowDT | null | undefined, col: StkTableColumn<Pr
     // 完整路径：直接拼接字符串
     let cls = getTDBaseClass(col, fixedCls);
 
-    if (col.mergeCells) {
-        if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
-        if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
+    // cellKey 只在合并列或单元格选中路径下使用；普通列快速路径不生成，避免每帧每格字符串拼接
+    if (col.mergeCells || props.cellActive) {
+        const cellKey = cellKeyGen(row, col);
+        if (col.mergeCells) {
+            if (hoverMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-hover';
+            if (activeMergedCells.value.has(cellKey)) cls += (cls && ' ') + 'cell-active';
+        }
+        if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
     }
-
-    if (props.cellActive && currentSelectedCellKey.value === cellKey) cls += (cls && ' ') + 'active';
 
     // // area selection style
     // if (areaSelectionConfig.value.enabled) {
@@ -1891,6 +2056,24 @@ function onHeaderCellKeydown(e: KeyboardEvent, col: StkTableColumn<DT>) {
     onColumnSort(col);
 }
 
+watchEffect(() => {
+    const target = hoverTitleTarget.value;
+    if (!target) return;
+    // 订阅数据源替换（非响应式行）与渲染窗口变化（行/列 DOM 槽位复用）
+    void dataSourceCopy.value;
+    void bodyRenderItems.value;
+    const { row, col, wrapper, rowKey, colKey } = target;
+    const td = wrapper.closest('td');
+    const tr = td?.closest('tr');
+    // 槽位已复用给其他行/列或已卸载时清理残留 title，待下次 hover 重新写入
+    if (!td || !tr || td.dataset.colKey !== colKey || tr.dataset.rowKey !== rowKey) {
+        if (wrapper.hasAttribute('title')) wrapper.removeAttribute('title');
+        return;
+    }
+    const title = String((row as any)[col.dataIndex] || '');
+    if (wrapper.title !== title) wrapper.title = title;
+});
+
 /**
  * Delegated mouseover on tbody: emits cell-mouseover, and simulates cell-mouseenter
  * by checking if relatedTarget is outside the current td.
@@ -1899,6 +2082,23 @@ function onCellMouseOver(e: MouseEvent) {
     const td = getClosestTd(e.target as HTMLElement);
     if (!td) return;
     const { row, col } = getCellEventData(e);
+    // 虚拟滚动下 simple cell 的 title 改为悬浮时按需写入，避免复用行滚动时每帧更新上百个 title 属性触发 style recalc
+    // PlainBodyRow 模板已直接绑定 title，保持原有响应式更新，不走延迟写入
+    const isPlainBodyRow = !flashEnabled.value && plainBodyCells.value && isReactive(row) && !(row as any).__EXP_R__;
+    if (virtual_on.value && row && col && !col.customCell && !col.type && !isPlainBodyRow) {
+        const wrapper = td.firstElementChild as HTMLElement | null;
+        if (wrapper && wrapper.classList.contains('table-cell-wrapper')) {
+            const title = String((row as any)[col.dataIndex] || '');
+            if (wrapper.title !== title) wrapper.title = title;
+            hoverTitleTarget.value = {
+                row,
+                col,
+                wrapper,
+                rowKey: getClosestTr(td)?.dataset.rowKey,
+                colKey: td.dataset.colKey,
+            };
+        }
+    }
     emits('cell-mouseover', e, row, col);
     // Simulate cell-mouseenter: relatedTarget is outside this td
     const related = e.relatedTarget as Node | null;
@@ -1919,6 +2119,11 @@ function onTbodyMouseOut(e: MouseEvent) {
     // Cell mouseleave
     const td = getClosestTd(target);
     if (td && (!related || !td.contains(related))) {
+        const hovered = hoverTitleTarget.value;
+        if (hovered && td.contains(hovered.wrapper)) {
+            hovered.wrapper.removeAttribute('title');
+            hoverTitleTarget.value = null;
+        }
         const { row, col } = getCellEventData(e);
         emits('cell-mouseleave', e, row, col);
     }
@@ -1927,12 +2132,7 @@ function onTbodyMouseOut(e: MouseEvent) {
     const tr = getClosestTr(target);
     if (tr && (!related || !tr.contains(related))) {
         currentHoverRow = null;
-        if (props.showTrHoverClass) {
-            currentHoverRowKey.value = null;
-        }
-        if (props.rowHover) {
-            updateHoverMergedCells(void 0);
-        }
+        currentHoverRowKey.value = null;
     }
 }
 
@@ -2026,11 +2226,22 @@ let lastScrollLeft = 0;
  * @param e scrollEvent
  */
 function onTableScroll(e: Event) {
-    if (!e?.target || scrollRAFScheduled) return;
+    if (!e?.target) return;
+    const container = e.target as HTMLElement;
+    if (flashVirtualY.value) {
+        const top = container.scrollTop;
+        const { startIndex, endIndex, rowHeight, containerHeight, scrollTop } = virtualScroll.value;
+        const headerHeight = props.headless ? 0 : tableHeaderHeight.value;
+        const visibleBottom = Math.min(top + containerHeight - headerHeight, dataSourceCopy.value.length * rowHeight);
+        // 快速纵滚会让可视区先滚过已渲染的行；仅在窗口盖不住视口时提前补行。
+        if (top >= 0 && top !== scrollTop && (top < startIndex * rowHeight || visibleBottom > (endIndex + 1) * rowHeight)) {
+            updateVirtualScrollY(top);
+        }
+    }
+    if (scrollRAFScheduled) return;
     scrollRAFScheduled = true;
     requestAnimationFrame(() => {
         scrollRAFScheduled = false;
-        const container = e.target as HTMLElement;
         const { scrollTop, scrollLeft } = container;
         // 在 experimental.scrollY 模式下，纵向滚动通过 transform 模拟，DOM scrollTop 始终为 0，
         // 不能用来判断纵向滚动，否则横向滚动时会误触发纵向滚动重置
@@ -2040,7 +2251,7 @@ function onTableScroll(e: Event) {
         if (isYScroll) {
             if (isNativeRowDrag.value) {
                 updateNativeRowDrag(container, scrollTop);
-            } else {
+            } else if (!flashVirtualY.value || scrollTop !== virtualScroll.value.scrollTop) {
                 updateVirtualScrollY(scrollTop);
             }
         }
@@ -2077,13 +2288,7 @@ function onTrMouseOver(e: MouseEvent) {
     const row = dataSourceCopy.value[rowIndex];
     if (currentHoverRow === row) return;
     currentHoverRow = row;
-    const rowKey = tr.dataset.rowKey;
-    if (props.showTrHoverClass) {
-        currentHoverRowKey.value = rowKey || null;
-    }
-    if (props.rowHover) {
-        updateHoverMergedCells(rowKey);
-    }
+    currentHoverRowKey.value = tr.dataset.rowKey ?? null;
 }
 
 /**
@@ -2100,7 +2305,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
     if (!select) {
         currentRow.value = void 0;
         currentRowKey.value = void 0;
-        updateActiveMergedCells(true);
     } else if (typeof rowKeyOrRow === 'string') {
         const findRowByKey = (data: DT[], key: string): DT | null => {
             for (let i = 0; i < data.length; i++) {
@@ -2119,7 +2323,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
         };
 
         currentRowKey.value = rowKeyOrRow;
-        updateActiveMergedCells(false, currentRowKey.value);
         const row = findRowByKey(dataSourceCopy.value || [], rowKeyOrRow);
         if (!row) {
             console.warn('setCurrentRow failed.rowKey:', rowKeyOrRow);
@@ -2129,7 +2332,6 @@ function setCurrentRow(rowKeyOrRow: string | undefined | DT, option: { silent?: 
     } else {
         currentRow.value = rowKeyOrRow;
         currentRowKey.value = rowKeyGen(rowKeyOrRow);
-        updateActiveMergedCells(false, currentRowKey.value);
     }
     if (!option.silent) {
         emits('current-change', /** no Event */ null, select ? currentRow.value : currentRowTemp, { select });
@@ -2184,13 +2386,14 @@ function resolveScrollAxis(
     resolveByIndex: (index: number) => number | null,
     resolveByKey: (key: string | number) => number | null,
 ): number | null {
-    if (target === undefined) return null;
+    if (target === void 0) return null;
     if (typeof target === 'number') return target;
     let base: number | null;
-    if (target.index !== undefined) {
-        // index 优先于 key
+    if (target.index !== void 0) {
+        // index 优先于 key，非法索引与越界索引一样跳过该轴
+        if (!Number.isInteger(target.index)) return null;
         base = resolveByIndex(target.index);
-    } else if (target.key !== undefined) {
+    } else if (target.key !== void 0) {
         base = resolveByKey(target.key);
     } else {
         // 仅传 px：基准为 0
@@ -2298,11 +2501,13 @@ function scrollTo(options: ScrollToOptions): void;
 function scrollTo(options?: ScrollToOptions | number | null, leftArg?: number | null): void {
     if (!tableContainerRef.value) return;
     cancelSmoothScroll();
-    if (options === undefined || options === null || typeof options === 'number') {
+    if (options === void 0 || options === null || typeof options === 'number') {
         // 数字重载：保持既有行为
-        applyScrollPosition(options === undefined ? 0 : options, leftArg === undefined ? 0 : leftArg);
+        applyScrollPosition(options === void 0 ? 0 : options, leftArg === void 0 ? 0 : leftArg);
         return;
     }
+    // 行定位和滚动上界共用同一份最新预估，避免两次执行用户回调。
+    if (options.top !== void 0) refreshRowHeightEstimates();
     let top: number | null = resolveScrollAxis(options.top, resolveTopByIndex, resolveTopByKey);
     let left: number | null = resolveScrollAxis(options.left, resolveLeftByIndex, resolveLeftByKey);
     if (top === null && left === null) return;

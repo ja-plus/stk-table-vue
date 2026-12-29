@@ -575,6 +575,24 @@ viewTransition?: boolean | {
 See [View Transition Animations](/en/main/table/advanced/view-transition)
 :::
 
+### flash
+
+Use imperative DOM rendering for tbody to speed up (experimental, Vue 3 only). Default `false` keeps the original Vue template (vnode) path; register `useFlash` first.
+
+```ts
+flash?: boolean;
+```
+
+```ts
+import { registerFeature, useFlash } from 'stk-table-vue';
+registerFeature(useFlash);
+```
+
+Supports plain-text / `seq` / `customCell` columns; tree/expand/dragRow columns and `scrollRowByRow` fall back to the template path automatically.
+
+See [Flash Rendering Acceleration](/en/main/table/advanced/flash) for details.
+
+
 ### experimental
 
 Experimental configuration

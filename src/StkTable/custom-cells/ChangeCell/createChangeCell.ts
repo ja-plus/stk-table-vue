@@ -74,7 +74,7 @@ export function createChangeCell(options: CreateChangeCellOptions = {}) {
                             'span',
                             {
                                 class: ['stk-change-cell', colorClass],
-                                style: customColor ? { color: customColor } : undefined,
+                                style: customColor ? { color: customColor } : void 0,
                             },
                             [arrowChar ? h('span', { class: 'stk-change-cell__arrow' }, arrowChar) : null, formatNumber(raw, options)],
                         );
