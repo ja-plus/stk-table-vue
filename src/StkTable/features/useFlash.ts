@@ -462,6 +462,8 @@ interface FlashBuiltCells {
     cells: FlashCellDesc[];
     values: any[];
     valueCols: any[];
+    /** 非响应式行替换 dataSource 时的值快照：对象/数组保存序列化结果，用于识别就地嵌套修改；undefined 表示该列不做快照比对 */
+    valueSnapshots: (string | null | undefined)[];
 }
 
 interface FlashRowCacheEntry {
@@ -558,6 +560,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
         const cells: FlashCellDesc[] = [];
         const values: any[] = [];
         const valueCols: any[] = [];
+        const valueSnapshots: (string | null | undefined)[] = [];
         const virtualX = ctx.virtualX_on.value;
         const seqStart = ctx.props.seqConfig?.startIndex || 0;
         if (virtualX) {
@@ -586,6 +589,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                 const value = row[col.dataIndex];
                 values.push(value);
                 valueCols.push(col);
+                valueSnapshots.push(void 0);
                 const colIndex = col.__LF_S__ ?? 0;
                 const expanded = row.__EXP__;
                 const component: FlashComponentDesc = {
@@ -612,14 +616,17 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
             let content: FlashCellContent;
             if (!col.type) {
                 const value = row[col.dataIndex];
+                const text = value != null ? stringifyCellText(value) : stringifyCellText(emptyFn(col, row));
                 values.push(value);
                 valueCols.push(col);
+                // 复用已序列化的文本作为对象快照，避免对象单元格再次 stringify
+                valueSnapshots.push(value !== null && typeof value === 'object' ? text : null);
                 content = {
                     className: 'table-cell-wrapper',
                     tabindex: '-1',
                     // 虚拟滚动下 title 由悬浮事件按需写入，避免复用行滚动时每帧改写 title 触发 style recalc
                     title: ctx.virtual_on.value ? void 0 : value ? String(value) : '',
-                    text: value != null ? stringifyCellText(value) : stringifyCellText(emptyFn(col, row)),
+                    text,
                 };
             } else {
                 content = {
@@ -637,7 +644,7 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                 attrs: { class: 'vt-x-right', style: `min-width:${offsetRight}px;width:${offsetRight}px` },
             });
         }
-        return { cells, values, valueCols };
+        return { cells, values, valueCols, valueSnapshots };
     }
 
     function buildFlashModel(): FlashTrDesc[] {
@@ -704,9 +711,18 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                     if (entry && dataSourceChanged && !rowReactive) {
                         const values = entry.built.values;
                         const valueCols = entry.built.valueCols;
+                        const valueSnapshots = entry.built.valueSnapshots;
                         let changed = false;
                         for (let v = 0; v < valueCols.length; v++) {
-                            if (row[valueCols[v].dataIndex] !== values[v]) {
+                            const value = row[valueCols[v].dataIndex];
+                            const snapshot = valueSnapshots[v];
+                            if (
+                                value !== values[v] ||
+                                (snapshot !== void 0 &&
+                                    value !== null &&
+                                    typeof value === 'object' &&
+                                    stringifyCellText(value) !== snapshot)
+                            ) {
                                 changed = true;
                                 break;
                             }

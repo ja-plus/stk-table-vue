@@ -297,6 +297,30 @@ describe('DOM tbody renderer', () => {
         await wrapper.setProps({ dataSource: data.slice() });
         await nextTick();
         expect(wrapper.get('tbody tr[data-row-key="0"] td[data-col-key="name"] .table-cell-wrapper').text()).toBe('changed-plain');
+        wrapper.unmount();
+    });
+
+    test('非响应式行对象的嵌套单元格修改后替换 dataSource 数组：单元格仍刷新', async () => {
+        const rows = [markRaw({ id: 1, meta: { city: 'A' }, tags: ['a'] })];
+        const nestedColumns = [
+            { title: 'meta', dataIndex: 'meta', width: 160 },
+            { title: 'tags', dataIndex: 'tags', width: 120 },
+        ];
+        const wrapper = mount(StkTable, {
+            props: { rowKey: 'id', flash: true, columns: nestedColumns, dataSource: rows },
+        });
+        await nextTick();
+        const getText = key => wrapper.get(`tbody tr[data-row-key="1"] td[data-col-key="${key}"] .table-cell-wrapper`).text();
+        expect(getText('meta')).toContain('A');
+        expect(getText('tags')).toContain('"a"');
+
+        rows[0].meta.city = 'B';
+        rows[0].tags.push('b');
+        await wrapper.setProps({ dataSource: rows.slice() });
+        await nextTick();
+        expect(getText('meta')).toContain('B');
+        expect(getText('tags')).toContain('"b"');
+        wrapper.unmount();
     });
 
     test('行级依赖追踪：换窗和单格更新不重算未变化的行', async () => {
