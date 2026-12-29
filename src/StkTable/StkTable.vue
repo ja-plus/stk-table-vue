@@ -432,7 +432,7 @@ import { useTree } from './useTree';
 import { useVirtualScroll } from './useVirtualScroll';
 import { useWheeling } from './useWheeling';
 import { createStkTableId, getCalculatedColWidth } from './utils/constRefUtils';
-import { getClosestColKey, getClosestTd, getClosestTr, getClosestTrIndex, rafThrottle, transformWidthToStr } from './utils/index';
+import { filterValueEqual, getClosestColKey, getClosestTd, getClosestTr, getClosestTrIndex, rafThrottle, transformWidthToStr } from './utils/index';
 
 /** Generic stands for DataType */
 type DT = any & PrivateRowDT;
@@ -1435,7 +1435,7 @@ function filterDataSource(dataSource: DT[]) {
             if (filter) {
                 return filter({ row, cellValue, filterValues: value });
             }
-            return value.some(v => ((cellValue === '' || v === '') ? cellValue === v : cellValue == v));
+            return value.some(v => filterValueEqual(cellValue, v));
         });
     }
     return result;
