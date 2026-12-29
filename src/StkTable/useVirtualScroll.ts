@@ -443,8 +443,9 @@ export function useVirtualScroll(
      * 修正扩展出的区域都在原始可视视口之外，非锚点单元格无需真实渲染：
      * - leftExpand（原始视口左侧扩展区）：由调用方逐行处理——锚点/被覆盖单元格保留原行为，
      *   其余连续普通单元格合并为单个 colspan 占位 td（占位相同列槽位，保持对齐）；
-     * - 右侧扩展区：完全不渲染（不影响可视单元格对齐，区域在屏幕外）。
-     * thead 仍保持完整修正范围（锚点 colspan 需要真实列槽位），仅 tbody 收缩。
+     * - 右侧扩展区：同样保留锚点单元格（否则其 colspan 丢失），其余连续普通单元格合并为
+     *   colspan 占位 td，补齐与表头一致的列槽位数（避免 auto layout 列宽暴涨）。
+     * thead 仍保持完整修正范围（锚点 colspan 需要真实列槽位）。
      * 多级表头含 spacer/分组逻辑，暂不分段（返回 null 回退完整列列表）。
      */
     const virtualX_expandColSegments = computed(() => {
@@ -467,14 +468,18 @@ export function useVirtualScroll(
             else if (i >= ve && col.fixed === 'right') suffix.push(col);
         }
 
+        const rightExpandStart = Math.min(xEnd, ve);
         return {
             prefix,
             leftExpand: headers.slice(vs, Math.min(xStart, ve)),
-            // 可视区取原始视口范围；[xEnd, cEnd) 为右扩展区，不进入 tbody 行列表
-            viewport: headers.slice(Math.min(xStart, ve), Math.min(xEnd, ve)),
+            // 可视区取原始视口范围；[xEnd, cEnd) 为右扩展区，tbody 用占位/锚点补齐列槽位
+            viewport: headers.slice(Math.min(xStart, ve), rightExpandStart),
+            rightExpand: headers.slice(rightExpandStart, ve),
             suffix,
             /** leftExpand 起始的绝对叶子列索引（mergeCells 缓存键用） */
             leftExpandStart: vs,
+            /** rightExpand 起始的绝对叶子列索引（mergeCells 缓存键用） */
+            rightExpandStart,
         };
     });
 

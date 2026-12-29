@@ -14,7 +14,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
 import StkTable from '../../../StkTable.vue';
-import { createEditableCell, StkTableColumn } from 'stk-table-vue';
+import { createEditableCell, type StkTableColumn } from '../../../../src/StkTable';
 import { useI18n } from '../../../hooks/useI18n/index';
 
 const { t } = useI18n();

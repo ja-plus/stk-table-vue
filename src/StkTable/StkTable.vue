@@ -1793,11 +1793,13 @@ function buildExpandColumns(
         prefix: PrivateStkTableColumn<PrivateRowDT>[];
         leftExpand: PrivateStkTableColumn<PrivateRowDT>[];
         viewport: PrivateStkTableColumn<PrivateRowDT>[];
+        rightExpand: PrivateStkTableColumn<PrivateRowDT>[];
         suffix: PrivateStkTableColumn<PrivateRowDT>[];
         leftExpandStart: number;
+        rightExpandStart: number;
     },
 ) {
-    const { prefix, leftExpand, viewport, suffix, leftExpandStart } = segments;
+    const { prefix, leftExpand, viewport, rightExpand, suffix, leftExpandStart, rightExpandStart } = segments;
     const result: (PrivateStkTableColumn<PrivateRowDT> | { __VT_PH__: number })[] = prefix.slice();
 
     if (leftExpand.length) {
@@ -1826,8 +1828,36 @@ function buildExpandColumns(
         if (run > 0) result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
     }
 
-    // 右扩展区不渲染，直接拼接可视区与右侧固定列
-    result.push(...viewport, ...suffix);
+    result.push(...viewport);
+
+    if (rightExpand.length) {
+        const hiddenSet = hiddenCellMap.value ? hiddenCellMap.value[rowKeyGen(row)] : void 0;
+        const colKeyGenValue = colKeyGen.value;
+        const absRowIndex = (virtual_on.value ? virtualScroll.value.startIndex : 0) + rowIndex;
+        let run = 0;
+        for (let i = 0; i < rightExpand.length; i++) {
+            const col = rightExpand[i];
+            // 被覆盖单元格：不渲染 td（槽位由上方/左侧的跨越单元格占用）
+            if (hiddenSet && hiddenSet.has(colKeyGenValue(col))) continue;
+            // 扩展区内的合并锚点必须真实渲染，否则其 colspan/rowspan 会丢失、整行列槽位错位；
+            // 其余普通列用占位 td 凑齐列槽位数，保持与表头列数一致（避免 auto layout 列宽暴涨）
+            if (col.mergeCells) {
+                const { colspan, rowspan } = mergeCellsCache.getMergeCellsResult(row, col, absRowIndex, col.__LF_S__ ?? rightExpandStart + i);
+                if (colspan > 1 || rowspan > 1) {
+                    if (run > 0) {
+                        result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
+                        run = 0;
+                    }
+                    result.push(col);
+                    continue;
+                }
+            }
+            run++;
+        }
+        if (run > 0) result.push({ __VT_PH__: run } as PrivateStkTableColumn<PrivateRowDT>);
+    }
+
+    result.push(...suffix);
     return result;
 }
 /** th title */

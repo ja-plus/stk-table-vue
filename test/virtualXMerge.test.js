@@ -209,22 +209,28 @@ describe('virtual-x with huge colspan', () => {
         expect(tds.length).toBe(2);
     });
 
-    test('非合并行：左扩展区合并为单个占位 td，右扩展区不渲染', async () => {
+    test('非合并行：左右扩展区各合并为占位 td，列槽位与表头一致', async () => {
         // scrollLeft=11800：原始可视列 [118,120)，修正后 [5,125)。
         // row5 无合并：左扩展区 c5..c117（113 列）合并为 1 个占位 td，
-        // 可视列 c118/c119 正常渲染，右扩展区 c120..c124 不渲染
+        // 可视列 c118/c119 正常渲染，右扩展区 c120..c124（5 列）合并为 1 个占位 td
         await scrollXTo(wrapper, 11800);
 
         expect(getRowTdColKeys(wrapper, '5')).toEqual(['c118', 'c119']);
 
         const tds = wrapper.findAll('tbody.stk-tbody-main > tr[data-row-key="5"] > td');
-        // vt-x-left + 占位(colspan=113) + c118 + c119 + vt-x-right
-        expect(tds.length).toBe(5);
+        // vt-x-left + 左占位(colspan=113) + c118 + c119 + 右占位(colspan=5) + vt-x-right
+        expect(tds.length).toBe(6);
         expect(tds[1].classes()).toContain('vt-above-viewport-ph');
         expect(tds[1].attributes('colspan')).toBe('113');
+        expect(tds[4].classes()).toContain('vt-above-viewport-ph');
+        expect(tds[4].attributes('colspan')).toBe('5');
 
-        // 右扩展区单元格不渲染
+        // 右扩展区无真实列 td
         expect(wrapper.find('tbody.stk-tbody-main > tr[data-row-key="5"] > td[data-col-key="c120"]').exists()).toBe(false);
+        // 列槽位（含 colspan）与表头一致，避免 auto layout 列宽被撑大
+        expect(getRowSpanSum(wrapper, 'tbody.stk-tbody-main > tr[data-row-key="5"] > td')).toBe(
+            getRowSpanSum(wrapper, 'thead > tr:last-child > th'),
+        );
 
         // 合并行不受影响：仍只有锚点 td（覆盖列照旧隐藏），不产生占位
         const mergedTds = wrapper.findAll('tbody.stk-tbody-main > tr[data-row-key="0"] > td');
@@ -233,16 +239,17 @@ describe('virtual-x with huge colspan', () => {
         expect(mergedTds[1].attributes('colspan')).toBe('120');
     });
 
-    test('非合并行：视口位于合并区中部时占位 colspan 随左扩展宽度变化', async () => {
-        // scrollLeft=6000：原始可视列 [60,62)，修正后 [5,125)，左扩展 55 列，右扩展 c62..c124
+    test('非合并行：视口位于合并区中部时占位 colspan 随左右扩展宽度变化', async () => {
+        // scrollLeft=6000：原始可视列 [60,62)，修正后 [5,125)，左扩展 55 列，右扩展 c62..c124（63 列）
         await scrollXTo(wrapper, 6000);
 
         expect(getRowTdColKeys(wrapper, '5')).toEqual(['c60', 'c61']);
 
         const tds = wrapper.findAll('tbody.stk-tbody-main > tr[data-row-key="5"] > td');
-        // vt-x-left + 占位(colspan=55) + c60 + c61 + vt-x-right
-        expect(tds.length).toBe(5);
+        // vt-x-left + 左占位(colspan=55) + c60 + c61 + 右占位(colspan=63) + vt-x-right
+        expect(tds.length).toBe(6);
         expect(tds[1].attributes('colspan')).toBe('55');
+        expect(tds[4].attributes('colspan')).toBe('63');
     });
 
     test('无修正扩展时非合并行恢复正常逐列渲染', async () => {

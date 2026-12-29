@@ -8,7 +8,7 @@
             :indeterminate="indeterminate"
             @update:model-value="handleChange"
             @update:checked="handleChange"
-            @change="handleChange"
+            v-bind="changeBinding"
             @click.stop
         />
         <input
@@ -24,7 +24,7 @@
 </template>
 
 <script lang="ts" setup>
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 
 const props = defineProps<{
     /** 当前是否选中 */
@@ -49,6 +49,23 @@ watch(
         _lastValue = v;
     },
 );
+
+/**
+ * 组件已声明 update:checked 且未声明 change 事件时，不再传 onChange（如 naive-ui 的 onChange 已废弃；
+ * Ant Design Vue 也通过 update:checked 同步）。其他组件保持原有 change 兼容绑定。
+ */
+const changeBinding = computed(() => {
+    const comp = props.customComponent;
+    if (!comp) return {};
+    const emits = comp.emits;
+    const hasDeclaredChange = Array.isArray(emits) ? emits.includes('change') : !!(emits && emits.change);
+    if (hasDeclaredChange) return { onChange: handleChange };
+    const propsDef = comp.props;
+    const hasUpdateChecked =
+        (propsDef && (('onUpdate:checked' in propsDef) || ('onUpdateChecked' in propsDef))) ||
+        (Array.isArray(emits) ? emits.includes('update:checked') : !!(emits && emits['update:checked']));
+    return hasUpdateChecked ? {} : { onChange: handleChange };
+});
 
 function handleChange(e: any) {
     let checked: boolean;

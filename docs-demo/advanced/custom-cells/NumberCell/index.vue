@@ -5,7 +5,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
 import StkTable from '../../../StkTable.vue';
-// 开发中功能：此处从源码导入；发布后可改为 import { createNumberCell } from 'stk-table-vue'
 import { createNumberCell, type StkTableColumn } from '../../../../src/StkTable';
 import { useI18n } from '../../../hooks/useI18n/index';
 

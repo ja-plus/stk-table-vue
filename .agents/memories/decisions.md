@@ -1,5 +1,10 @@
 # 项目决策
 
+## 文档示例与回归验证
+
+- `docs-demo` 的组件和类型均取当前 `src/StkTable`，禁止通过 devDependencies 引入已发布的自身包。此前 EditableCell 实际加载了 0.11.15，巡检无法覆盖当前实现。面向消费者的 Markdown 安装示例仍使用包名。
+- 单测无法验证浏览器表格布局；虚拟滚动修改后按 [维护路线图](../../ROADMAP.md) 对生产文档运行 Playwright，保留真实宽度和可见内容断言。
+
 ## Flash 纯纵向虚拟滚动的合成与补窗
 
 - 定高、无合并、原生滚动条的 Flash 纯纵滚不强制 `will-change: scroll-position`。Chrome trace 中完整呈现帧增加，但主线程累计耗时可上升，不能只按 TaskDuration 判断流畅度。截图行列位置、固定列一致；文字抗锯齿像素可变化。

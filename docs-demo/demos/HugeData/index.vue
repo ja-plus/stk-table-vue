@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Order, ScrollbarMode, SortConfig, SortState, StkTableColumn } from '@/StkTable/types';
 import mockjs from 'mockjs';
-import { nextTick, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { insertToOrderedArray, tableSort } from '../../../src/StkTable/index';
 import CheckItem from '../../components/CheckItem.vue';
 import RadioGroup from '../../components/RadioGroup.vue';
@@ -17,7 +17,6 @@ import { DataType } from './types';
 const { t, isZH } = useI18n();
 
 const { Random } = mockjs;
-emitter.on('toggle-expand', handleToggleExpand);
 const sortConfig = {
     defaultSort: {
         dataIndex: 'bestTime' as keyof DataType,
@@ -71,8 +70,14 @@ const createData = (i: number) => {
 };
 
 onMounted(() => {
+    emitter.on('toggle-expand', handleToggleExpand);
     initDataSource();
     simulateUpdateData();
+});
+
+onUnmounted(() => {
+    stopSimulateUpdateData();
+    emitter.off('toggle-expand', handleToggleExpand);
 });
 
 const mockDataResult = mockData(isZH.value);

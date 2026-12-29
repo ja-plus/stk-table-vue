@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import ContextMenu from 'ja-contextmenu';
 import { MenuOption } from 'ja-contextmenu/lib/types/MenuOption';
-import { StkTableColumn } from 'stk-table-vue/src/StkTable/index';
+import type { StkTableColumn } from '../../../src/StkTable';
 import { shallowRef, useTemplateRef } from 'vue';
 import StkTable from '../../StkTable.vue';
 import { useData } from 'vitepress';
