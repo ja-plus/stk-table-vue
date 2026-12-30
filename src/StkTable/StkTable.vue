@@ -248,13 +248,10 @@
                                         />
                                         <div
                                             v-else-if="!col.type"
-                                            v-cell-text="getCellText(item.row, col)"
                                             class="table-cell-wrapper"
                                             tabindex="-1"
                                             :title="virtual_on ? void 0 : item.row[col.dataIndex] || ''"
-                                        >
-                                            <template v-if="isServer">{{ getCellText(item.row, col) }}</template>
-                                        </div>
+                                        >{{ getCellText(item.row, col) }}</div>
                                         <div v-else-if="col.type === 'seq'" class="table-cell-wrapper" tabindex="-1">
                                             {{ (props.seqConfig.startIndex || 0) + getAbsoluteRowIndex(item.rowIndex) + 1 }}
                                         </div>
