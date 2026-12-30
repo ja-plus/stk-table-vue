@@ -2,6 +2,7 @@ import { computed, getCurrentInstance, h, isReactive, onBeforeUnmount, onMounted
 import type { ComputedRef, Ref } from 'vue';
 import * as VueRuntime from 'vue';
 import { STK_TABLE_INSTANCE_KEY } from '../context';
+import { reusableComponent } from '../reuseCustomCell';
 import type { PrivateRowDT, PrivateStkTableColumn } from '../types';
 import { stringifyCellText } from '../utils/cellText';
 import { MY_FN_NAME } from './const';
@@ -21,6 +22,7 @@ interface FlashCellContent {
 }
 
 interface FlashComponentDesc {
+    reusable: boolean;
     type: any;
     props: Record<string, any>;
 }
@@ -56,7 +58,7 @@ interface CellRecord {
     contentMeta?: string;
     textNode?: Text;
     text?: string;
-    component?: boolean;
+    component?: 'normal' | 'reusable';
 }
 
 interface RowRecord {
@@ -156,12 +158,12 @@ function patchContent(
             rec.text = void 0;
         }
         options.renderComponent?.(rec.el, component);
-        rec.component = true;
+        rec.component = component.reusable ? 'reusable' : 'normal';
         return;
     }
     if (rec.component) {
         options.unmountComponent?.(rec.el);
-        rec.component = false;
+        rec.component = undefined;
     }
     if (!content) {
         if (rec.contentEl) {
@@ -243,16 +245,16 @@ function createRow(desc: FlashTrDesc, options: FlashRendererOptions): RowRecord 
 function disposeCell(cell: CellRecord, options: FlashRendererOptions) {
     if (cell.component) {
         options.unmountComponent?.(cell.el);
-        cell.component = false;
+        cell.component = undefined;
     }
     cell.el.remove();
 }
 
-function unmountRowComponents(record: RowRecord, options: FlashRendererOptions) {
+function unmountRowComponents(record: RowRecord, options: FlashRendererOptions, recycling = false) {
     for (const cell of record.cells.values()) {
-        if (cell.component) {
+        if (cell.component && !(recycling && cell.component === 'reusable')) {
             options.unmountComponent?.(cell.el);
-            cell.component = false;
+            cell.component = undefined;
         }
     }
 }
@@ -344,7 +346,7 @@ function createFlashRenderer(options: FlashRendererOptions) {
     /**
      * 已退出窗口但 DOM 节点仍保留的行槽位池。
      * 先在首轮回收行槽位，再让新进入窗口的行从池中取用，避免滚动换窗时创建/销毁 tr、td。
-     * 退出行的自定义单元格组件会在回收时卸载，复用槽位时再挂载新组件，保持组件生命周期语义。
+     * 仅显式复用的组件在回收时保留；未被使用的槽位在本轮结束时完整卸载。
      */
     let rowPool: RowRecord[] = [];
 
@@ -372,7 +374,7 @@ function createFlashRenderer(options: FlashRendererOptions) {
         for (const [key, record] of rowRecords) {
             if (!seen.has(key)) {
                 rowRecords.delete(key);
-                unmountRowComponents(record, options);
+                unmountRowComponents(record, options, true);
                 record.el.remove();
                 rowPool.push(record);
             }
@@ -592,9 +594,13 @@ function useFlashImpl(ctx: UseFlashContext): UseFlashResult {
                 valueSnapshots.push(void 0);
                 const colIndex = col.__LF_S__ ?? 0;
                 const expanded = row.__EXP__;
+                const reusable = reusableComponent(col.customCell);
                 const component: FlashComponentDesc = {
-                    type: col.customCell,
+                    reusable: !!reusable,
+                    type: reusable || col.customCell,
                     props: {
+                        // 切换复用策略时即使组件类型相同也要重建。
+                        key: reusable ? 0 : undefined,
                         class: 'table-cell-wrapper',
                         tabindex: '-1',
                         col,

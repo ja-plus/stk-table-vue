@@ -72,7 +72,8 @@ export type StkTableColumn<T extends Record<string, any>> = {
      * 树列可组合 StkTreeIndent、StkTreeFoldIcon；自绘展开控件标记 data-stk-fold。
      * 行拖拽使用 StkDragHandle，或给自绘把手设置 data-stk-drag draggable="true"
      */
-    customCell?: Component<CustomCellProps<T>> | string;
+    // reuseCustomCell(Component) 可按行槽位复用同列组件
+    customCell?: Component<CustomCellProps<T>> | string | ReusableCustomCell<T>;
     /**
      * 自定义 th 渲染内容
      *

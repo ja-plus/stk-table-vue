@@ -72,7 +72,8 @@ export type StkTableColumn<T extends Record<string, any>> = {
      * 트리 열에는 StkTreeIndent와 StkTreeFoldIcon을 사용합니다. 직접 만든 펼침 버튼에는 data-stk-fold를 추가합니다.
      * 행 드래그에는 StkDragHandle을 사용하거나 직접 만든 핸들에 다음 속성을 추가하세요: data-stk-drag draggable="true"
      */
-    customCell?: Component<CustomCellProps<T>> | string;
+    // reuseCustomCell(Component)로 같은 열의 컴포넌트를 행 슬롯별로 재사용
+    customCell?: Component<CustomCellProps<T>> | string | ReusableCustomCell<T>;
     /**
      * 커스텀 th 렌더링 콘텐츠
      *

@@ -149,6 +149,8 @@ const dataSource = [{ id: 1, name: 'John', age: 32, address: 'NY' }];
 
 ### 3.2 customCell 的 props
 
+- `import { reuseCustomCell } from 'stk-table-vue'`，列配置 `customCell: reuseCustomCell(StatusCell)`：普通和 Flash 表体按同列行槽位复用组件，换行时更新 props；默认按业务行重建。复用不会按 rowKey 保存或重置本地状态，编辑状态请外置或在行变化时重置。
+
 - `customCell`: `{ row, col, cellValue, rowIndex, colIndex, expanded?, treeExpanded?, level?, expandable?, treeLoading?, showGuide? }`
   - `level` / `expandable` / `treeLoading` 对所有列都会传入；非树形数据恒为 `0` / `false` / `false`（不注入任何私有字段）。`showGuide` 仅 `tree-node` 列有值。供整格自绘时使用（见坑 #15）
 - `customHeaderCell`: `{ col, rowIndex, colIndex }`

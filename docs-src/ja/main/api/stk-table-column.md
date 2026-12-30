@@ -72,7 +72,8 @@ export type StkTableColumn<T extends Record<string, any>> = {
      * ツリー列では StkTreeIndent と StkTreeFoldIcon を使用できます。独自の展開ボタンには data-stk-fold を付けます。
      * 行のドラッグには StkDragHandle を使うか、独自のハンドルに次の属性を付けます： data-stk-drag draggable="true"
      */
-    customCell?: Component<CustomCellProps<T>> | string;
+    // reuseCustomCell(Component) で同じ列のコンポーネントを行スロットごとに再利用
+    customCell?: Component<CustomCellProps<T>> | string | ReusableCustomCell<T>;
     /**
      * カスタムthレンダリングコンテンツ
      *

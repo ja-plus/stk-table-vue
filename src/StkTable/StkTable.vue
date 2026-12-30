@@ -244,8 +244,8 @@
                                     >
                                         <component
                                             v-if="col.customCell"
-                                            :is="col.customCell"
-                                            :key="item.key + '-' + colKeyGen(col)"
+                                            :is="reusableComponent(col.customCell) || col.customCell"
+                                            :key="reusableComponent(col.customCell) ? 0 : item.key + '-' + colKeyGen(col)"
                                             class="table-cell-wrapper"
                                             tabindex="-1"
                                             :col="col"
@@ -392,6 +392,7 @@ import { computed, getCurrentInstance, isReactive, nextTick, onMounted, provide,
 import DragHandle from './components/DragHandle.vue';
 import NativeScrollbarLayer from './components/NativeScrollbarLayer.vue';
 import PlainBodyRow from './components/PlainBodyRow.vue';
+import { reusableComponent } from './reuseCustomCell';
 import ScrollbarThumb from './components/ScrollbarThumb.vue';
 import SortIcon from './components/SortIcon.vue';
 import TreeNodeCell from './components/TreeNodeCell.vue';
@@ -1314,7 +1315,7 @@ type BodyRenderItem =
 /**
  * 行 DOM 槽位池：保留在当前窗口内的行沿用原来的 DOM key（keyed diff 自动移动/复用），
  * 离开窗口的行释放 key 供新进入窗口的行复用，避免大步滚动时整屏 tr/td 销毁重建。
- * 注意与业务 rowKey（item.key）分离：flash 仍按 rowKey 缓存行，自定义单元格使用 rowKey 作 key。
+ * 默认自定义组件跟随业务行 key；显式复用时由外层行槽位和列 key 区分组件。
  */
 const rowDomKeyMap = new Map<UniqKey, number>();
 const freeRowDomKeys: number[] = [];

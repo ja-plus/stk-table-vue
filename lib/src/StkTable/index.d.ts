@@ -1,5 +1,7 @@
 export { useAreaSelection, useFlash } from './features/index';
 export { registerFeature } from './registerFeature';
+export { reuseCustomCell } from './reuseCustomCell';
+export type { ReusableCustomCell } from './types';
 export { default as StkTable } from './StkTable.vue';
 export { default as StkDragHandle } from './components/DragHandle.vue';
 export { default as StkTreeCell } from './components/TreeNodeCell.vue';

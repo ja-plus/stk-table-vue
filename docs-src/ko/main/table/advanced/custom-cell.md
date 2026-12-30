@@ -1,5 +1,18 @@
 # 커스텀 셀
 
+## 열별 컴포넌트 재사용
+
+```ts
+import { reuseCustomCell } from 'stk-table-vue';
+import StatusCell from './StatusCell.vue';
+
+const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
+```
+
+일반 모드와 Flash에서 사용할 수 있습니다. 가상 스크롤로 행이 바뀌면 props가 갱신되고 로컬 상태는 유지됩니다. 표시 전용 열에 적합합니다. 편집 상태는 행이 바뀔 때 초기화하거나 `rowKey`별로 외부에서 관리하세요. 기본 `customCell: StatusCell`은 행이 바뀌면 다시 마운트됩니다.
+
+## 기본 사용법
+
 * `StkTableColumn['customCell']`를 통해 **테이블 본문** 셀 콘텐츠를 커스텀할 수 있습니다.
 * `StkTableColumn['customHeaderCell']`를 통해 **테이블 헤더** 셀 콘텐츠를 커스텀할 수 있습니다.
 

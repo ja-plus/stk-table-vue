@@ -100,6 +100,11 @@ export type MergeCellsFn<T extends Record<string, any>> = (data: MergeCellsParam
  * 因此这里重新组合了Component类型
  */
 export type CustomCell<T extends CustomCellProps<U> | CustomHeaderCellProps<U>, U extends Record<string, any>> = ConcreteComponent<T> | Exclude<Component<Partial<T>>, ConcreteComponent> | string;
+/** 由 reuseCustomCell 创建的表体组件复用描述，同一槽位换行时保留组件实例。 */
+export type ReusableCustomCell<T extends Record<string, any>> = {
+    /** @private */
+    readonly __reuseCustomCell: Exclude<CustomCell<CustomCellProps<T>, T>, string>;
+};
 /** 表格列配置 */
 export type StkTableColumn<T extends Record<string, any>> = {
     /**
@@ -146,6 +151,7 @@ export type StkTableColumn<T extends Record<string, any>> = {
     hidden?: boolean;
     /**
      * 自定义 td 渲染内容。
+     * 可用 reuseCustomCell(Component) 复用实例；换行时组件需根据 props 更新或重置本地状态。
      * 整格由组件渲染。树列可组合 StkTreeIndent、StkTreeFoldIcon，自绘展开控件需标记 data-stk-fold。
      * 行拖拽把手使用 StkDragHandle，或在自绘元素上设置 data-stk-drag 和 draggable="true"。
      * 修改非响应式行或列时，请同时替换变更的对象和外层数组。
@@ -157,7 +163,7 @@ export type StkTableColumn<T extends Record<string, any>> = {
      * @param props.rowIndex 行索引
      * @param props.colIndex 列索引
      */
-    customCell?: CustomCell<CustomCellProps<T>, T>;
+    customCell?: CustomCell<CustomCellProps<T>, T> | ReusableCustomCell<T>;
     /**
      * 自定义 th 渲染内容
      *

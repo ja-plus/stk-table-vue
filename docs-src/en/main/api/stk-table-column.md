@@ -72,7 +72,8 @@ export type StkTableColumn<T extends Record<string, any>> = {
      * Compose StkTreeIndent and StkTreeFoldIcon for tree cells. Mark custom toggles with data-stk-fold.
      * Use StkDragHandle for row dragging, or give your handle these attributes: data-stk-drag draggable="true"
      */
-    customCell?: Component<CustomCellProps<T>> | string;
+    // reuseCustomCell(Component) reuses the column's component per row slot
+    customCell?: Component<CustomCellProps<T>> | string | ReusableCustomCell<T>;
     /**
      * Custom th rendering content
      *

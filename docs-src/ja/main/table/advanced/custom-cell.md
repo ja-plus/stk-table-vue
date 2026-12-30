@@ -1,5 +1,18 @@
 # カスタムセル
 
+## 列ごとのコンポーネント再利用
+
+```ts
+import { reuseCustomCell } from 'stk-table-vue';
+import StatusCell from './StatusCell.vue';
+
+const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
+```
+
+通常モードと Flash で利用できます。仮想スクロールで行が入れ替わると props が更新され、ローカル状態は保持されます。表示専用の列に適しています。編集状態は行の変更時にリセットするか、`rowKey` ごとに外部で管理してください。通常の `customCell: StatusCell` は行の変更時に再マウントされます。
+
+## 基本的な使い方
+
 * `StkTableColumn['customCell']` を介して**ボディ**セルコンテンツをカスタマイズします。
 * `StkTableColumn['customHeaderCell']` を介して**ヘッダー**セルコンテンツをカスタマイズします。
 
