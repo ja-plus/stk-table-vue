@@ -1,5 +1,11 @@
 # 更多优化
 
+## 减少自定义单元格重复挂载 {#reuse-custom-cell}
+
+如果普通文本滚动流畅，换成多列 `customCell` 后纵向滚动明显变慢，先选一列只依赖 props 的展示组件，尝试 `customCell: reuseCustomCell(StatusCell)`。用相同数据和滚动距离对比挂载次数与掉帧率，同时检查滚回后是否残留上一行的状态。
+
+在 1 万行、全列自定义的测试中，复用后纵向平滑 FPS 从 18.50 升至 27.55，横向变化很小。详见[自定义单元格复用：使用条件、示例与测试环境](/demos/reuse-custom-cell)。
+
 ## tr 分层
 * 通过css配置 `transform:translateZ(0)` 对每行 tr 进行分层。对性能有帮助。
   - 提升合成层可能导致黑底红字字体颜色发生变化。

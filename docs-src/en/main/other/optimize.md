@@ -1,5 +1,11 @@
 # More Performance Optimization
 
+## Reduce custom cell mounts {#reuse-custom-cell}
+
+If vertical scrolling slows down when you replace plain text with several custom columns, try `customCell: reuseCustomCell(StatusCell)` on one display column driven by props. Compare mounts and dropped frames over the same data and scroll distance. Scroll back and check for stale state.
+
+With 10,000 rows and custom cells in every column, vertical smooth FPS rose from 18.50 to 27.55. Horizontal scrolling changed little. See the [reuse guide, demo and test setup](/en/demos/reuse-custom-cell).
+
 ## tr Layering
 * Configure `transform:translateZ(0)` via CSS to layer each tr row. This helps with performance.
   - Promoting composite layers may cause color changes for text with black background and red text.

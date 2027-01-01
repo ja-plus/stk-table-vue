@@ -1,18 +1,5 @@
 # 커스텀 셀
 
-## 열별 컴포넌트 재사용 <Badge type="tip" text="1.4.0" />
-
-[인스턴스 재사용 비교](/ko/demos/reuse-custom-cell) · [기존 슬롯 마이그레이션](/ko/main/api/slots)
-
-```ts
-import { reuseCustomCell } from 'stk-table-vue';
-import StatusCell from './StatusCell.vue';
-
-const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
-```
-
-컴포넌트와 함수 컴포넌트를 사용할 수 있습니다. 가상 스크롤로 행이 바뀌면 props가 갱신되고 로컬 상태는 유지됩니다. 표시 전용 열에 적합합니다. 편집 상태는 행이 바뀔 때 초기화하거나 `rowKey`별로 외부에서 관리하세요. 기본 `customCell: StatusCell`은 행이 바뀌면 다시 마운트됩니다.
-
 ## 기본 사용법
 
 * `StkTableColumn['customCell']`를 통해 **테이블 본문** 셀 콘텐츠를 커스텀할 수 있습니다.
@@ -192,7 +179,14 @@ const columns:StkTableColumn<any>[] = [
 
 
 
+## 열별 컴포넌트 재사용 <Badge type="tip" text="1.4.0" />
+
+세로 스크롤 중 가격이나 상태 셀이 자주 마운트되면 해당 열에 `customCell: reuseCustomCell(StatusCell)`을 적용해 보세요. 행이 바뀌어도 로컬 상태가 유지되므로 편집 열에는 기본 설정을 권장합니다. [적용 기준, 예제 및 성능 비교](/ko/demos/reuse-custom-cell) · [추가 최적화](/ko/main/other/optimize#reuse-custom-cell)
+
 ## API
+
+[기존 슬롯 마이그레이션](/ko/main/api/slots)
+
 | 속성 | props | 기본값 | 설명 |
 |---|---|---|---|
 | customCell | `StkTableColumn<T>['customCell']` | - | 컴포넌트, 함수형 컴포넌트, 등록 이름 또는 `reuseCustomCell` 반환값 |

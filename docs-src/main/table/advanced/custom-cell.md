@@ -1,18 +1,5 @@
 # 自定义单元格
 
-## 按列复用组件 <Badge type="tip" text="1.4.0" />
-
-[查看实例复用对照示例](/demos/reuse-custom-cell) · [从旧版插槽迁移](/main/api/slots)
-
-```ts
-import { reuseCustomCell } from 'stk-table-vue';
-import StatusCell from './StatusCell.vue';
-
-const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
-```
-
-支持组件和函数式组件。虚拟滚动时，同列的行槽位换到另一条数据会更新 props，保留实例和本地状态。适合纯展示列。编辑器应在行标识变化时重置状态、取消旧请求，或把状态按 `rowKey` 存在外部。默认 `customCell: StatusCell` 换行时重新挂载。移除列或销毁表格会卸载组件。
-
 ## 基本用法
 
 * 通过 `StkTableColumn['customCell']` 自定义**表体**单元格内容。
@@ -191,7 +178,14 @@ const props = defineProps<CustomCellProps<Record<string, any>>>();
 
 
 
+## 按列复用组件 <Badge type="tip" text="1.4.0" />
+
+纵向滚动时，如果价格、标签等展示组件频繁挂载，可以按列使用 `customCell: reuseCustomCell(StatusCell)`。换行时组件会保留本地状态，编辑器建议沿用默认方式。详见[适用场景、交互示例与性能对比](/demos/reuse-custom-cell)和[更多优化](/main/other/optimize#reuse-custom-cell)。
+
 ## API
+
+[从旧版插槽迁移](/main/api/slots)
+
 | 属性 | props | 默认值 | 说明 |
 |---|---|---|---|
 | customCell | `StkTableColumn<T>['customCell']` | - | 组件、函数式组件、注册名或 `reuseCustomCell` 返回值 |

@@ -1,18 +1,5 @@
 # カスタムセル
 
-## 列ごとのコンポーネント再利用 <Badge type="tip" text="1.4.0" />
-
-[インスタンスの再利用を比較](/ja/demos/reuse-custom-cell) · [旧スロットからの移行](/ja/main/api/slots)
-
-```ts
-import { reuseCustomCell } from 'stk-table-vue';
-import StatusCell from './StatusCell.vue';
-
-const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
-```
-
-コンポーネントと関数コンポーネントを利用できます。仮想スクロールで行が入れ替わると props が更新され、ローカル状態は保持されます。表示専用の列に適しています。編集状態は行の変更時にリセットするか、`rowKey` ごとに外部で管理してください。通常の `customCell: StatusCell` は行の変更時に再マウントされます。
-
 ## 基本的な使い方
 
 * `StkTableColumn['customCell']` を介して**ボディ**セルコンテンツをカスタマイズします。
@@ -190,7 +177,14 @@ const columns:StkTableColumn<any>[] = [
 
 
 
+## 列ごとのコンポーネント再利用 <Badge type="tip" text="1.4.0" />
+
+縦スクロールで価格やステータスのセルが頻繁にマウントされる場合は、対象列で `customCell: reuseCustomCell(StatusCell)` を試してください。行が変わってもローカル状態が残るため、編集列では通常の設定を推奨します。[使い分けと実測例](/ja/demos/reuse-custom-cell)・[その他の最適化](/ja/main/other/optimize#reuse-custom-cell)
+
 ## API
+
+[旧スロットからの移行](/ja/main/api/slots)
+
 | プロパティ | props | デフォルト | 説明 |
 |---|---|---|---|
 | customCell | `StkTableColumn<T>['customCell']` | - | コンポーネント、関数コンポーネント、登録名、または `reuseCustomCell` の戻り値 |

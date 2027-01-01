@@ -1,18 +1,5 @@
 # Custom Cell
 
-## Reuse a component within a column <Badge type="tip" text="1.4.0" />
-
-[Compare instance reuse](/en/demos/reuse-custom-cell) · [Migrate legacy slots](/en/main/api/slots)
-
-```ts
-import { reuseCustomCell } from 'stk-table-vue';
-import StatusCell from './StatusCell.vue';
-
-const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
-```
-
-Components and functions are supported. When a virtual row slot changes rows, Vue updates props and retains local state. Use this for display cells. Editors should reset state and cancel pending requests on row changes, or store state externally by `rowKey`. The default `customCell: StatusCell` remounts on row changes. Removing the column or table unmounts the component.
-
 ## Basic usage
 
 * Customize **body** cell content via `StkTableColumn['customCell']`.
@@ -191,7 +178,14 @@ const columns:StkTableColumn<any>[] = [
 
 
 
+## Reuse a component within a column <Badge type="tip" text="1.4.0" />
+
+If vertical scrolling frequently mounts price or status cells, try `customCell: reuseCustomCell(StatusCell)` on those columns. Local state survives row changes, so keep the default for editors. See [when to use reuse, the demo and benchmarks](/en/demos/reuse-custom-cell) and [performance tips](/en/main/other/optimize#reuse-custom-cell).
+
 ## API
+
+[Migrate legacy slots](/en/main/api/slots)
+
 | Property | props | Default | Description |
 |---|---|---|---|
 | customCell | `StkTableColumn<T>['customCell']` | - | Component, function component, registered name or `reuseCustomCell` result |
