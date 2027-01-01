@@ -9,7 +9,7 @@ import StatusCell from './StatusCell.vue';
 const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
 ```
 
-일반 모드와 Flash에서 사용할 수 있습니다. 가상 스크롤로 행이 바뀌면 props가 갱신되고 로컬 상태는 유지됩니다. 표시 전용 열에 적합합니다. 편집 상태는 행이 바뀔 때 초기화하거나 `rowKey`별로 외부에서 관리하세요. 기본 `customCell: StatusCell`은 행이 바뀌면 다시 마운트됩니다.
+컴포넌트와 함수 컴포넌트를 사용할 수 있습니다. 가상 스크롤로 행이 바뀌면 props가 갱신되고 로컬 상태는 유지됩니다. 표시 전용 열에 적합합니다. 편집 상태는 행이 바뀔 때 초기화하거나 `rowKey`별로 외부에서 관리하세요. 기본 `customCell: StatusCell`은 행이 바뀌면 다시 마운트됩니다.
 
 ## 기본 사용법
 

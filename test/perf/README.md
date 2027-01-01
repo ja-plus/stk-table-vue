@@ -2,28 +2,6 @@
 
 跨版本自动化性能测试框架，用于检测 StkTable 从 v0.8.x 到各版本的滚动性能趋势。
 
-## 长时间内存测试
-
-`pnpm test:memory` 默认运行 30 分钟；`pnpm test:memory 45` 可快速验证筛选、排序和卸载。需要 Chrome（可设 `CHROME_PATH`）或 Playwright Chromium，使用本机端口 5194。
-
-生产构建的两个独立页面同时运行 Flash 和默认模板。每页 5 万行 × 30 列，含固定列、6 列自定义组件和双向虚拟滚动。每 200ms 替换 20 行及外层数组，每秒高亮，每 15 秒切换业务侧筛选，每 30 秒切换排序。并行运行的 rAF 频率只用于观察长期变化。
-
-每分钟强制 GC，写入 `results/memory-{flash,vue}.json`（重新运行会覆盖）。比较热身后相同筛选状态下的 `heapMiB`、`nodes`、`jsEventListeners` 和 `live` 趋势。`detached` 仅统计最近 120 次弱引用抽样中已脱离文档但尚未回收的单元格。卸载后检查节点、监听器是否恢复基线，自定义组件与抽样残留是否归零。堆增长需结合趋势人工判断。
-
-### 2026-12-29 首次 30 分钟实测（组件基线 `94f1e84`）
-
-每页更新 18 万行次，切换排序 60 次、筛选 120 次。30 个整分钟采样点均处于全量数据、升序状态。未观察到持续增长或卸载残留。
-
-| 指标 | Flash | Vue 模板 |
-| --- | ---: | ---: |
-| GC 后 JS 堆（第 1 → 30 分钟，MiB） | 39.46 → 12.05 | 39.58 → 12.66 |
-| 最后 5 分钟平均堆（MiB） | 12.22 | 12.66 |
-| 运行时 DOM 节点范围 | 978–1224 | 1963–2118 |
-| 运行时监听器 / 存活自定义组件 | 91 / 66 | 92 / 66 |
-| 自定义组件挂载和卸载次数（各） | 592496 | 588829 |
-
-两页卸载后均恢复到 14 个节点、0 个监听器，抽样脱离节点归零。JS 堆均为 2.50 MiB（空页 0.83 MiB）。单轮结果不能判断反复挂载后的堆趋势，也未覆盖自动行高和合并单元格缓存。
-
 ## 目录结构
 
 ```
@@ -31,11 +9,7 @@ test/perf/
 ├── scrollPerf.test.js          # 性能测试用例（15 个场景）
 ├── run-perf-benchmark.mjs      # 跨版本自动化运行脚本
 ├── browserPerf.mjs             # 真实 Chrome：Vue render 次数与耗时
-├── domPerf.mjs                 # 真实 Chrome：CDP 指标 + rAF 帧耗时（DOM/模板 A/B）
-├── domEquivalence.mjs          # 真实 Chrome：DOM 渲染器与模板输出等价性校验
-├── DOM_RENDERER_REPORT.md      # DOM tbody 渲染器优化记录与对比结果
 ├── browser-app/                # 上述真实浏览器脚本的测试页
-├── domPerf-results/            # domPerf 输出目录（生成产物，已 gitignore，不入库）
 ├── README.md                   # 本文件
 └── results/                    # 测试结果输出目录（生成产物，已 gitignore，不入库）
     ├── REPORT.md               # Markdown 性能报告（含分析总结）
@@ -95,24 +69,6 @@ pnpm perf --no-serve
 8. 启动内置 http 服务（默认端口 4399，被占用时自动顺延），浏览器打开输出的 `benchmark.html` 地址即可查看图表
 
 > 提示：删除某个版本的 `results/{version}.json` 后重新运行，即可只补测该版本。
-
-### 真实浏览器 DOM 渲染基准（domPerf.mjs）
-
-```bash
-# DOM tbody 渲染器路径
-node test/perf/domPerf.mjs --label=dom
-
-# 强制走 Vue 模板路径做 A/B 对比（DOM 路径通过 registerFeature(useFlash) + prop flash 启用）
-node test/perf/domPerf.mjs --label=vue --vue-body
-
-# 模拟 4x CPU 降速（测量掉帧/帧间隔）
-node test/perf/domPerf.mjs --label=dom-cpu4 --cpu=4
-
-# 校验 DOM 路径与模板路径 DOM 输出/窗口状态一致
-node test/perf/domEquivalence.mjs
-```
-
-结果写入 `test/perf/domPerf-results/{label}.json`（已 gitignore），包含 CDP `TaskDuration`/`ScriptDuration`/`LayoutDuration`/`RecalcStyleDuration` 与 rAF 帧间隔分位数。详见 `DOM_RENDERER_REPORT.md`。
 
 ### 单独运行测试（当前版本）
 

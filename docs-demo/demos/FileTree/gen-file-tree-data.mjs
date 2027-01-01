@@ -9,7 +9,7 @@
 // 数据形状与 demo 约定一致：{ name, children? }，有 children 即目录（可展开），否则为文件。
 // 排序复用 fileTreeStore 的资源管理器口径：文件夹优先，同类内按名称 localeCompare。
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prettier from 'prettier';
@@ -88,7 +88,8 @@ const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], {
 const paths = listTrackedFiles(repoRoot).filter((p) => {
     if (EXCLUDE_PREFIXES.some((prefix) => p.startsWith(prefix))) return false;
     if (HIDE_TOPLEVEL_DOTFILES && p.startsWith('.')) return false;
-    return true;
+    // git ls-files 仍会列出工作区已删除但尚未暂存的文件。
+    return existsSync(resolve(repoRoot, p));
 });
 
 const tree = buildTree(paths);

@@ -9,7 +9,7 @@ import StatusCell from './StatusCell.vue';
 const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
 ```
 
-普通模式和 Flash 都支持组件和函数式组件。虚拟滚动时，同列的行槽位换到另一条数据会更新 props，保留实例和本地状态。适合纯展示列。编辑器应在行标识变化时重置状态、取消旧请求，或把状态按 `rowKey` 存在外部。默认 `customCell: StatusCell` 换行时重新挂载。移除列或销毁表格会卸载组件。
+支持组件和函数式组件。虚拟滚动时，同列的行槽位换到另一条数据会更新 props，保留实例和本地状态。适合纯展示列。编辑器应在行标识变化时重置状态、取消旧请求，或把状态按 `rowKey` 存在外部。默认 `customCell: StatusCell` 换行时重新挂载。移除列或销毁表格会卸载组件。
 
 ## 基本用法
 

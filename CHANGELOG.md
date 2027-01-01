@@ -1,3 +1,6 @@
+## Unreleased
+* Breaking changes
+  - Removed the experimental Flash renderer introduced in `1.4.0-beta.2`. Remove the `useFlash` import, the `registerFeature(useFlash)` call, and the `flash` prop from `<StkTable>`. The Vue template renderer is used automatically.
 
 ## 1.4.0-beta.3
 * Bugfix

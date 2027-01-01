@@ -951,6 +951,121 @@ export const fileTreeData: FileTreeNode[] = [
                 name: 'StkTableC',
                 children: [{ name: 'index.vue' }, { name: 'store.js' }],
             },
+            {
+                name: 'useFlash',
+                children: [
+                    {
+                        name: 'docs',
+                        children: [
+                            {
+                                name: 'en',
+                                children: [
+                                    {
+                                        name: 'main',
+                                        children: [
+                                            {
+                                                name: 'table',
+                                                children: [
+                                                    {
+                                                        name: 'advanced',
+                                                        children: [{ name: 'flash.md' }],
+                                                    },
+                                                ],
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                            {
+                                name: 'ja',
+                                children: [
+                                    {
+                                        name: 'main',
+                                        children: [
+                                            {
+                                                name: 'table',
+                                                children: [
+                                                    {
+                                                        name: 'advanced',
+                                                        children: [{ name: 'flash.md' }],
+                                                    },
+                                                ],
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                            {
+                                name: 'ko',
+                                children: [
+                                    {
+                                        name: 'main',
+                                        children: [
+                                            {
+                                                name: 'table',
+                                                children: [
+                                                    {
+                                                        name: 'advanced',
+                                                        children: [{ name: 'flash.md' }],
+                                                    },
+                                                ],
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                            {
+                                name: 'main',
+                                children: [
+                                    {
+                                        name: 'table',
+                                        children: [
+                                            {
+                                                name: 'advanced',
+                                                children: [{ name: 'flash.md' }],
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        name: 'src',
+                        children: [
+                            {
+                                name: 'StkTable',
+                                children: [
+                                    {
+                                        name: 'features',
+                                        children: [{ name: 'useFlash.ts' }],
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        name: 'test',
+                        children: [
+                            {
+                                name: 'perf',
+                                children: [
+                                    {
+                                        name: 'browser-app',
+                                        children: [{ name: 'memory.html' }, { name: 'memory.js' }],
+                                    },
+                                    { name: 'DOM_RENDERER_REPORT.md' },
+                                    { name: 'domEquivalence.mjs' },
+                                    { name: 'domPerf.mjs' },
+                                    { name: 'memory.mjs' },
+                                ],
+                            },
+                            { name: 'flashRenderer.test.js.bak' },
+                        ],
+                    },
+                    { name: 'README.md' },
+                ],
+            },
             { name: 'StkTable_compatible.vue' },
             { name: 'StkTable.d.ts' },
             { name: 'StkTable.vue' },
@@ -1051,6 +1166,7 @@ export const fileTreeData: FileTreeNode[] = [
                             {
                                 name: 'utils',
                                 children: [
+                                    { name: 'cellText.d.ts' },
                                     { name: 'constRefUtils.d.ts' },
                                     { name: 'dragGhost.d.ts' },
                                     { name: 'index.d.ts' },
@@ -1060,9 +1176,11 @@ export const fileTreeData: FileTreeNode[] = [
                                 ],
                             },
                             { name: 'const.d.ts' },
+                            { name: 'context.d.ts' },
                             { name: 'index.d.ts' },
                             { name: 'mergeCellsCache.d.ts' },
                             { name: 'registerFeature.d.ts' },
+                            { name: 'reuseCustomCell.d.ts' },
                             { name: 'StkTable.vue.d.ts' },
                             { name: 'useAutoResize.d.ts' },
                             { name: 'useColResize.d.ts' },
@@ -1572,6 +1690,7 @@ export const fileTreeData: FileTreeNode[] = [
                     {
                         name: 'utils',
                         children: [
+                            { name: 'cellText.ts' },
                             { name: 'constRefUtils.ts' },
                             { name: 'dragGhost.ts' },
                             { name: 'index.ts' },
@@ -1581,9 +1700,11 @@ export const fileTreeData: FileTreeNode[] = [
                         ],
                     },
                     { name: 'const.ts' },
+                    { name: 'context.ts' },
                     { name: 'index.ts' },
                     { name: 'mergeCellsCache.ts' },
                     { name: 'registerFeature.ts' },
+                    { name: 'reuseCustomCell.ts' },
                     { name: 'StkTable.vue' },
                     { name: 'style.less' },
                     { name: 'useAutoResize.ts' },
@@ -1622,6 +1743,10 @@ export const fileTreeData: FileTreeNode[] = [
                 children: [{ name: 'index.vue' }],
             },
             {
+                name: 'browser',
+                children: [{ name: 'docs.browser.mjs' }, { name: 'playwright.config.mjs' }],
+            },
+            {
                 name: 'perf',
                 children: [
                     {
@@ -1645,8 +1770,10 @@ export const fileTreeData: FileTreeNode[] = [
                 children: [{ name: 'DragResize.js' }, { name: 'h.js' }],
             },
             { name: 'autoHeightStripe.repro.test.js' },
+            { name: 'autoResize.test.js' },
             { name: 'AutoRowHeight.vue' },
             { name: 'autoRowHeightVirtualScroll.test.js' },
+            { name: 'cellText.test.js' },
             { name: 'checkboxCellCascade.test.ts' },
             { name: 'colResizeFixedRight.repro.test.js' },
             { name: 'defaultSort.test.js' },
@@ -1658,6 +1785,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'fileTreeDemo.test.ts' },
             { name: 'fileTreeFixture.ts' },
             { name: 'fileTreeStore.test.ts' },
+            { name: 'filterEmptyZero.test.js' },
             { name: 'filterSortVirtualScroll.repro.test.js' },
             { name: 'fixedColClass.test.js' },
             { name: 'fixedColClassMapRender.test.js' },
@@ -1668,8 +1796,10 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'formatNumber.test.ts' },
             { name: 'insertToOrderedArray.test.js' },
             { name: 'mergeCellsCacheInvalidation.test.js' },
+            { name: 'mergeCellsHover.test.js' },
             { name: 'mergeCellsRealtimeInvalidation.test.js' },
             { name: 'NumberChangeCellDemo.vue' },
+            { name: 'reuseCustomCell.test.js' },
             { name: 'rowHeightSync.test.js' },
             { name: 'rowMergeVirtualScroll.repro.test.js' },
             { name: 'scrollbarDrag.test.js' },
@@ -1685,6 +1815,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'StkTableTest.vue' },
             { name: 'treeCellParts.test.ts' },
             { name: 'treeComponents.test.ts' },
+            { name: 'treeFlattenOrder.test.js' },
             { name: 'treeFoldContract.test.ts' },
             { name: 'treeGuideLine.test.ts' },
             { name: 'treeLazyLoad.test.ts' },
@@ -1692,12 +1823,14 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'viewTransition.test.js' },
             { name: 'VirtualTree.vue' },
             { name: 'VirtualTreeSelect.vue' },
+            { name: 'virtualXEmptyRow.test.js' },
             { name: 'virtualXMerge.test.js' },
         ],
     },
     {
         name: 'type-tests',
         children: [
+            { name: 'reuseCustomCell.type-test.ts' },
             { name: 'scrollTo.type-test.ts' },
             { name: 'treeComponents.type-test.ts' },
             { name: 'tsconfig.json' },
@@ -1719,6 +1852,7 @@ export const fileTreeData: FileTreeNode[] = [
     { name: 'postcss.config.js' },
     { name: 'README.md' },
     { name: 'README.zh.md' },
+    { name: 'ROADMAP.md' },
     { name: 'tsconfig.json' },
     { name: 'vite.config.ts' },
     { name: 'vitest.workspace.ts' },

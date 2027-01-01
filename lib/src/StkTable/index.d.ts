@@ -1,4 +1,4 @@
-export { useAreaSelection, useFlash } from './features/index';
+export { useAreaSelection } from './features/index';
 export { registerFeature } from './registerFeature';
 export { reuseCustomCell } from './reuseCustomCell';
 export type { ReusableCustomCell } from './types';

@@ -285,12 +285,11 @@ async function measureRowUpdates(page, index, updates) {
     const alloc = results.find(r => r.id === 'classList_alloc_10k_scrollY');
     let pass = true;
 
-    if (alloc.renders === 0) {
-        console.log('✅ 场景A：DOM tbody 渲染器接管滚动窗口更新，组件 render 0 次（由 DOM 基准 domPerf.mjs 验证帧耗时）');
-    } else if (alloc.renders === 60) {
+    if (alloc.renders === 60 && alloc.windowChangedFrames === 60) {
         console.log(`✅ 场景A：纵向滚动 60 帧全部重渲染（${alloc.renders} 次），render 累计 ${alloc.renderTimeTotal}ms（模板路径基线）`);
     } else {
-        console.log(`⚠️  场景A：render 次数 ${alloc.renders}（预期 0 或 60；偏离说明步长未跨行或计数被污染）`);
+        console.log(`❌ 场景A：窗口变化 ${alloc.windowChangedFrames} 帧，render ${alloc.renders} 次（预期均为 60）`);
+        pass = false;
     }
     if (noFixed.rendersWithoutWindowChange === 0) {
         console.log(`✅ 优化3：无固定列横向微滚，窗口未变的帧重渲染 = 0（窗口变化 ${noFixed.windowChangedFrames} 帧，属合法重渲染）`);
@@ -322,20 +321,17 @@ async function measureRowUpdates(page, index, updates) {
     }
 
     const autoRowHeight = results.find(r => r.id === 'autoRowHeight_scrollY');
-    if (autoRowHeight.windowChangedFrames > 0 && autoRowHeight.renders === 0) {
-        console.log(`✅ 场景F：autoRowHeight 滚动窗口变化 ${autoRowHeight.windowChangedFrames} 帧，DOM 渲染器直接更新行（组件 render 0 次）`);
-    } else if (autoRowHeight.renders > 0) {
+    if (autoRowHeight.windowChangedFrames > 0 && autoRowHeight.renders > 0) {
         console.log(`✅ 场景F：autoRowHeight 滚动 render ${autoRowHeight.renders} 次，render 累计 ${autoRowHeight.renderTimeTotal}ms（模板路径基线）`);
     } else {
-        console.log('⚠️  场景F：autoRowHeight 滚动 render = 0 且窗口未变化（步长未跨行或计数异常）');
+        console.log(`❌ 场景F：autoRowHeight 窗口变化 ${autoRowHeight.windowChangedFrames} 帧，render ${autoRowHeight.renders} 次（预期均大于 0）`);
+        pass = false;
     }
 
     for (const id of ['realtime_update_offscreen_10k', 'realtime_update_visible_10k']) {
         const r = results.find(x => x.id === id);
         if (r.renders > 0) {
             console.log(`✅ 场景${id}：${r.updates} 次更新 render ${r.renders} 次，render 累计 ${r.renderTimeTotal}ms，update 累计 ${r.updateTimeTotal}ms`);
-        } else if (r.updateTimeTotal > 0) {
-            console.log(`✅ 场景${id}：${r.updates} 次更新（DOM 渲染器接管），update 累计 ${r.updateTimeTotal}ms`);
         } else {
             console.log(`❌ 场景${id}：更新后 render = 0（更新未生效或计数器失效）`);
             pass = false;

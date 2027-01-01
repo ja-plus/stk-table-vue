@@ -9,7 +9,7 @@ import StatusCell from './StatusCell.vue';
 const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) }];
 ```
 
-Standard and Flash rendering support components and functions. When a virtual row slot changes rows, Vue updates props and retains local state. Use this for display cells. Editors should reset state and cancel pending requests on row changes, or store state externally by `rowKey`. The default `customCell: StatusCell` remounts on row changes. Removing the column or table unmounts the component.
+Components and functions are supported. When a virtual row slot changes rows, Vue updates props and retains local state. Use this for display cells. Editors should reset state and cancel pending requests on row changes, or store state externally by `rowKey`. The default `customCell: StatusCell` remounts on row changes. Removing the column or table unmounts the component.
 
 ## Basic usage
 

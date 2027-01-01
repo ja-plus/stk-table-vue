@@ -1,5 +1,11 @@
 # 项目决策
 
+## 2027-01-01 移除 useFlash
+
+- Flex 行布局启用后复测 useFlash 边际收益有限（仅横向 customCell 约 +5~9%，纯纵向/非虚拟等场景无稳定优势甚至回退），决定先下线该 feature：移除 `flash` prop、`useFlash` 导出/注册槽位/实现、文档、测试与基准脚本。
+- 原实现与相关文档、测试、基准备份在 `history/useFlash/`；恢复时需同步还原 `StkTable.vue` 的 tbody 双分支、`features`/`registerFeature`/`index` 导出、`style.less` 及文档导航与测试引用。
+- 保留内置单元格的 `STK_TABLE_INSTANCE_KEY` provide/inject 兼容逻辑，不随 useFlash 一并回退。
+
 ## 2026-12-30 表体自定义组件按列复用
 
 - `reuseCustomCell` 返回独立描述对象，模板和 Flash 都直接渲染原组件。按槽位更新 props 可避免大步换窗时批量卸载和挂载；同一组件可在其他列继续使用默认生命周期。组件本地状态会随槽位保留，因此必须显式开启。

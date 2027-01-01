@@ -24,7 +24,6 @@ jobs:
       - run: pnpm test:types
       - run: pnpm docs:build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:flash
       - run: pnpm test:docs ${{ github.event_name == 'pull_request' && '--grep @core' || '' }}
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -6,10 +6,8 @@
  * 右占位宽度放进普通列槽位，列宽暴涨把表格内容挤出视口（表现为滚动后表格空白）。
  */
 import { mount } from '@vue/test-utils';
-import { StkTable, registerFeature, useFlash } from '@/StkTable';
+import { StkTable } from '@/StkTable';
 import { describe, expect, test } from 'vitest';
-
-registerFeature(useFlash);
 
 const ROW_HEIGHT = 28;
 const columns = Array.from({ length: 6 }, (_, i) => ({ title: `Col ${i}`, dataIndex: `c${i}`, width: 100 }));
@@ -40,10 +38,10 @@ function mockContainerHeight(wrapper, height) {
     wrapper.vm.initVirtualScrollY();
 }
 
-describe.each([false, true])('virtualX 空视口上方保留行（flash=%s）', flash => {
+describe('virtualX 空视口上方保留行', () => {
     test('stripe 修正产生的视口上方空行不渲染占位 td，且不破坏后续行渲染', async () => {
         const wrapper = mount(StkTable, {
-            props: { rowKey: 'id', virtual: true, virtualX: true, stripe: true, flash, columns, dataSource: data, rowHeight: ROW_HEIGHT },
+            props: { rowKey: 'id', virtual: true, virtualX: true, stripe: true, columns, dataSource: data, rowHeight: ROW_HEIGHT },
         });
         mockContainerHeight(wrapper, 300);
 

@@ -7,8 +7,6 @@
             virtual,
             'virtual-x': virtualX,
             'vt-on': virtual_on,
-            'flash-virtual-y': flashVirtualY,
-            'flash-flex-row': flashFlexRowLayout,
             light: props.theme === 'light',
             dark: props.theme === 'dark',
             headless,
@@ -35,7 +33,7 @@
         }"
         :tabindex="areaSelectionConfig.enabled || virtual_on ? 0 : void 0"
         :style="{
-            '--row-height': flashEnabled ? rowHeightCss : props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
+            '--row-height': props.autoRowHeight ? void 0 : virtualScroll.rowHeight + 'px',
             '--header-row-height': props.headerRowHeight + 'px',
             '--footer-row-height': props.footerRowHeight + 'px',
             '--highlight-duration': props.highlightConfig.duration && props.highlightConfig.duration + 's',
@@ -162,18 +160,6 @@
                 </component>
 
                 <tbody
-                    v-if="flashEnabled"
-                    ref="flashTbodyRef"
-                    class="stk-tbody-main"
-                    :style="isExperimentalScrollY ? `transform:translateY(${virtualScroll.translateY}px)` : ''"
-                    @click="onCellClick"
-                    @mousedown="onCellMouseDown"
-                    @mouseover="onCellMouseOver"
-                    @mouseout="onTbodyMouseOut"
-                    @drop="onBodyDrop"
-                ></tbody>
-                <tbody
-                    v-else
                     class="stk-tbody-main"
                     :style="isExperimentalScrollY ? `transform:translateY(${virtualScroll.translateY}px)` : ''"
                     @click="onCellClick"
@@ -407,7 +393,7 @@ import {
 } from './const';
 import type { FilterStatus } from './custom-cells/FilterCell/types';
 import { STK_TABLE_INSTANCE_KEY } from './context';
-import { useAreaSelectionName, useFlashName } from './features';
+import { useAreaSelectionName } from './features';
 import { ON_DEMAND_FEATURE } from './registerFeature';
 import {
     AreaSelectionConfig,
@@ -640,12 +626,6 @@ const props = withDefaults(
          * 实验性功能配置
          */
         experimental?: ExperimentalConfig;
-        /**
-         * 使用命令式 DOM 渲染 tbody 以加速（实验性，Vue 3 生效）。
-         * 需要先 `registerFeature(useFlash)`。默认 false 使用 Vue 模板（vnode）路径。
-         * 支持纯文本 / seq / customCell 列；树形、展开、拖拽行、scrollRowByRow 等自动回退模板路径。
-         */
-        flash?: boolean;
         /** 表格底部合计行数据 */
         footerData?: DT[];
         /** 表格底部配置 */
@@ -704,7 +684,6 @@ const props = withDefaults(
         scrollRowByRow: false,
         scrollbar: false,
         experimental: () => ({}),
-        flash: false,
         footerConfig: () => ({ position: 'bottom' }),
         viewTransition: true,
     },
@@ -944,7 +923,7 @@ const rowActiveProp = computed<Required<RowActiveOption<DT>>>(() => {
 
 const dataSourceCopy = shallowRef<DT[]>([]);
 
-/** 空数据态：computed 等值短路，dataSource 替换但非空时不触发整表重渲染（DOM tbody 自行增量更新） */
+/** 空数据态：computed 等值短路，dataSource 替换但非空时不触发整表重渲染 */
 const noDataVisible = computed(() => !dataSourceCopy.value || !dataSourceCopy.value.length);
 
 const rowKeyGenComputed = computed(() => {
@@ -1405,9 +1384,6 @@ const bodyRenderItems = computed<BodyRenderItem[]>(() => {
     return items;
 });
 
-/** 行高 CSS 变量：仅在 DOM tbody 路径使用 computed 等值短路，避免 virtualScroll triggerRef 在窗口变化时触发整表重渲染 */
-const rowHeightCss = computed(() => (props.autoRowHeight ? void 0 : virtualScroll.value.rowHeight + 'px'));
-
 watch(
     () => props.columns,
     () => {
@@ -1647,72 +1623,6 @@ const plainBodyCells = computed(() => {
         return { col, key, className: getTDBaseClass(col, fixedClasses.get(key)), style: styles.get(key) };
     });
 });
-
-/** 可选 DOM tbody 渲染 feature：未注册或 flash=false 时返回 disabled，模板路径完全不变 */
-const virtualX_offsetLeft = computed(() => theadVirtualX.value.offsetLeft);
-
-const { enabled: flashEnabled, tbodyRef: flashTbodyRef } = ON_DEMAND_FEATURE[useFlashName]({
-    props,
-    trRef,
-    tableHeaderLast,
-    dataSourceCopy,
-    bodyRenderItems,
-    virtual_on,
-    virtualX_on,
-    virtualX_offsetLeft,
-    virtualX_offsetRight,
-    isExperimentalScrollY,
-    isSRBRActive,
-    paddingTopStyle,
-    offsetBottomStyle,
-    SRBRBottomHeight,
-    SRBRBottomStyle,
-    maxRowSpan,
-    colKeyGen,
-    cellStyleMap,
-    fixedColClassMap,
-    currentSelectedCellKey,
-    getTRProps,
-    getTDProps,
-    getBodyColumns,
-    shouldHideCell,
-    getEmptyCellText,
-    getAbsoluteRowIndex,
-    isTreeExpandable,
-});
-
-const flashVirtualY = computed(
-    () =>
-        flashEnabled.value &&
-        virtual_on.value &&
-        !props.virtualX &&
-        !props.autoRowHeight &&
-        !props.scrollRowByRow &&
-        !props.optimizeVue2Scroll &&
-        !isExperimentalScrollY.value &&
-        !isRelativeMode.value &&
-        scrollbarOptions.value.mode === 'native' &&
-        !tableHeaderLast.value.some(col => col.mergeCells),
-);
-
-/**
- * Flash 行级 flex 布局：把 table 行拆成独立 flex 容器，避免每次单元格文本更新触发整张 table 重新布局。
- * 仅用于横向虚拟滚动的简单定高表格（显式列宽、单级表头、无合并单元格/表尾），
- * 行左右占位 td 宽度由 Flash 渲染器与表头同步写入；其余场景保持原生 table 布局。
- */
-const flashFlexRowLayout = computed(
-    () =>
-        flashEnabled.value &&
-        virtualX_on.value &&
-        !isRelativeMode.value &&
-        !props.autoRowHeight &&
-        !props.width &&
-        !props.minWidth &&
-        !props.maxWidth &&
-        tableHeaders.value.length <= 1 &&
-        !props.footerData.length &&
-        !tableHeaderLast.value.some(col => col.mergeCells || (col.__R_SP__ ?? 1) > 1 || (col.__C_SP__ ?? 1) > 1),
-);
 
 /**
  * fixed 模式下 colgroup 中单个 col 的样式。
@@ -2102,7 +2012,7 @@ function onCellMouseOver(e: MouseEvent) {
     const { row, col } = getCellEventData(e);
     // 虚拟滚动下 simple cell 的 title 改为悬浮时按需写入，避免复用行滚动时每帧更新上百个 title 属性触发 style recalc
     // PlainBodyRow 模板已直接绑定 title，保持原有响应式更新，不走延迟写入
-    const isPlainBodyRow = !flashEnabled.value && plainBodyCells.value && isReactive(row) && !(row as any).__EXP_R__;
+    const isPlainBodyRow = plainBodyCells.value && isReactive(row) && !(row as any).__EXP_R__;
     if (virtual_on.value && row && col && !col.customCell && !col.type && !isPlainBodyRow) {
         const wrapper = td.firstElementChild as HTMLElement | null;
         if (wrapper && wrapper.classList.contains('table-cell-wrapper')) {
@@ -2246,16 +2156,6 @@ let lastScrollLeft = 0;
 function onTableScroll(e: Event) {
     if (!e?.target) return;
     const container = e.target as HTMLElement;
-    if (flashVirtualY.value) {
-        const top = container.scrollTop;
-        const { startIndex, endIndex, rowHeight, containerHeight, scrollTop } = virtualScroll.value;
-        const headerHeight = props.headless ? 0 : tableHeaderHeight.value;
-        const visibleBottom = Math.min(top + containerHeight - headerHeight, dataSourceCopy.value.length * rowHeight);
-        // 快速纵滚会让可视区先滚过已渲染的行；仅在窗口盖不住视口时提前补行。
-        if (top >= 0 && top !== scrollTop && (top < startIndex * rowHeight || visibleBottom > (endIndex + 1) * rowHeight)) {
-            updateVirtualScrollY(top);
-        }
-    }
     if (scrollRAFScheduled) return;
     scrollRAFScheduled = true;
     requestAnimationFrame(() => {
@@ -2269,7 +2169,7 @@ function onTableScroll(e: Event) {
         if (isYScroll) {
             if (isNativeRowDrag.value) {
                 updateNativeRowDrag(container, scrollTop);
-            } else if (!flashVirtualY.value || scrollTop !== virtualScroll.value.scrollTop) {
+            } else {
                 updateVirtualScrollY(scrollTop);
             }
         }

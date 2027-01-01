@@ -1,7 +1,5 @@
 import { createApp, defineComponent, h, nextTick, shallowRef } from 'vue';
-import { StkTable, registerFeature, useFlash } from '@/StkTable/index';
-
-registerFeature(useFlash);
+import { StkTable } from '@/StkTable/index';
 
 interface ScenarioOpts {
     colCount: number;
@@ -17,7 +15,6 @@ interface ScenarioOpts {
     statefulCell?: boolean;
     merge?: boolean;
     stripe?: boolean;
-    flash?: boolean;
 }
 
 /** 简单的自定义单元格组件：用于 baseline 自定义单元格滚动/更新场景 */
@@ -48,7 +45,6 @@ declare global {
         __getRenderStats: () => { count: number; timeTotal: number };
         __readVirtualWindow: () => string;
         __updateOneRow: (index: number) => Promise<void>;
-        __setFlash: (enabled: boolean) => void;
     }
 }
 
@@ -89,8 +85,6 @@ function buildApp(opts: ScenarioOpts) {
 
     // 实时更新场景：用 shallowRef 持有数据源，替换数组引用模拟业务侧 dataSource = [...]
     const dataSource = shallowRef(data);
-    const flash = shallowRef(opts.flash === true);
-    window.__setFlash = enabled => { flash.value = enabled; };
     window.__updateOneRow = async (index: number) => {
         const current = dataSource.value;
         if (index < 0 || index >= current.length) return;
@@ -111,7 +105,6 @@ function buildApp(opts: ScenarioOpts) {
                     scrollbar: opts.scrollbar ?? false,
                     autoRowHeight: opts.autoRowHeight ?? false,
                     fixedMode: opts.fixedMode ?? false,
-                    flash: flash.value,
                     stripe: opts.stripe ?? false,
                     columns: cols,
                     dataSource: dataSource.value,
