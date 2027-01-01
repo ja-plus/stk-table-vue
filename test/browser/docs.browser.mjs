@@ -12,7 +12,54 @@ const editable = 'advanced/custom-cells/EditableCell/index.vue';
 const multiSort = 'basic/sort/MultiSort.vue';
 const checkbox = 'advanced/custom-cells/CheckboxCell/CheckboxComponentCell.vue';
 const reuse = 'demos/ReuseCustomCell/index.vue';
-const coreDemos = new Set([huge, editable, multiSort, checkbox, reuse, ...widths.keys()]);
+const fixed = 'basic/fixed/FixedVirtual.vue';
+const wide = 'advanced/virtual/VirtualX.vue';
+const lazy = 'demos/LazyLoad/index.vue';
+const coreDemos = new Set([huge, editable, multiSort, checkbox, reuse, fixed, wide, lazy, ...widths.keys()]);
+
+async function checkFixedLayout(table) {
+    // 缩窄容器模拟侧栏展开，让左右固定列同时吸附。
+    await table.evaluate(el => (el.style.width = '480px'));
+    await table.evaluate(el => el.scrollTo(300, el.scrollHeight));
+    const last = table.locator('tr[data-row-key="105"]');
+    await expect(last.locator('td[data-col-key="name"]')).toHaveText('John Brown105');
+    const layoutErrors = () => table.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const left = box.left + el.clientLeft;
+        const top = box.top + el.clientTop;
+        const rect = selector => el.querySelector(selector).getBoundingClientRect();
+        const errors = { scrollLeft: el.scrollLeft - 300, bottom: rect('tr[data-row-key="105"]').bottom - top - el.clientHeight };
+        for (const key of ['name', 'email', 'operation']) {
+            const head = rect(`th[data-col-key="${key}"]`);
+            const cell = rect(`tr[data-row-key="105"] td[data-col-key="${key}"]`);
+            errors[`${key}.top`] = head.top - top;
+            errors[`${key}.left`] = head.left - cell.left;
+            errors[`${key}.right`] = head.right - cell.right;
+            // 姓名前还有 50px 的固定序号列。
+            if (key === 'name') errors.fixedLeft = cell.left - left - 50;
+            if (key === 'operation') errors.fixedRight = cell.right - left - el.clientWidth;
+        }
+        return Object.entries(errors).filter(([, delta]) => Math.abs(delta) > 1);
+    });
+    await expect.poll(layoutErrors).toEqual([]);
+    await table.evaluate(el => el.scrollTo(0, 0));
+    await expect(table.locator('tr[data-row-key="1"] td[data-col-key="name"]')).toHaveText('John Brown');
+}
+
+async function checkLazyLoad(container, table) {
+    const name = id => table.locator(`tr[data-row-key="${id}"] td[data-col-key="name"]`);
+    await table.evaluate(el => el.scrollTo(0, 0));
+    await expect(name(1)).toHaveText('User1');
+    await table.evaluate(el => el.scrollTo(0, el.scrollHeight));
+    await expect(name(100000)).toHaveText('User100000');
+    await expect(container.locator('footer')).toContainText('Loaded Count: 200');
+    await container.getByRole('button', { name: 'GC', exact: true }).click();
+    await expect(container.locator('footer')).toContainText('Loaded Count: 100');
+    await expect(name(100000)).toHaveText('User100000');
+    await table.evaluate(el => el.scrollTo(0, 0));
+    await expect(name(1)).toHaveText('User1');
+    await expect(container.locator('footer')).toContainText('Loaded Count: 200');
+}
 
 async function checkTable(table, demo) {
     await expect(table).toBeVisible();
@@ -93,7 +140,18 @@ for (const dir of ['main', 'demos']) {
                 const tables = containers.nth(i).locator('.stk-table');
                 await expect(tables.first(), demo).toBeVisible();
                 for (const table of await tables.all()) await checkTable(table, demo);
-                if (demo === reuse) {
+                if (demo === fixed) {
+                    await checkFixedLayout(tables);
+                } else if (demo === lazy) {
+                    await checkLazyLoad(containers.nth(i), tables);
+                } else if (demo === wide) {
+                    await tables.scrollIntoViewIfNeeded();
+                    await tables.evaluate(el => el.scrollTo(el.scrollWidth, 0));
+                    await expect(tables.locator('th[data-col-key="column-4999"]')).toBeInViewport();
+                    await tables.evaluate(el => el.scrollTo(0, 0));
+                    await expect(tables.locator('td[data-col-key="name"]').first()).toHaveText('Jack');
+                    await expect(tables.locator('th[data-col-key="column-4999"]')).toHaveCount(0);
+                } else if (demo === reuse) {
                     const instances = () => tables.locator('tbody [data-instance]').evaluateAll(nodes => nodes.map(node => node.dataset.instance));
                     const before = await instances();
                     expect(before.length).toBeGreaterThan(1);

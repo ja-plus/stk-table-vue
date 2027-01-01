@@ -4,6 +4,41 @@ import { h, nextTick } from 'vue';
 import { expect, test, vi } from 'vitest';
 import { StkTable } from '@/StkTable';
 
+test('虚拟表深滚后刷新整批报价、清空并重新加载，行内容和点击事件始终对应最新数据', async () => {
+    const rows = Array.from({ length: 200 }, (_, id) => ({ id, price: id + 1 }));
+    const wrapper = mount(StkTable, {
+        props: { virtual: true, rowKey: 'id', rowHeight: 28, columns: [{ dataIndex: 'price' }], dataSource: rows },
+    });
+    try {
+        Object.defineProperty(wrapper.element, 'clientHeight', { value: 280 });
+        wrapper.vm.initVirtualScrollY();
+        await nextTick();
+        const cell = id => wrapper.get(`tr[data-row-key="${id}"] td[data-col-key="price"]`);
+        wrapper.element.scrollTop = 2800;
+        await wrapper.trigger('scroll');
+        await vi.waitFor(() => expect(cell(100).text()).toBe('101'));
+
+        const quotes = rows.map(row => ({ ...row, price: 0 }));
+        await wrapper.setProps({ dataSource: quotes });
+        expect(wrapper.element.scrollTop).toBe(2800);
+        expect(cell(100).text()).toBe('0');
+        await cell(100).trigger('click');
+        expect(wrapper.emitted('cell-click').at(-1)[1]).toEqual(quotes[100]);
+
+        await wrapper.setProps({ dataSource: [] });
+        expect(wrapper.findAll('tbody tr[data-row-key]')).toHaveLength(0);
+        // happy-dom 不会在内容清空时自动将滚动位置归零。
+        wrapper.element.scrollTop = 0;
+        await wrapper.trigger('scroll');
+        await wrapper.setProps({ dataSource: rows });
+        await vi.waitFor(() => expect(cell(7).text()).toBe('8'));
+        expect(cell(0).text()).toBe('1');
+        expect(wrapper.find('tr[data-row-key="100"]').exists()).toBe(false);
+    } finally {
+        wrapper.unmount();
+    }
+});
+
 test('同一轮关闭 A 展开 B 时，详情组件按业务行重新挂载', async () => {
     const Detail = {
         props: ['row'],
