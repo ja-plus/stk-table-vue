@@ -1,37 +1,48 @@
 ## 1.4.0
-* Performance
+
+### Scrolling performance vs. 1.3.2
+
+In `vue-virtual-table-benchmark`, plain-text vertical scrolling improved by **23.4%** in smooth FPS, and horizontal scrolling with `customCell` in every column improved by **21.4%**. Both gains appeared in both runs with `reuseCustomCell` disabled.
+
+| Cells | Direction | Smooth FPS (1.3.2 → 1.4.0-beta.4) | Change | Dropped frames |
+| --- | --- | ---: | ---: | ---: |
+| Plain text | Vertical | 41.05 → 50.65 | +23.4% | 31.8% → 15.9% |
+| Plain text | Horizontal | 55.50 → 54.70 | −1.4% | 2.30% → 3.65% |
+| All `customCell` | Vertical | 18.65 → 19.10 | +2.4% | 69.05% → 68.30% |
+| All `customCell` | Horizontal | 32.25 → 39.15 | +21.4% | 41.3% → 29.8% |
+
+Initial render time, including async loading, fell from 396.5 to 382.5 ms for plain text (−3.5%) and from 479 to 444 ms for custom cells (−7.3%). Plain-text horizontal scrolling and custom-cell vertical scrolling showed no consistent improvement.
+
+Test setup: npm `1.3.2` vs. a locally packed `1.4.0-beta.4`, 10,000 rows, Rspack production build, Vue 3.6.0-rc.20, Chromium 160 at 60 Hz. Results average two runs per version in A–B–B–A order. Each run measured initial render once and used the median of five scroll trials per direction after one warm-up.
+
+### Performance and custom cells
+
   - Fixed-height virtual tables with plain columns can update individual reactive rows without re-rendering the entire table. This optimization skips tables with `virtualX`, automatic row heights, cell selection, merged cells, special column types or `customCell`.
   - In `cellFixedMode: 'sticky'`, scrolling within the same virtual column window and fixed-column state avoids table re-renders. Mounted custom cells with unchanged props can skip updates (#93).
   - Use `customCell: reuseCustomCell(StatusCell)` to opt into instance reuse for a display column. Local state survives row changes. Keep editors keyed by business row or use the default lifecycle. See the [interactive comparison](https://ja-plus.github.io/stk-table-vue/en/demos/reuse-custom-cell.html).
-* Fixes
-  - Keep highlights and expanded detail components isolated by business row when DOM nodes are recycled.
-  - Preserve virtual column widths with striped rows and merged cells, distinguish empty filter values from zero, and cancel pending auto-resize work on unmount.
+
+### Fixes
+
+  - Keep highlights, drag styles and expanded detail components isolated by business row when DOM nodes are recycled.
+  - Prevent empty striped rows from stretching columns and hiding content during vertical scrolling with `virtualX`.
+  - Keep body cells aligned with headers across extended `colspan` ranges so `virtualX` tables retain their width when scrolling.
+  - Distinguish empty cells from zero when filtering. The default comparison still matches `1` with `'1'` but no longer coerces empty strings, booleans, arrays or objects.
+  - Avoid the deprecated `onChange` listener on Naive UI checkboxes that use `update:checked`.
+  - Allow built-in filter and checkbox cells to find the table instance through `inject` as well as the parent chain.
+  - Cancel pending `autoResize` callbacks on unmount to prevent access to a released table container.
   - Fix strict TypeScript checks of the published declarations and Vue 2.7 compilation of the table source.
-* Breaking changes and migration from 1.3.x
+
+### Breaking changes and migration from 1.3.x
+
   - `customCell` now renders directly without injected slots. Import the following components from `stk-table-vue` inside your cell. Top-level table slots are unchanged.
   - Replace `stkTreeIndent` with `<StkTreeIndent :level="level" :show-guide="showGuide" />`.
   - Replace `stkFoldIcon` with `<StkTreeFoldIcon :expandable="expandable" :loading="treeLoading" :expanded="treeExpanded" />` for tree nodes or `<StkTreeFoldIcon expandable :expanded="!!expanded" />` for a single expand column. Custom expand controls still use `data-stk-fold`.
   - Replace `stkDragIcon` with `<StkDragHandle />` or add `data-stk-drag draggable="true"` to your own handle. Let `dragstart` bubble to the table body.
   - Reactive properties and changed props still update cells. For non-reactive data in a `shallowRef`, replace both the changed row or column object and its outer array. Replacing only the array may leave cells with unchanged props displaying stale values.
-* Migration from the betas
+
+### Migration from the betas
+
   - Removed the experimental Flash renderer introduced in `1.4.0-beta.2`. Remove the `useFlash` import, the `registerFeature(useFlash)` call, and the `flash` prop from `<StkTable>`. The Vue template renderer is used automatically.
-
-## 1.4.0-beta.3
-* Bugfix
-  - fix: prevent empty stripe rows from stretching columns and hiding content during vertical scrolling with `virtualX`, in both the template and Flash renderers.
-  - fix: keep body cells aligned with headers across extended `colspan` ranges so `virtualX` tables retain their width when scrolling.
-  - fix: avoid the deprecated `onChange` listener on Naive UI checkboxes that use `update:checked`.
-
-## 1.4.0-beta.2
-* Optimize
-  - perf: improve fixed-height vertical-only Flash scrolling with native scrollbars, and fill the row window early when a fast scroll would expose missing rows.
-  - perf: Flash no longer injects the legacy `customCell` slots removed in 1.4.0, matching the template path. Vue can now skip updates for retained custom cells whose props are unchanged when the horizontal virtual window moves.
-  - perf: new optional `useFlash` feature (register with `registerFeature(useFlash)` and pass `flash`) enables an imperative DOM tbody renderer for plain-text / `seq` / `customCell` columns, while the default Vue template (vnode) path stays unchanged. It incrementally reuses rows & cells and caches row descriptors; window changes no longer trigger a full component vnode re-render and scrolling DOM mutations drop to one row remove/add plus spacer height updates. Custom cells are mounted/updated with Vue 3 `render(vnode, td)` (Vue 2.7 falls back to the template path); tree/expand/dragRow columns and scrollRowByRow automatically fall back to the Vue template path. Built-in FilterCell / CheckboxCell now resolve the StkTable instance via `inject` as well as the parent chain. Non-virtual mount ~30% faster; non-virtual single-row updates ~3x faster; CPU-throttled 30-column scroll frame time ~35% lower; CPU-throttled customCell scroll/update task work ~60% lower.
-* Bugfix (filter)
-  - fix: distinguish empty cells from zero when filtering.
-  - fix: unify default filter value comparison (`1` still matches `'1'`, while empty strings, booleans, arrays and objects no longer coerce).
-* Bugfix (autoResize)
-  - fix: clear the pending `autoResize` debounce timer when the table unmounts, avoiding an uncaught error from accessing the cleared table container.
 
 ## 1.3.2
 * Bugfix (merge-cells)

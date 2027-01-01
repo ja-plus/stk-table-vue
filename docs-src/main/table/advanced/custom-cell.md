@@ -178,7 +178,7 @@ const props = defineProps<CustomCellProps<Record<string, any>>>();
 
 
 
-## 按列复用组件 <Badge type="tip" text="1.4.0" />
+## 按列复用组件 <Badge type="tip" text="1.4.0" /> <Badge type="tip" text="NEW" />
 
 纵向滚动时，如果价格、标签等展示组件频繁挂载，可以按列使用 `customCell: reuseCustomCell(StatusCell)`。换行时组件会保留本地状态，编辑器建议沿用默认方式。详见[适用场景、交互示例与性能对比](/demos/reuse-custom-cell)和[更多优化](/main/other/optimize#reuse-custom-cell)。
 

@@ -86,8 +86,8 @@ export const jaConfig = defineConfig({
                                     { text: '列幅変更', link: '/table/advanced/column-resize' },
                                     { text: '列ドラッグ並べ替え', link: '/table/advanced/header-drag' },
                                     { text: '行ドラッグ並べ替え', link: '/table/advanced/row-drag' },
-                                    { text: 'View Transition 遷移動画 <span class="VPBadge tip">NEW</span>', link: '/table/advanced/view-transition' },
-                                    { text: 'カスタムセル', link: '/table/advanced/custom-cell' },
+                                    { text: 'View Transition 遷移動画', link: '/table/advanced/view-transition' },
+                                    { text: 'カスタムセル <span class="VPBadge tip">NEW</span>', link: '/table/advanced/custom-cell' },
                                     { text: 'カスタムソート', link: '/table/advanced/custom-sort' },
                                     { text: 'Vue 2スクロール最適化', link: '/table/advanced/vue2-scroll-optimize' },
                                     {
@@ -136,14 +136,14 @@ export const jaConfig = defineConfig({
                 items: [
                     { text: '大量データ', link: '/huge-data' },
                     { text: '仮想リスト', link: '/virtual-list' },
-                    { text: 'Agent 会話(✨New)', link: '/agent-chat' },
+                    { text: 'Agent 会話', link: '/agent-chat' },
                     { text: 'マトリックス', link: '/matrix' },
                     { text: 'セル編集', link: '/cell-edit' },
                     { text: 'パネルツリー', link: '/panel-tree' },
                     { text: '遅延ロード', link: '/lazy-load' },
                     { text: 'リアルタイムセル結合', link: '/realtime-merge-cells' },
                     { text: 'カスタムセルの再利用', link: '/reuse-custom-cell' },
-                    { text: 'ファイル管理ツリー(✨New)', link: '/file-tree' },
+                    { text: 'ファイル管理ツリー', link: '/file-tree' },
                 ]
             }
         },

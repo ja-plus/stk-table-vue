@@ -112,8 +112,8 @@ export const zhConfig = defineConfig({
                                     { text: '列宽调整', link: '/table/advanced/column-resize', },
                                     { text: '列拖动更换顺序', link: '/table/advanced/header-drag', },
                                     { text: '行拖动更换顺序', link: '/table/advanced/row-drag', },
-                                    { text: '过渡动画 <span class="VPBadge tip">NEW</span>', link: '/table/advanced/view-transition' },
-                                    { text: '自定义单元格', link: '/table/advanced/custom-cell', },
+                                    { text: '过渡动画', link: '/table/advanced/view-transition' },
+                                    { text: '自定义单元格 <span class="VPBadge tip">NEW</span>', link: '/table/advanced/custom-cell', },
                                     { text: '自定义排序', link: '/table/advanced/custom-sort', },
                                     { text: 'Vue2 滚动优化', link: '/table/advanced/vue2-scroll-optimize', },
                                     {
@@ -163,14 +163,14 @@ export const zhConfig = defineConfig({
                 items: [
                     { text: '大量数据', link: '/huge-data' },
                     { text: '虚拟单列表', link: '/virtual-list' },
-                    { text: 'Agent 对话(✨New)', link: '/agent-chat' },
+                    { text: 'Agent 对话', link: '/agent-chat' },
                     { text: '矩阵', link: '/matrix' },
                     { text: '单元格编辑', link: '/cell-edit' },
                     { text: '面板树', link: '/panel-tree' },
                     { text: '懒加载', link: '/lazy-load' },
                     { text: '实时合并单元格', link: '/realtime-merge-cells' },
                     { text: '自定义单元格复用', link: '/reuse-custom-cell' },
-                    { text: '文件管理树(✨New)', link: '/file-tree' },
+                    { text: '文件管理树', link: '/file-tree' },
                 ]
             }
         },

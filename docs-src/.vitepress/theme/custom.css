@@ -192,3 +192,21 @@ html:not(.dark) .agent-demo .message--terminal .message__content {
 .input:focus {
     border: 1px solid var(--vp-c-brand);
 }
+
+/* 右侧目录：按列复用组件 标记 NEW */
+.VPDocAsideOutline .outline-link[href='#按列复用组件']::after,
+.VPDocAsideOutline .outline-link[href='#reuse-a-component-within-a-column']::after,
+.VPDocAsideOutline .outline-link[href='#列ごとのコンポーネント再利用']::after,
+.VPDocAsideOutline .outline-link[href='#열별-컴포넌트-재사용']::after {
+    content: 'NEW';
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    color: var(--vp-c-brand-1);
+    background: var(--vp-c-brand-soft);
+    border-radius: 999px;
+    vertical-align: middle;
+}

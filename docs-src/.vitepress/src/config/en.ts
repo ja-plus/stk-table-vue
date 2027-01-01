@@ -86,8 +86,8 @@ export const enConfig = defineConfig({
                                     { text: 'Column Resize', link: '/table/advanced/column-resize' },
                                     { text: 'Column Drag Reorder', link: '/table/advanced/header-drag' },
                                     { text: 'Row Drag Reorder', link: '/table/advanced/row-drag' },
-                                    { text: 'View Transition Animations <span class="VPBadge tip">NEW</span>', link: '/table/advanced/view-transition' },
-                                    { text: 'Custom Cell', link: '/table/advanced/custom-cell' },
+                                    { text: 'View Transition Animations', link: '/table/advanced/view-transition' },
+                                    { text: 'Custom Cell <span class="VPBadge tip">NEW</span>', link: '/table/advanced/custom-cell' },
                                     { text: 'Custom Sorting', link: '/table/advanced/custom-sort' },
                                     { text: 'Vue 2 Scroll Optimization', link: '/table/advanced/vue2-scroll-optimize' },
                                     {
@@ -136,14 +136,14 @@ export const enConfig = defineConfig({
                 items: [
                     { text: 'Huge Data', link: '/huge-data' },
                     { text: 'Virtual List', link: '/virtual-list' },
-                    { text: 'Agent Chat(✨New)', link: '/agent-chat' },
+                    { text: 'Agent Chat', link: '/agent-chat' },
                     { text: 'Matrix', link: '/matrix' },
                     { text: 'Cell Edit', link: '/cell-edit' },
                     { text: 'Panel Tree', link: '/panel-tree' },
                     { text: 'Lazy Load', link: '/lazy-load' },
                     { text: 'Realtime Merge Cells', link: '/realtime-merge-cells' },
                     { text: 'Custom Cell Reuse', link: '/reuse-custom-cell' },
-                    { text: 'File Management Tree(✨New)', link: '/file-tree' },
+                    { text: 'File Management Tree', link: '/file-tree' },
                 ]
             }
         },

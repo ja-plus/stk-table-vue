@@ -178,7 +178,7 @@ const columns:StkTableColumn<any>[] = [
 
 
 
-## Reuse a component within a column <Badge type="tip" text="1.4.0" />
+## Reuse a component within a column <Badge type="tip" text="1.4.0" /> <Badge type="tip" text="NEW" />
 
 If vertical scrolling frequently mounts price or status cells, try `customCell: reuseCustomCell(StatusCell)` on those columns. Local state survives row changes, so keep the default for editors. See [when to use reuse, the demo and benchmarks](/en/demos/reuse-custom-cell) and [performance tips](/en/main/other/optimize#reuse-custom-cell).
 

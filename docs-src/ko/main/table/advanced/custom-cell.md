@@ -179,7 +179,7 @@ const columns:StkTableColumn<any>[] = [
 
 
 
-## 열별 컴포넌트 재사용 <Badge type="tip" text="1.4.0" />
+## 열별 컴포넌트 재사용 <Badge type="tip" text="1.4.0" /> <Badge type="tip" text="NEW" />
 
 세로 스크롤 중 가격이나 상태 셀이 자주 마운트되면 해당 열에 `customCell: reuseCustomCell(StatusCell)`을 적용해 보세요. 행이 바뀌어도 로컬 상태가 유지되므로 편집 열에는 기본 설정을 권장합니다. [적용 기준, 예제 및 성능 비교](/ko/demos/reuse-custom-cell) · [추가 최적화](/ko/main/other/optimize#reuse-custom-cell)
 

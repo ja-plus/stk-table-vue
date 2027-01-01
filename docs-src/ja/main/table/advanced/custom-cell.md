@@ -177,7 +177,7 @@ const columns:StkTableColumn<any>[] = [
 
 
 
-## 列ごとのコンポーネント再利用 <Badge type="tip" text="1.4.0" />
+## 列ごとのコンポーネント再利用 <Badge type="tip" text="1.4.0" /> <Badge type="tip" text="NEW" />
 
 縦スクロールで価格やステータスのセルが頻繁にマウントされる場合は、対象列で `customCell: reuseCustomCell(StatusCell)` を試してください。行が変わってもローカル状態が残るため、編集列では通常の設定を推奨します。[使い分けと実測例](/ja/demos/reuse-custom-cell)・[その他の最適化](/ja/main/other/optimize#reuse-custom-cell)
 

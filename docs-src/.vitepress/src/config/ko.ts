@@ -86,8 +86,8 @@ export const koConfig = defineConfig({
                                     { text: '열 너비 변경', link: '/table/advanced/column-resize' },
                                     { text: '열 드래그 정렬', link: '/table/advanced/header-drag' },
                                     { text: '행 드래그 정렬', link: '/table/advanced/row-drag' },
-                                    { text: 'View Transition 전환 애니메이션 <span class="VPBadge tip">NEW</span>', link: '/table/advanced/view-transition' },
-                                    { text: '커스텀 셀', link: '/table/advanced/custom-cell' },
+                                    { text: 'View Transition 전환 애니메이션', link: '/table/advanced/view-transition' },
+                                    { text: '커스텀 셀 <span class="VPBadge tip">NEW</span>', link: '/table/advanced/custom-cell' },
                                     { text: '커스텀 정렬', link: '/table/advanced/custom-sort' },
                                     { text: 'Vue 2 스크롤 최적화', link: '/table/advanced/vue2-scroll-optimize' },
                                     {
@@ -136,14 +136,14 @@ export const koConfig = defineConfig({
                 items: [
                     { text: '대량 데이터', link: '/huge-data' },
                     { text: '가상 리스트', link: '/virtual-list' },
-                    { text: 'Agent 대화(✨New)', link: '/agent-chat' },
+                    { text: 'Agent 대화', link: '/agent-chat' },
                     { text: '매트릭스', link: '/matrix' },
                     { text: '셀 편집', link: '/cell-edit' },
                     { text: '패널 트리', link: '/panel-tree' },
                     { text: '지연 로딩', link: '/lazy-load' },
                     { text: '실시간 셀 병합', link: '/realtime-merge-cells' },
                     { text: '사용자 정의 셀 재사용', link: '/reuse-custom-cell' },
-                    { text: '파일 관리 트리(✨New)', link: '/file-tree' },
+                    { text: '파일 관리 트리', link: '/file-tree' },
                 ]
             }
         },
