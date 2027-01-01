@@ -1,14 +1,32 @@
 import { CustomCellProps } from '../types';
 
-declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<__VLS_TypePropsToRuntimeProps<CustomCellProps<any> & {
-    /** 是否按层级绘制竖向引导线（treeConfig.showGuide），关闭时保持既有纯缩进行为 */
+declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<__VLS_TypePropsToRuntimeProps<{
+    row: CustomCellProps<any>["row"];
+    col: CustomCellProps<any>["col"];
+    cellValue: any;
+    rowIndex: number;
+    colIndex: number;
+    expanded?: CustomCellProps<any>["expanded"];
+    treeExpanded?: boolean;
+    level?: number;
+    expandable?: boolean;
+    treeLoading?: boolean;
     showGuide?: boolean;
-    /** 引导线左偏移量，CSS 长度（如 `4px`）：把线校正到居中自定义展开图标的中心，不影响缩进与标签 */
+    /** 引导线左偏移量，不影响缩进与标签 */
     offset?: string;
-}>>, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<__VLS_TypePropsToRuntimeProps<CustomCellProps<any> & {
-    /** 是否按层级绘制竖向引导线（treeConfig.showGuide），关闭时保持既有纯缩进行为 */
+}>>, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<__VLS_TypePropsToRuntimeProps<{
+    row: CustomCellProps<any>["row"];
+    col: CustomCellProps<any>["col"];
+    cellValue: any;
+    rowIndex: number;
+    colIndex: number;
+    expanded?: CustomCellProps<any>["expanded"];
+    treeExpanded?: boolean;
+    level?: number;
+    expandable?: boolean;
+    treeLoading?: boolean;
     showGuide?: boolean;
-    /** 引导线左偏移量，CSS 长度（如 `4px`）：把线校正到居中自定义展开图标的中心，不影响缩进与标签 */
+    /** 引导线左偏移量，不影响缩进与标签 */
     offset?: string;
 }>>> & Readonly<{}>, {}, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
 export default _default;

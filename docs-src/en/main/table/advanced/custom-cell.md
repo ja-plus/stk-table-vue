@@ -1,6 +1,8 @@
 # Custom Cell
 
-## Reuse a component within a column
+## Reuse a component within a column <Badge type="tip" text="1.4.0" />
+
+[Compare instance reuse](/en/demos/reuse-custom-cell) · [Migrate legacy slots](/en/main/api/slots)
 
 ```ts
 import { reuseCustomCell } from 'stk-table-vue';
@@ -99,7 +101,7 @@ Define columns in a separate file and export them.
 import { StkTableColumn } from 'stk-table-vue/src/StkTable/index';
 import type { DataType } from './types';
 import YieldCell from './YieldCell.vue';
-export const columns: StkTableColumn<DataType> = [{
+export const columns: StkTableColumn<DataType>[] = [{
     title: 'Yield Rate',
     dataIndex: 'yield',
     customCell: YieldCell
@@ -192,8 +194,8 @@ const columns:StkTableColumn<any>[] = [
 ## API
 | Property | props | Default | Description |
 |---|---|---|---|
-| customCell | (props: CustomCellProps) => VNode | - | Custom cell rendering function |
-| customHeaderCell | (props: CustomHeaderCellProps) => VNode | - | Custom header cell rendering function |
+| customCell | `StkTableColumn<T>['customCell']` | - | Component, function component, registered name or `reuseCustomCell` result |
+| customHeaderCell | `StkTableColumn<T>['customHeaderCell']` | - | Header component, function component or registered name |
 
 ### types
 customCell props type

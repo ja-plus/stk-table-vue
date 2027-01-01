@@ -1,6 +1,8 @@
 # 自定义单元格
 
-## 按列复用组件
+## 按列复用组件 <Badge type="tip" text="1.4.0" />
+
+[查看实例复用对照示例](/demos/reuse-custom-cell) · [从旧版插槽迁移](/main/api/slots)
 
 ```ts
 import { reuseCustomCell } from 'stk-table-vue';
@@ -36,7 +38,7 @@ const columns = [{ dataIndex: 'status', customCell: reuseCustomCell(StatusCell) 
 import { StkTableColumn } from 'stk-table-vue/src/StkTable/index';
 import type { DataType } from './types';
 import YieldCell from './YieldCell.vue';
-export const columns: StkTableColumn<DataType> = [{
+export const columns: StkTableColumn<DataType>[] = [{
     title: '收益率',
     dataIndex: 'yield',
     customCell: YieldCell
@@ -192,8 +194,8 @@ const props = defineProps<CustomCellProps<Record<string, any>>>();
 ## API
 | 属性 | props | 默认值 | 说明 |
 |---|---|---|---|
-| customCell | (props: CustomCellProps) => VNode | - | 自定义单元格渲染函数 |
-| customHeaderCell | (props: CustomHeaderCellProps) => VNode | - | 自定义表头渲染函数 |
+| customCell | `StkTableColumn<T>['customCell']` | - | 组件、函数式组件、注册名或 `reuseCustomCell` 返回值 |
+| customHeaderCell | `StkTableColumn<T>['customHeaderCell']` | - | 表头组件、函数式组件或注册名 |
 
 ### types
 customCell props 类型

@@ -1,6 +1,8 @@
 # カスタムセル
 
-## 列ごとのコンポーネント再利用
+## 列ごとのコンポーネント再利用 <Badge type="tip" text="1.4.0" />
+
+[インスタンスの再利用を比較](/ja/demos/reuse-custom-cell) · [旧スロットからの移行](/ja/main/api/slots)
 
 ```ts
 import { reuseCustomCell } from 'stk-table-vue';
@@ -99,7 +101,7 @@ Vue SFC コンポーネントの受け渡しをサポートしています。Vue
 import { StkTableColumn } from 'stk-table-vue/src/StkTable/index';
 import type { DataType } from './types';
 import YieldCell from './YieldCell.vue';
-export const columns: StkTableColumn<DataType> = [{
+export const columns: StkTableColumn<DataType>[] = [{
     title: '歩留まり',
     dataIndex: 'yield',
     customCell: YieldCell
@@ -191,8 +193,8 @@ const columns:StkTableColumn<any>[] = [
 ## API
 | プロパティ | props | デフォルト | 説明 |
 |---|---|---|---|
-| customCell | (props: CustomCellProps) => VNode | - | カスタムセルレンダリング関数 |
-| customHeaderCell | (props: CustomHeaderCellProps) => VNode | - | カスタムヘッダーセルレンダリング関数 |
+| customCell | `StkTableColumn<T>['customCell']` | - | コンポーネント、関数コンポーネント、登録名、または `reuseCustomCell` の戻り値 |
+| customHeaderCell | `StkTableColumn<T>['customHeaderCell']` | - | ヘッダーコンポーネント、関数コンポーネント、登録名 |
 
 ### types
 customCell props 型

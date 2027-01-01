@@ -5,11 +5,11 @@
     </div>
 </template>
 
-<script lang="ts" setup generic="T extends Record<string, any>">
+<script lang="ts" setup>
 import type { CustomCellProps } from '../../types';
 import { computed, nextTick, ref, watch } from 'vue';
 
-const props = withDefaults(defineProps<CustomCellProps<T> & { trigger?: 'dblclick' | 'click'; onChange?: (newValue: any) => void }>(), {
+const props = withDefaults(defineProps<CustomCellProps<Record<string, any>> & { trigger?: 'dblclick' | 'click'; onChange?: (newValue: any) => void }>(), {
     trigger: 'dblclick',
 });
 

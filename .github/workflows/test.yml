@@ -22,6 +22,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vitest run
       - run: pnpm test:types
+      - run: pnpm build
+      - run: pnpm test:lib
       - run: pnpm docs:build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:docs ${{ github.event_name == 'pull_request' && '--grep @core' || '' }}

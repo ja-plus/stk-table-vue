@@ -1,6 +1,8 @@
 # 커스텀 셀
 
-## 열별 컴포넌트 재사용
+## 열별 컴포넌트 재사용 <Badge type="tip" text="1.4.0" />
+
+[인스턴스 재사용 비교](/ko/demos/reuse-custom-cell) · [기존 슬롯 마이그레이션](/ko/main/api/slots)
 
 ```ts
 import { reuseCustomCell } from 'stk-table-vue';
@@ -99,7 +101,7 @@ columns를 별도의 파일에 작성하여 내보내서 사용하세요.
 import { StkTableColumn } from 'stk-table-vue/src/StkTable/index';
 import type { DataType } from './types';
 import YieldCell from './YieldCell.vue';
-export const columns: StkTableColumn<DataType> = [{
+export const columns: StkTableColumn<DataType>[] = [{
     title: '수익률',
     dataIndex: 'yield',
     customCell: YieldCell
@@ -193,8 +195,8 @@ const columns:StkTableColumn<any>[] = [
 ## API
 | 속성 | props | 기본값 | 설명 |
 |---|---|---|---|
-| customCell | (props: CustomCellProps) => VNode | - | 커스텀 셀 렌더링 함수 |
-| customHeaderCell | (props: CustomHeaderCellProps) => VNode | - | 커스텀 테이블 헤더 렌더링 함수 |
+| customCell | `StkTableColumn<T>['customCell']` | - | 컴포넌트, 함수형 컴포넌트, 등록 이름 또는 `reuseCustomCell` 반환값 |
+| customHeaderCell | `StkTableColumn<T>['customHeaderCell']` | - | 헤더 컴포넌트, 함수형 컴포넌트 또는 등록 이름 |
 
 ### types
 customCell props 타입

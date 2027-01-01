@@ -63,6 +63,7 @@
 - Area selection with keyboard navigation
 - Cell highlighting with the Web Animations API
 - Built-in custom cells: Filter, Editable, Checkbox, Number, Change
+- [Opt-in custom cell reuse](https://ja-plus.github.io/stk-table-vue/en/demos/reuse-custom-cell.html) for display columns. Upgrading to 1.4.0? [Migrate the three removed custom cell slots](https://ja-plus.github.io/stk-table-vue/en/main/api/slots.html).
 
 **Customization**
 

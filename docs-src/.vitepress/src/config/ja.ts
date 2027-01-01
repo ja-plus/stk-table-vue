@@ -142,6 +142,7 @@ export const jaConfig = defineConfig({
                     { text: 'パネルツリー', link: '/panel-tree' },
                     { text: '遅延ロード', link: '/lazy-load' },
                     { text: 'リアルタイムセル結合', link: '/realtime-merge-cells' },
+                    { text: 'カスタムセルの再利用', link: '/reuse-custom-cell' },
                     { text: 'ファイル管理ツリー(✨New)', link: '/file-tree' },
                 ]
             }

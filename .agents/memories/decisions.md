@@ -1,5 +1,10 @@
 # 项目决策
 
+## 2027-01-01 1.4.0 发布回归约束
+
+- 行 DOM 可以换绑业务行；展开插槽按业务行 key 隔离，只有 `reuseCustomCell` 明确允许跨行保留自定义组件状态。高亮只回收本表创建的动画、CSS 类和定时器，保留业务和 FLIP 动画。回归用例见 `test/rowReuse.test.js`。
+- 保留 1.4.0 直接渲染 `customCell` 的契约，旧插槽迁移见四语言 slots API。Vue 2.7 源码入口的模板不能使用 TS 断言，`defineProps` 需使用本地字面量；构建产物用 `pnpm test:lib` 单独严格检查，避免源码类型检查遗漏声明生成错误。
+
 ## 2027-01-01 移除 useFlash
 
 - Flex 行布局启用后复测 useFlash 边际收益有限（仅横向 customCell 约 +5~9%，纯纵向/非虚拟等场景无稳定优势甚至回退），决定先下线该 feature：移除 `flash` prop、`useFlash` 导出/注册槽位/实现、文档、测试与基准脚本。

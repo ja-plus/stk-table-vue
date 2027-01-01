@@ -1,4 +1,4 @@
-import { Ref, computed } from 'vue';
+import { Ref, computed, onBeforeUnmount, onUpdated } from 'vue';
 import { HIGHLIGHT_CELL_CLASS, HIGHLIGHT_COLOR, HIGHLIGHT_DURATION, HIGHLIGHT_ROW_CLASS } from './const';
 import { HighlightConfig, UniqKey } from './types';
 import { HighlightDimCellOption, HighlightDimRowOption } from './types/highlightDimOptions';
@@ -46,10 +46,65 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
     /** 是否正在计算高亮行的循环-使用animation api实现 */
     let calcHighlightDimLoopAnimation = false;
 
-    /** 高亮后渐暗的行定时器 */
-    const highlightDimRowsTimeout = new Map();
-    /** 高亮后渐暗的单元格定时器 */
-    const highlightDimCellsTimeout = new Map();
+    // 只跟踪本表创建的高亮。滚动换行后 DOM 仍在，但不能把动画带给另一条数据。
+    const active = new Map<HTMLElement, { row: HTMLElement; key: string; animations: Set<Animation>; classes: Map<string, number> }>();
+
+    function track(el: HTMLElement) {
+        let state = active.get(el);
+        if (!state) {
+            const row = el.closest<HTMLElement>('tr[data-row-key]')!;
+            state = { row, key: row.dataset.rowKey!, animations: new Set(), classes: new Map() };
+            active.set(el, state);
+        }
+        return state;
+    }
+
+    function animate(el: HTMLElement, frames: HighlightDimRowStore['keyframe'], options: number | KeyframeAnimationOptions) {
+        const animation = el.animate(frames, options);
+        if (!animation) return;
+        const state = track(el);
+        state.animations.add(animation);
+        animation.onfinish = animation.oncancel = () => {
+            state.animations.delete(animation);
+            if (!state.animations.size && !state.classes.size && active.get(el) === state) active.delete(el);
+        };
+    }
+
+    function scheduleRemoval(el: HTMLElement, name: string, duration: number) {
+        const state = track(el);
+        window.clearTimeout(state.classes.get(name));
+        // 单元格 duration=0 时保持原有常驻样式，直至节点换行或卸载。
+        if (!duration && el !== state.row) {
+            state.classes.set(name, 0);
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            el.classList.remove(name);
+            state.classes.delete(name);
+            if (!state.classes.size && !state.animations.size) active.delete(el);
+        }, duration);
+        state.classes.set(name, timer);
+    }
+
+    function clearHighlight(el: HTMLElement) {
+        const state = active.get(el)!;
+        active.delete(el);
+        state.animations.forEach(animation => animation.cancel());
+        state.classes.forEach((timer, name) => {
+            window.clearTimeout(timer);
+            el.classList.remove(name);
+        });
+    }
+
+    onUpdated(() => {
+        active.forEach(({ row, key }, el) => {
+            if (row.dataset.rowKey !== key || !tableContainerRef.value?.contains(el)) clearHighlight(el);
+        });
+    });
+    onBeforeUnmount(() => {
+        active.forEach((_, el) => clearHighlight(el));
+        highlightDimRowsAnimation.clear();
+    });
 
     /** 高亮函数的默认参数 */
     const defaultHighlightDimOption = computed(() => {
@@ -117,9 +172,9 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
             ...option,
         };
         if (method === 'animation') {
-            cellEl.animate(keyframe, duration);
+            animate(cellEl, keyframe, duration);
         } else {
-            highlightCellsInCssKeyFrame(cellEl, rowKeyValue, colKeyValue, className, duration);
+            highlightCellsInCssKeyFrame(cellEl, className, duration);
         }
     }
 
@@ -163,7 +218,7 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
                 for (let i = 0; i < rowKeyValues.length; i++) {
                     const rowEl = document.getElementById(stkTableId + '-' + String(rowKeyValues[i])) as HTMLTableRowElement | null;
                     if (!rowEl) continue;
-                    rowEl.animate(keyframe, duration);
+                    animate(rowEl, keyframe, duration);
                 }
             }
         } else {
@@ -189,15 +244,7 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
                 needRepaint = true;
             }
             rowElTemp.push(rowEl);
-            // 动画结束移除class
-            window.clearTimeout(highlightDimRowsTimeout.get(rowKeyValue));
-            highlightDimRowsTimeout.set(
-                rowKeyValue,
-                window.setTimeout(() => {
-                    rowEl.classList.remove(className);
-                    highlightDimRowsTimeout.delete(rowKeyValue); // 回收内存
-                }, duration),
-            );
+            scheduleRemoval(rowEl, className, duration);
         }
         if (needRepaint) {
             void tableContainerRef.value?.offsetWidth; //强制浏览器重绘
@@ -209,24 +256,13 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
      * 使用css @keyframes动画，实现高亮单元格动画
      * 此方案作为兼容方式。v0.3.4 将使用Element.animate 接口实现动画。
      */
-    function highlightCellsInCssKeyFrame(cellEl: HTMLElement, rowKeyValue: UniqKey, colKeyValue: string, className: string, duration: number) {
+    function highlightCellsInCssKeyFrame(cellEl: HTMLElement, className: string, duration: number) {
         if (cellEl.classList.contains(className)) {
             cellEl.classList.remove(className);
             void cellEl.offsetHeight; // 通知浏览器重绘
         }
         cellEl.classList.add(className);
-        const cellKey = `${rowKeyValue}-${colKeyValue}`;
-        window.clearTimeout(highlightDimCellsTimeout.get(cellKey));
-        if (!duration) {
-            return;
-        }
-        highlightDimCellsTimeout.set(
-            cellKey,
-            window.setTimeout(() => {
-                cellEl.classList.remove(className);
-                highlightDimCellsTimeout.delete(cellKey);
-            }, duration),
-        );
+        scheduleRemoval(cellEl, className, duration);
     }
 
     /**
@@ -255,7 +291,7 @@ export function useHighlight(props: any, stkTableId: string, tableContainerRef: 
             store.visible = true; // 标记为可见
             /** 经过的时间 ÷ 高亮持续时间 计算出 颜色过渡进度 (0-1) */
             const iterationStart = timeOffset / initialDuration;
-            rowEl.animate(keyframe, {
+            animate(rowEl, keyframe, {
                 duration: initialDuration - timeOffset,
                 /** 从什么时候开始，0-1 */
                 iterationStart,

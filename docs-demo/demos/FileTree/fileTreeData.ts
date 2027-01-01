@@ -378,6 +378,10 @@ export const fileTreeData: FileTreeNode[] = [
                         children: [{ name: 'index.vue' }],
                     },
                     {
+                        name: 'ReuseCustomCell',
+                        children: [{ name: 'index.vue' }, { name: 'StatusCell.vue' }],
+                    },
+                    {
                         name: 'VirtualList',
                         children: [
                             {
@@ -467,6 +471,7 @@ export const fileTreeData: FileTreeNode[] = [
                     { name: 'matrix.md' },
                     { name: 'panel-tree.md' },
                     { name: 'realtime-merge-cells.md' },
+                    { name: 'reuse-custom-cell.md' },
                     { name: 'virtual-list.md' },
                 ],
             },
@@ -484,6 +489,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'matrix.md' },
                             { name: 'panel-tree.md' },
                             { name: 'realtime-merge-cells.md' },
+                            { name: 'reuse-custom-cell.md' },
                             { name: 'virtual-list.md' },
                         ],
                     },
@@ -602,6 +608,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'matrix.md' },
                             { name: 'panel-tree.md' },
                             { name: 'realtime-merge-cells.md' },
+                            { name: 'reuse-custom-cell.md' },
                             { name: 'virtual-list.md' },
                         ],
                     },
@@ -720,6 +727,7 @@ export const fileTreeData: FileTreeNode[] = [
                             { name: 'matrix.md' },
                             { name: 'panel-tree.md' },
                             { name: 'realtime-merge-cells.md' },
+                            { name: 'reuse-custom-cell.md' },
                             { name: 'virtual-list.md' },
                         ],
                     },
@@ -1802,6 +1810,7 @@ export const fileTreeData: FileTreeNode[] = [
             { name: 'reuseCustomCell.test.js' },
             { name: 'rowHeightSync.test.js' },
             { name: 'rowMergeVirtualScroll.repro.test.js' },
+            { name: 'rowReuse.test.js' },
             { name: 'scrollbarDrag.test.js' },
             { name: 'scrollTo.test.js' },
             { name: 'setSorter.test.js' },

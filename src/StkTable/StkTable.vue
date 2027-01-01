@@ -205,7 +205,7 @@
                             :data-source-version="dataSourceCopy"
                         />
                         <tr v-else-if="item.type === 'row'" ref="trRef" v-bind="getTRProps(item.row, item.rowIndex)">
-                            <td v-if="item.row && item.row.__EXP_R__" :colspan="expandRowColspan">
+                            <td v-if="item.row && item.row.__EXP_R__" :key="item.key" :colspan="expandRowColspan">
                                 <div class="table-cell-wrapper" tabindex="-1">
                                     <slot name="expand" :row="item.row.__EXP_R__" :col="item.row.__EXP_C__">
                                         {{ (item.row.__EXP_R__ && item.row.__EXP_C__ && item.row.__EXP_R__[item.row.__EXP_C__.dataIndex]) || '' }}
@@ -226,7 +226,7 @@
                                     <td v-else-if="col.__VT_PH__" class="vt-above-viewport-ph" :colspan="col.__VT_PH__"></td>
                                     <td
                                         v-else-if="!shouldHideCell(item.row, col)"
-                                        v-bind="getTDProps(item.row, col, item.rowIndex, (col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0)"
+                                        v-bind="getTDProps(item.row, col, item.rowIndex, col.__LF_S__ ?? 0)"
                                     >
                                         <component
                                             v-if="col.customCell"
@@ -237,7 +237,7 @@
                                             :col="col"
                                             :row="item.row"
                                             :rowIndex="getAbsoluteRowIndex(item.rowIndex)"
-                                            :colIndex="(col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0"
+                                            :colIndex="col.__LF_S__ ?? 0"
                                             :cellValue="item.row && item.row[col.dataIndex]"
                                             :expanded="item.row && item.row.__EXP__"
                                             :tree-expanded="item.row && item.row.__T_EXP__"
@@ -266,7 +266,7 @@
                                             :row="item.row"
                                             :cell-value="item.row[col.dataIndex]"
                                             :row-index="getAbsoluteRowIndex(item.rowIndex)"
-                                            :col-index="(col as PrivateStkTableColumn<DT>).__LF_S__ ?? 0"
+                                            :col-index="col.__LF_S__ ?? 0"
                                             :tree-expanded="Boolean(item.row.__T_EXP__)"
                                             :tree-loading="Boolean(item.row.__T_LOADING__)"
                                             :level="item.row.__T_LV__ || 0"

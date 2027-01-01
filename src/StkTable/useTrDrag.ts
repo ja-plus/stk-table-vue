@@ -1,4 +1,4 @@
-import { computed, ShallowRef } from 'vue';
+import { computed, onBeforeUnmount, onUpdated, ShallowRef } from 'vue';
 import { DragRowConfig, FlipRunner } from './types';
 import { getClosestTr } from './utils';
 import { createDragGhost, getVisibleRect, isRectVisible } from './utils/dragGhost';
@@ -69,6 +69,18 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
     }
 
     let oldTr: HTMLElement | null = null;
+    let targetKey: string | undefined;
+    // 滚动换窗会把原 tr 交给另一行。只清掉旧样式，保留拖拽源供 drop 使用。
+    onUpdated(() => {
+        if (!draggedRow) return;
+        draggedRow.classList.toggle(TR_DRAGGING_CLASS, draggedRow.dataset.rowKey === draggedRowKey);
+        if (oldTr && oldTr.dataset.rowKey !== targetKey) {
+            oldTr.classList.remove(TR_DRAG_OVER_CLASS);
+            oldTr = null;
+        }
+    });
+    onBeforeUnmount(onTrDragEnd);
+
     function onTrDragEnter(e: DragEvent) {
         if (!draggedRow) return;
         e.preventDefault();
@@ -87,6 +99,7 @@ export function useTrDrag(props: any, emits: any, dataSourceCopy: ShallowRef<any
         }
         if (tr) {
             oldTr = tr;
+            targetKey = tr.dataset.rowKey;
             tr.classList.add(TR_DRAG_OVER_CLASS);
         }
     }

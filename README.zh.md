@@ -63,6 +63,7 @@
 - 区域选取与键盘操作
 - 基于 Web Animations API 的单元格高亮
 - 内置自定义单元格：筛选、可编辑、多选、数字、涨跌
+- 展示列可[按需复用自定义单元格](https://ja-plus.github.io/stk-table-vue/demos/reuse-custom-cell.html)。升级到 1.4.0 时请查看[三个已移除的自定义单元格插槽的迁移方式](https://ja-plus.github.io/stk-table-vue/main/api/slots.html)。
 
 **定制**
 

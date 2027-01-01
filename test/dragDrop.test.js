@@ -67,6 +67,25 @@ describe('列拖动', () => {
 });
 
 describe('行拖动', () => {
+    test('虚拟滚动复用源行后清除拖拽样式，放下时仍移动原始行', async () => {
+        const wrapper = mountTable({ columns: [dragCol, nameCol], virtual: true, rowHeight: 28, dataSource: makeData(200) });
+        Object.defineProperty(wrapper.element, 'clientHeight', { configurable: true, value: 280 });
+        wrapper.vm.initVirtualScrollY();
+        await nextTick();
+        const dt = makeDataTransfer();
+        const source = wrapper.get('tr[data-row-key="r0"]');
+        await source.get('.drag-row-handle').trigger('dragstart', { dataTransfer: dt });
+        await wrapper.get('tr[data-row-key="r1"]').trigger('dragenter', { dataTransfer: dt });
+        expect(source.classes()).toContain('tr-dragging');
+        wrapper.element.scrollTop = 2800;
+        await wrapper.trigger('scroll');
+        await vi.waitFor(() => expect(source.attributes('data-row-key')).toBe('r100'));
+        expect(wrapper.find('.tr-dragging, .tr-dragging-over').exists()).toBe(false);
+        await source.trigger('drop', { dataTransfer: dt });
+        expect(wrapper.emitted('row-order-change')).toEqual([[0, 100]]);
+        wrapper.unmount();
+    });
+
     test('拖行进入表头会清掉数据行高亮，drop 到表头插入到第 0 行', async () => {
         const wrapper = mountTable({
             columns: [dragCol, nameCol],

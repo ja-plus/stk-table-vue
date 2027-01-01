@@ -142,6 +142,7 @@ export const enConfig = defineConfig({
                     { text: 'Panel Tree', link: '/panel-tree' },
                     { text: 'Lazy Load', link: '/lazy-load' },
                     { text: 'Realtime Merge Cells', link: '/realtime-merge-cells' },
+                    { text: 'Custom Cell Reuse', link: '/reuse-custom-cell' },
                     { text: 'File Management Tree(✨New)', link: '/file-tree' },
                 ]
             }

@@ -11,7 +11,8 @@ const huge = 'demos/HugeData/index.vue';
 const editable = 'advanced/custom-cells/EditableCell/index.vue';
 const multiSort = 'basic/sort/MultiSort.vue';
 const checkbox = 'advanced/custom-cells/CheckboxCell/CheckboxComponentCell.vue';
-const coreDemos = new Set([huge, editable, multiSort, checkbox, ...widths.keys()]);
+const reuse = 'demos/ReuseCustomCell/index.vue';
+const coreDemos = new Set([huge, editable, multiSort, checkbox, reuse, ...widths.keys()]);
 
 async function checkTable(table, demo) {
     await expect(table).toBeVisible();
@@ -92,7 +93,17 @@ for (const dir of ['main', 'demos']) {
                 const tables = containers.nth(i).locator('.stk-table');
                 await expect(tables.first(), demo).toBeVisible();
                 for (const table of await tables.all()) await checkTable(table, demo);
-                if (demo === editable) {
+                if (demo === reuse) {
+                    const instances = () => tables.locator('tbody [data-instance]').evaluateAll(nodes => nodes.map(node => node.dataset.instance));
+                    const before = await instances();
+                    expect(before.length).toBeGreaterThan(1);
+                    await containers.nth(i).getByRole('button', { name: 'ID 100' }).click();
+                    await expect(tables.locator('tr[data-row-key="100"]')).toBeVisible();
+                    const after = await instances();
+                    expect(before).not.toContain(after[0]);
+                    expect(before).toContain(after[1]);
+                    await expect(tables.locator('tr[data-row-key="101"] [data-instance]').last()).toContainText('Open');
+                } else if (demo === editable) {
                     const cell = tables.locator('.stk-editable-cell').first();
                     await cell.dblclick();
                     await cell.locator('input').fill('Edited');

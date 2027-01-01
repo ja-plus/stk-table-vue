@@ -28,30 +28,22 @@ $ npm install stk-table-vue
 ### 2. Vite 설정 (vite.config.ts)
 
 ```ts
-import vue from '@vitejs/plugin-vue';
-import vueJsx from '@vitejs/plugin-vue-jsx';
+import vue from '@vitejs/plugin-vue2';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-    plugins: [
-        vue(),
-        vueJsx(),
-    ],
-    optimizeDeps: {
-        include: ['stk-table-vue'],
-    },
+    plugins: [vue()],
 });
 ```
 
 ### 3. main.ts에서 스타일 가져오기
 
 ```ts
-import { createApp } from 'vue';
+import Vue from 'vue';
 import App from './App.vue';
 import 'stk-table-vue/lib/style.css';
 
-const app = createApp(App);
-app.mount('#app');
+new Vue({ render: h => h(App) }).$mount('#app');
 ```
 
 ## 사용 예시
@@ -66,8 +58,8 @@ app.mount('#app');
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
-import { StkTable, StkTableColumn } from 'stk-table-vue';
+import StkTable from 'stk-table-vue/src/StkTable/StkTable.vue';
+import type { StkTableColumn } from 'stk-table-vue/src/StkTable/types';
 
 type DataType = {
   id: number;

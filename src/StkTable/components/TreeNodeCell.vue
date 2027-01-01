@@ -13,12 +13,20 @@ import type { CustomCellProps } from '../types';
 import TreeFoldIcon from './TreeFoldIcon.vue';
 import TreeIndent from './TreeIndent.vue';
 
-defineProps<
-    CustomCellProps<any> & {
-        /** 是否按层级绘制竖向引导线（treeConfig.showGuide），关闭时保持既有纯缩进行为 */
-        showGuide?: boolean;
-        /** 引导线左偏移量，CSS 长度（如 `4px`）：把线校正到居中自定义展开图标的中心，不影响缩进与标签 */
-        offset?: string;
-    }
->();
+// Vue 2.7 的 SFC 编译器需要字面量声明，字段类型仍取自公开的单元格契约。
+defineProps<{
+    row: CustomCellProps<any>['row'];
+    col: CustomCellProps<any>['col'];
+    cellValue: any;
+    rowIndex: number;
+    colIndex: number;
+    expanded?: CustomCellProps<any>['expanded'];
+    treeExpanded?: boolean;
+    level?: number;
+    expandable?: boolean;
+    treeLoading?: boolean;
+    showGuide?: boolean;
+    /** 引导线左偏移量，不影响缩进与标签 */
+    offset?: string;
+}>();
 </script>
